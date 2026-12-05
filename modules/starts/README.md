@@ -12,7 +12,7 @@ New Conversation in the pawn menu, and ⌃⌥N's switch in Settings on the panel
   Open new conversations here to each terminal's page on the panel's back, and turns the panel back to its list before
   the card opens (`appEntries`), and New Conversation with ⌃⌥N, the shortcut's switch, to Settings there
   (`settingEntries`).
-- `app/Starts.m`: a start, from the card to its row: in a terminal that says which tab it shows (Ghostty or iTerm2,
+- `app/Starts.m`: a start, from the card to its row: in a terminal that says which tab it shows (Ghostty, iTerm2 or Terminal,
   the one you picked on the card's menu, kept from then on by the core, where an ended terminal session opens again
   when the one it ran in can't open it: Core's `startTerminal`), with the session id the page chose and the command its
   agent gives (AgentStarts), or in the app that keeps conversations of its own (Claude Desktop's ConversationHost). A
@@ -39,9 +39,13 @@ New Conversation in the pawn menu, and ⌃⌥N's switch in Settings on the panel
   folders; or its own), followed only while you haven't picked where yourself and let go of, back to where it was,
   once the part has none; the line under the box in the card's own line's place (`under`); a warning in the busy
   notice's place, its Use a new worktree giving the worktree it names (`warn`); Start held while it finds out where
-  (`waits`); keys in the box (`boxKeys`); and what Start would also do, a line of text under the card's line, drawn
-  escaped (`note`). The
-  card never names one: tickets' is the Ticket chip, and ticket routing's says where a ticket starts.
+  (`waits`); keys in the box (`boxKeys`); what Start would also do, a line of text under the card's line, drawn
+  escaped (`note`); and a line and a button of its own at the start of the card's foot, before Start, whose press is
+  the part's (`foot`), with `close()` on the api to put the card away, as Esc does. The
+  card never names one: tickets' is the Ticket chip, ticket routing's says where a ticket starts, and pulling's is Give
+  to Whozmove. And for a press elsewhere whose way forward is a conversation in a folder (a line on the panel's back),
+  the card opened there as New Conversation opens it, the panel turned back with the keyboard (contracts/Module.h's
+  `NewConversations`, `openStartIn:`).
 - `tests/test.sh`: what sample starts would run, a terminal tab's command and Claude Desktop's link (`--print-starts`,
   `starts.expected.txt`), what a sample repo has and worktrees checked and made in it, or refused without Apple's
   developer tools (`--print-worktrees`, `worktrees.expected.txt`),

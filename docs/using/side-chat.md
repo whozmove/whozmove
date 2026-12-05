@@ -33,7 +33,7 @@ One Task stays open.
 - **While the session works,** your words wait in Whozmove, and go in when its current step ends: Whozmove's own hook
   in that session hands them to Claude, with a line that says they're from you, and Claude reads them before its next
   move, so it can change course. If its turn ends first, they go in as it ends, and the turn carries on. Nothing is
-  typed while it works, so no key can land in a request, and it works in Terminal too.
+  typed while it works, so no key can land in a request.
 - **While it's idle,** they're typed in as your next message, as Whozmove types anything, into a terminal tab or a
   Claude Desktop conversation (which comes forward).
 - **A request for your OK comes first:** while one waits on its row, the chat says so, with **Show It**, and your
@@ -46,8 +46,8 @@ One Task stays open.
 
 Every "can't" says so before you send, with the way forward in Send's place:
 
-- **Copy and Go** where Whozmove can't type (macOS's Terminal), at idle or for words that waited for its turn to end:
-  your words copied, and the session brought forward to paste them. Words copied this way say "Copied for you to
+- **Copy and Go** where Whozmove can't type (a terminal it doesn't type into), at idle or for words that waited for
+  its turn to end: your words copied, and the session brought forward to paste them. Words copied this way say "Copied for you to
   paste", and Whozmove no longer sends them itself.
 - **Close the Other Copy** for a conversation open in two terminals, at idle.
 - **Open Again** for a session that has ended.

@@ -250,26 +250,78 @@ show('two of the lead\'s picks waiting, the one before unanswered: both in line,
                                                                                      title: 'Search results' } }],
                     [tLead, tWren])));
 show('a pick reworded while it\'s in front: the foot says who changed it', taskUpdatedWords(tPicked));
-// A pick the queue names, with how pressing its job is there (`pickPriority`, from the queue), and when the queue
-// first named it (`shownAt`): its member with no ticket, it takes its job's place in the queue's ladder.
-const tQueued = (id, pickAt, pickPriority, more = {}) => ({ ...tPicked0, pickAt, pickPriority, at: min(20),
-  task: { ...tPicked0.task, id }, ...more });
+// The lead's queue as its row carries it (rows.md: team.queue, each {id, job, title, priority}), naming its picks and
+// its own tasks; a pick shows from when the queue first named it (`shownAt`). Its member with no ticket, a pick takes
+// its job's place in the queue's ladder.
+const tQueued = (id, more = {}) => ({ ...tPicked0, at: min(20), task: { ...tPicked0.task, id }, ...more });
+const tLeadQ = (...queue) => session({ sessionId: 'lead', name: 'lead', team: { role: 'lead', name: 'Atlas',
+  queue: queue.map(([id, priority]) => ({ id, job: id, title: id, ...(priority ? { priority } : {}) })) } });
 show('the lead\'s picks by their jobs\' priority in its queue, each from when the queue first named it; one off the '
      + 'queue with those that have none', tKeys(taskLine([
-  tQueued('p1-named-last', 2, 'p1', { at: min(40), shownAt: min(3) }),
-  tQueued('p1-named-first', 0, 'p1', { shownAt: min(10) }), tQueued('p0', 1, 'p0', { at: min(5), shownAt: min(5) }),
-  tQueued('off', undefined, undefined, { at: min(90) }), tSent('shop', 'no-ticket', min(60))], [tShop, tLead, tWren])));
+  tQueued('p1-named-last', { at: min(40), shownAt: min(3) }), tQueued('p1-named-first', { shownAt: min(10) }),
+  tQueued('p0', { at: min(5), shownAt: min(5) }), tQueued('off', { at: min(90) }), tSent('shop', 'no-ticket', min(60))],
+  [tShop, tLeadQ(['p1-named-first', 'p1'], ['p0', 'p0'], ['p1-named-last', 'p1']), tWren])));
 show('…a job with no priority counts as P1, as the team module reads it', taskWhyHere(taskLine([
-  tQueued('none', 0, undefined)], [tLead, tWren])[0], [], min(0)));
+  tQueued('none')], [tLeadQ(['none']), tWren])[0], [], min(0)));
 show('…its member\'s ticket placed: the ticket\'s place and word, not the queue\'s', [taskLine([
-  tQueued('crit-pick', 0, 'critical')], [tLead, tTicketed('wren', 'Wren', 'Low', 3, 5)])[0]].map((i) =>
+  tQueued('crit-pick')], [tLeadQ(['crit-pick', 'critical']), tTicketed('wren', 'Wren', 'Low', 3, 5)])[0]].map((i) =>
   `${i.place.word} ${i.place.at} of ${i.place.of}: ${taskWhyHere(i, [i], min(0))}`));
 show('…a task put back with Can\'t Now still goes to the back', tKeys(taskLine([
-  tSent('shop', 'old', min(90)), tQueued('crit-pick', 0, 'critical', { back: true })], [tShop, tLead, tWren])));
-const tAtlas = session({ sessionId: 'lead', name: 'lead', team: { role: 'lead', name: 'Atlas' } });
-const tCrit = taskLine([tQueued('crit-pick', 0, 'critical'), tQueued('p0-pick', 1, 'p0')], [tShop, tAtlas, tWren]);
+  tSent('shop', 'old', min(90)), tQueued('crit-pick', { back: true })], [tShop, tLeadQ(['crit-pick', 'critical']),
+                                                                         tWren])));
+const tCrit = taskLine([tQueued('crit-pick'), tQueued('p0-pick')],
+                       [tShop, tLeadQ(['crit-pick', 'critical'], ['p0-pick', 'p0']), tWren]);
 show('the why line: the ladder\'s word in the lead\'s queue, by its name in the team',
      tCrit.map((i) => taskWhyHere(i, tCrit, min(0))));
+
+section('A team\'s tasks by their job\'s priority');
+// The lead's own tasks, sent as any session's are, placed by its queue on its row as it is now.
+const tOwnQ = [tSent('lead', 'note', min(30)), tSent('lead', 'try-chief', min(5)), tSent('lead', 'unnamed', min(40)),
+               tSent('shop', 'no-ticket', min(60))];
+const tOwnLine = taskLine(tOwnQ, [tShop, tLeadQ(['try-chief', 'critical'], ['note', 'p1'])]);
+show('the lead\'s own tasks its queue names, Critical before P1; one it doesn\'t name with those that have none',
+     tOwnLine.map((i) => `${i.task.id}: ${taskFrom(i)}; ${taskWhyHere(i, tOwnLine, min(0))}`));
+show('…the same once the lead\'s row has no queue, or no team (Show Teams off): first come, first served', [
+  tKeys(taskLine(tOwnQ, [tShop, session({ sessionId: 'lead', name: 'lead', team: { role: 'lead', name: 'Atlas' } })])),
+  tKeys(taskLine(tOwnQ, [tShop, tLead]))]);
+// A session on the team, its row's job (rows.md: team.job) and, while it's at work on that one, another of its jobs
+// waiting on you (team.alsoAsks).
+const tOnTeam = (sessionId, name, job, alsoAsks, more = {}) => session({ sessionId, name, ...more, team: {
+  role: 'member', name, ...(job ? { job: { id: `${sessionId}-job`, title: 't', steps: [], at: 'build', ...job } } : {}),
+  ...(alsoAsks ? { alsoAsks: { job: `${sessionId}-also`, title: 't', short: 's', at: 'try', ...alsoAsks } } : {}) } });
+const tMembers = [tOnTeam('wren', 'Wren', { you: true, priority: 'p0' }), tOnTeam('moss', 'Moss', { priority: 'p1' }),
+                  tOnTeam('fern', 'Fern', null), tOnTeam('kit', 'Kit', { priority: 'p2' }, { priority: 'critical' }),
+                  tOnTeam('ash', 'Ash', { you: true, priority: 'critical' }, null, { ticket: tTicket('Low', 3, 5) })];
+const tMemberLine = taskLine([tSent('moss', 'moss-card', min(50)), tSent('fern', 'fern-card', min(45)),
+                              tSent('wren', 'wren-card', min(5)), tSent('kit', 'kit-card', min(2)),
+                              tSent('ash', 'ash-card', min(1)), tSent('shop', 'no-ticket', min(60))],
+                             [tShop, ...tMembers]);
+show('a member\'s own task with no ticket by its job: the one its row says waits on you, else the one it\'s on; '
+     + 'at work on a P2 job with a Critical one waiting on you, Critical; a placed ticket before its job; no job under '
+     + 'way with those that have none',
+     tMemberLine.map((i) => `${i.task.id}: ${taskFrom(i)}; ${taskWhyHere(i, tMemberLine, min(0))}`));
+show('…to do now and its look, by the team\'s', tMemberLine.map((i) => `${i.task.id} ${taskDoNow(i) ? 'now ' : ''}${
+  taskLook(i)}`));
+show('…no team on any row (Show Teams off): first come, first served', tKeys(taskLine([
+  tSent('moss', 'moss-card', min(50)), tSent('wren', 'wren-card', min(5))],
+  [session({ sessionId: 'moss', name: 'Moss' }), session({ sessionId: 'wren', name: 'Wren' })])));
+const tOffQueue = taskLine([tQueued('off')], [tLead, tOnTeam('wren', 'Wren', { you: true, priority: 'p0' })])[0];
+show('a pick off its queue: its member\'s job', [taskFrom(tOffQueue), taskWhyHere(tOffQueue, [tOffQueue], min(0))]);
+const tMixed = taskLine([tSent('wren', 'p0-job', min(30)), tSent('high', 'high', min(40)),
+                         tSent('kit', 'critical-job', min(20)), tSent('highest', 'highest', min(25)),
+                         tSent('medium', 'medium', min(10)), tSent('moss', 'p2-job', min(50))],
+                        [tOnTeam('wren', 'Wren', { you: true, priority: 'p0' }),
+                         tOnTeam('kit', 'Kit', { you: true, priority: 'critical' }),
+                         tOnTeam('moss', 'Moss', { you: true, priority: 'p2' }),
+                         tTicketed('high', 'High', 'High', 1, 5), tTicketed('highest', 'Top', 'Highest', 0, 5),
+                         tTicketed('medium', 'Mid', 'Medium', 2, 5)]);
+show('beside tickets, compared from the top: Critical ties Highest, P0 ties High, each the one that waited longer '
+     + 'first; P2 after Medium', tKeys(tMixed));
+const tTeamOn = taskLine([tSent('moss', 'moss-card', min(50)), tSent('kit', 'kit-card', min(2))],
+                         [tOnTeam('moss', 'Moss', { priority: 'p1' }),
+                          tOnTeam('kit', 'Kit', { you: true, priority: 'critical' })]);
+show('a member\'s Critical task ahead of the one you\'ve read asks from the strip, in the team\'s word',
+     taskUrgentWords(taskUrgentOthers(tTeamOn, tTeamOn.find((i) => i.task.id === 'moss-card').key)));
 
 section('Something to do now while you\'re on a task');
 const tOn = taskLine([tSent('shop', 'search', min(20)), tSent('cli', 'notes', min(15))], tSessions);
@@ -518,10 +570,10 @@ show('One Task\'s page names nothing of Side Chat\'s', ['one-task.js', 'one-task
   .filter((file) => /\bsc-|data-sc\b|\[data-sc[-=\]]/.test(read(`modules/one-task/page/${file}`))));
 
 section('How One Task works, as its page under Tools sets it');
-const tRules = [tSent('shop', 'no-ticket-old', min(90)),
-                { ...tPicked0, at: min(5), sent: min(5), pickAt: 0, pickPriority: 'p1', shownAt: min(5) },
+const tRules = [tSent('shop', 'no-ticket-old', min(90)), { ...tPicked0, at: min(5), sent: min(5), shownAt: min(5) },
                 tSent('highest', 'highest', min(2))];
-const tWhyLine = taskLine([...tRules, tSent('shop', 'no-ticket-new', min(1))], [tShop, tLead, tWren, ...tTwo]);
+const tWhyLine = taskLine([...tRules, tSent('shop', 'no-ticket-new', min(1))],
+                          [tShop, tLeadQ(['j12', 'p1']), tWren, ...tTwo]);
 show('say why each is here, for each in line', tWhyLine.map((i) => `${i.task.id}: ${taskWhyHere(i, tWhyLine,
                                                                                                   min(0))}`));
 show('…drawn: over the task, and what\'s after it', [taskWhyHTML(tWhyLine[0], tWhyLine, min(0)),

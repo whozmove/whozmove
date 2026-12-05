@@ -277,8 +277,11 @@ static int PrintInboxAsks(Core *core, NSArray<NSString *> *arguments);
         return @"refused: name the message by the id inbox-next gave, as m-7f3a2c";
     NSString *note = asked[@"note64"] ? Decoded(asked[@"note64"]) : nil;
     if (asked[@"note64"] && !note) return @"refused: Whozmove couldn't read the note: give it on stdin, as text";
-    if (note && LooksLikeSecret(note))
-        return @"refused: the note has something shaped like a key in it: take it out, and say where it's kept";
+    NSString *key = SecretShape(note);
+    if (key)
+        return [NSString stringWithFormat:@"refused: the note has something shaped like a key, token or password in it "
+                                          @"(%@): take it out, and say where it's kept instead (as ${NAME}, or the file "
+                                          @"it's in)", key];
     NSDictionary *message = InboxMessage(self.record, messageId);
     NSDictionary *team = message ? [self teamOfProject:message[@"to"][@"lead"]] : nil;
     if (message && ![team[@"lead"][@"session"] isEqual:row.sessionId])
@@ -543,6 +546,8 @@ static int PrintInbox(void) {
     NSString *key = [@"ghp_" stringByPaddingToLength:40 withString:@"a1B2" startingAtIndex:0];
     say(@"A key in the words", InboxWhyNotWords([@"The token is " stringByAppendingString:key], nil));
     say(@"A key in what it's about", InboxWhyNotWords(@"Fine words", key));
+    say(@"A password set by its name", InboxWhyNotWords([@"Use DB_PASS" stringByAppendingString:@"WORD=Q4mZ8rT2wX6y"], nil));
+    say(@"A password that's kept elsewhere", InboxWhyNotWords(@"Use DB_PASSWORD=${DB_PASSWORD} from the Keychain", nil));
 
     NSDictionary *pip = @{@"session": @"s-pip", @"name": @"Pip"}, *moss = @{@"session": @"s-moss", @"name": @"Moss"};
     NSString *shop = @"/work/shop";

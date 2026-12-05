@@ -7,6 +7,7 @@
 #import "Printing.h"
 #import "Processes.h"
 #import "Task.h"
+#include <fcntl.h>
 
 // The stages a job is at when nobody is working on it: queued, set aside, finished or given up. (A job under way can
 // wait its turn too, at a step that `waits`: JobOf.)
@@ -198,11 +199,11 @@ static NSDictionary *NextOf(NSDictionary *next, NSDictionary *team) {
 // The most picks a lead's queue holds: far above use, only a ceiling against a script gone wrong.
 static const NSUInteger QueueMost = 100;
 
-// What the lead has queued for you, in its order: [{id, job, title, priority}], each the id of a pick it sent One Task
-// itself (docs/reference/task.md), the job it's for by id and title when the file has it, and how pressing that job is.
-// The task and the member it's for aren't here: One Task keeps them as the pick was checked, so the queue can't send a
-// pick to another session than the one checked. An id that isn't plain, or one named before, is left out, and so is
-// everything past the first QueueMost.
+// What the lead has queued for you, in its order: [{id, job, title, priority}], each the id of a task it sent One Task
+// itself, its own or a pick for a member (docs/reference/task.md), the job it's for by id and title when the file has
+// it, and how pressing that job is, which One Task places the task by. The task and the member it's for aren't here:
+// One Task keeps them as the task was checked, so the queue can't send a pick to another session than the one checked.
+// An id that isn't plain, or one named before, is left out, and so is everything past the first QueueMost.
 static NSArray<NSDictionary *> *QueueOf(id queue, NSDictionary *team) {
     NSMutableArray<NSDictionary *> *shown = [NSMutableArray array];
     NSMutableSet<NSString *> *named = [NSMutableSet set];
@@ -247,6 +248,23 @@ static NSArray<NSDictionary *> *GoalsOf(id goals) {
         if (due) shownGoal[@"due"] = due;
         if ([AsNumber(goal[@"work"]) boolValue]) shownGoal[@"work"] = @YES;
         [shown addObject:shownGoal];
+    }
+    return shown;
+}
+
+// A project's areas, in the file's order: [{id, name}], each a place inside the project that the team's members come
+// into for a job, the list showing each as one row in the project. One without a plain id or a name, or with an id
+// named before, is left out, and so is everything past the 20th: a project has a handful.
+static NSArray<NSDictionary *> *AreasOf(id areas) {
+    NSMutableArray<NSDictionary *> *shown = [NSMutableArray array];
+    NSMutableSet<NSString *> *named = [NSMutableSet set];
+    for (id item in AsList(areas)) {
+        if (shown.count == 20) break;
+        NSDictionary *area = AsRecord(item);
+        NSString *areaId = AsText(area[@"id"]), *name = WordsOf(area[@"name"], 40);
+        if (!TaskIdPlain(areaId) || !name || [named containsObject:areaId]) continue;
+        [named addObject:areaId];
+        [shown addObject:@{@"id": areaId, @"name": name}];
     }
     return shown;
 }
@@ -439,6 +457,8 @@ int PrintSeats(NSArray<NSString *> *arguments) {
 @property (assign) BOOL working;
 @property (strong) NSDate *readMtime;
 @property (assign) NSTimeInterval checkedAt;
+// The kernel's watch on the team's folder (watch:), or nil.
+@property (strong) dispatch_source_t folderWatch;
 // How many reads have started, and the newest whose result is in use. The latest read's result, {n, members, folders,
 // seats, teams, mtime}, is set on the queue as it ends, where the first rows can take it before its own hand-over (refresh).
 @property (assign) NSUInteger reads, taken;
@@ -461,7 +481,7 @@ int PrintSeats(NSArray<NSString *> *arguments) {
 @property (strong) NSMutableDictionary<NSString *, NSDictionary *> *lastSeats;
 @property (readwrite, copy) NSArray<NSDictionary *> *teams;
 // Each folder a row's session works in, with symlinks resolved, as the team records its members' folders: asked about
-// every row every second, so each is resolved once.
+// every row on every read of the rows, so each is resolved once.
 @property (strong) NSMutableDictionary<NSString *, NSString *> *realFolders;
 @end
 
@@ -528,18 +548,49 @@ int PrintSeats(NSArray<NSString *> *arguments) {
     });
 }
 
+- (void)watch:(BOOL)on {
+    if (!on || self.folderWatch) {
+        if (!on && self.folderWatch) dispatch_source_cancel(self.folderWatch);
+        if (!on) self.folderWatch = nil;
+        return;
+    }
+    int folder = open(AppDir(@"team").fileSystemRepresentation, O_EVTONLY);
+    if (folder < 0) return;
+    dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_VNODE, folder,
+        DISPATCH_VNODE_WRITE | DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME, dispatch_get_main_queue());
+    if (!source) {
+        close(folder);
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    dispatch_source_set_event_handler(source, ^{
+        // The folder itself moved or went: watched again, wherever it is then, at the next call.
+        if (dispatch_source_get_data(source) & (DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME)) {
+            dispatch_source_cancel(source);
+            if (weakSelf.folderWatch == source) weakSelf.folderWatch = nil;
+        }
+        if (weakSelf.changed) weakSelf.changed();
+    });
+    dispatch_source_set_cancel_handler(source, ^{ close(folder); });
+    self.folderWatch = source;
+    dispatch_resume(source);
+}
+
 // A read's result put in use, once: the first may be taken before its own hand-over comes, as the first rows wait for
 // it (refresh).
 - (void)take:(NSDictionary *)read {
     NSUInteger n = [read[@"n"] unsignedIntegerValue];
     if (n <= self.taken) return;
     self.taken = n;
+    BOOL changed = ![self.members isEqual:read[@"members"]] || ![self.folders isEqual:read[@"folders"]]
+        || ![self.seats isEqual:read[@"seats"]] || ![self.teams isEqual:read[@"teams"]];
     self.members = read[@"members"];
     self.folders = read[@"folders"];
     self.seats = read[@"seats"];
     self.teams = read[@"teams"];
     self.readMtime = [read[@"mtime"] isKindOfClass:NSDate.class] ? read[@"mtime"] : nil;
     self.working = NO;
+    if (changed && self.changed) self.changed();
 }
 
 // Each project's team: the session you talk to (its front), the lead, its members, and your own sessions it follows,
@@ -642,8 +693,28 @@ int PrintSeats(NSArray<NSString *> *arguments) {
         // elsewhere first, so a module acting on its team only ever reaches the members its own team names.
         NSMutableArray<NSString *> *leads = [NSMutableArray array];
         NSDictionary *teamMembers = AsRecord(team[@"members"]);
+        // The project's areas, by id, and its folder as the page finds a project's group (a checkout's real path). A
+        // member in one is shown there, in its project, so the file's group for it isn't used, nor counted among the
+        // groups. Each lead carries its own project's areas, so the page knows those nobody is in now.
+        NSArray<NSDictionary *> *areas = AreasOf(team[@"areas"]);
+        NSMutableDictionary<NSString *, NSDictionary *> *areaById = [NSMutableDictionary dictionary];
+        for (NSDictionary *area in areas) areaById[area[@"id"]] = area;
+        NSString *projectFolder = RealPath(project);
+        if (lead && areas.count) {
+            NSMutableArray *shownAreas = [NSMutableArray array];
+            for (NSDictionary *area in areas)
+                [shownAreas addObject:@{@"project": projectFolder, @"id": area[@"id"], @"name": area[@"name"]}];
+            lead[@"areas"] = shownAreas;
+        }
+        NSDictionary *(^areaOf)(NSDictionary *) = ^NSDictionary *(NSDictionary *member) {
+            NSString *areaId = AsText(member[@"area"]);
+            return areaId ? areaById[areaId] : nil;
+        };
         NSMutableArray<NSDictionary *> *grouped = [NSMutableArray array];
-        for (NSString *name in teamMembers) [grouped addObject:AsRecord(teamMembers[name]) ?: @{}];
+        for (NSString *name in teamMembers) {
+            NSDictionary *member = AsRecord(teamMembers[name]) ?: @{};
+            if (!areaOf(member)) [grouped addObject:member];
+        }
         if (lead[@"group"]) [grouped addObject:@{@"group": lead[@"group"]}];
         NSArray<NSString *> *groups = GroupsOf(team, grouped);
         if (lead[@"group"]) lead[@"groupAt"] = @([groups indexOfObject:lead[@"group"]]);
@@ -656,8 +727,12 @@ int PrintSeats(NSArray<NSString *> *arguments) {
             NSString *tag = TagOf(s), *shown = WordsOf(s[@"shown"], 40);
             if (tag) place[@"tag"] = tag;
             if (shown) place[@"shown"] = shown;
-            NSString *group = GroupOf(s);
-            if (group) {
+            NSDictionary *area = areaOf(s);
+            NSString *group = area ? nil : GroupOf(s);
+            if (area) {
+                place[@"area"] = area;
+                place[@"project"] = projectFolder;
+            } else if (group) {
                 place[@"group"] = group;
                 place[@"groupAt"] = @([groups indexOfObject:group]);
             } else if (teamAt != NSNotFound) {

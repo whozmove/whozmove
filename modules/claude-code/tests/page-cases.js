@@ -39,6 +39,11 @@ const SAMPLES = {
   writeOut: ask('Write', { file_path: '/tmp/notes/<b>draft.md', content: 'One line' }),
   writeCut: ask('Write', { file_path: `${ROOT}/data/big.json`, content: '[1,\n2,\n3' }, { truncated: true }),
   read: ask('Read', { file_path: '/etc/hosts' }),
+  // A key file read, with the line the app adds saying why it asks.
+  readKeys: ask('Read', { file_path: `${ROOT}/.env` },
+                { keysWhy: 'Keys are often kept in a .env file: what Claude reads goes to Anthropic.' }),
+  commandKeys: ask('Bash', { command: 'cat ~/.aws/credentials', description: 'Show the AWS settings' },
+                   { keysWhy: 'Keys are often kept in AWS credentials: what Claude reads goes to Anthropic.' }),
   fetch: ask('WebFetch', { url: 'https://docs.example.com/coupons', prompt: 'How are coupon codes checked?' }),
   fetchBare: ask('WebFetch', { url: 'https://example.com/' }),
   search: ask('WebSearch', { query: 'coupon codes best practice' }),
@@ -542,4 +547,17 @@ section('A plan waiting, as its row\'s ask (requests.js)');
   const yours = (state) => answeredForWords({ by: 'You', what: 'approved', title: 'Coupon field', state, yours: true,
                                               at: min(1) });
   show('your approval: pending, taken, not taken', [yours('pending'), yours('approved'), yours('notTaken')]);
+}
+
+// A message held back for a key in it (keysHeld): the app's words on a line of their own, on an idle row as on a
+// working one, and none once it has gone.
+{
+  const held = { at: NOW - 5000, note: 'Held back: it has a key in it, GitHub (ghp_…YeLE). Take the key out and send '
+    + 'it again, or send it unchanged within 2 minutes to send it anyway.' };
+  const heldNote = (html) => html.match(/<div class="step-note[^"]*">[^<]*/)?.[0] ?? 'no line';
+  show('a held message on an idle row', heldNote(rowHTML(session({ sessionId: 'h1', status: 'idle', keysHeld: held }),
+                                                         'idle', NOW)));
+  show('…on a working row', heldNote(rowHTML(session({ sessionId: 'h2', status: 'busy', keysHeld: held }),
+                                             'working', NOW)));
+  show('…none once it has gone', heldNote(rowHTML(session({ sessionId: 'h3', status: 'idle' }), 'idle', NOW)));
 }

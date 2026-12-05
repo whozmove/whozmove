@@ -19,7 +19,8 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
   and `page/`), each with one job: the bridge between the app and the page (`parts/bridge`: `Page`, the registry
   (`Modules`), and on the page `core` and what the app calls), the list (`parts/list`: `Rows`, the rows read once a
   second, each module adding its part in the phase it belongs to, and sent; on the page, what each session is, the
-  list's order, drawing it and the presses on it), a row and the cards on it (`parts/row`), the animation
+  list's order, drawing it and the presses on it), a row and the cards on it (`parts/row`), a task's pipeline on any
+  card (`parts/pipeline`), the animation
   (`parts/morph`), the row you're on held at the list's edge and its copy letting go (`parts/held`, `parts/handoff`),
   the chats beside the folded panel and their landing (`parts/chats`, `parts/landing`), a row's details
   (`parts/details`), the header (`parts/header`), the reader beside the list and its `Browser` for web pages
@@ -42,13 +43,17 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
   `ProjectWay`, how a project works (its own pages, and the note you kept for it), the process-notes module's;
   `KeyPlaces`, where keys are kept, as Keys knows it, the storage module's, which a side question's copy never reads;
   `BackgroundWaits`, the ask-panel.sh commands a module's asks wait with in a session's background, which the agent's
-  module leaves off the row's jobs, the waits and tickets modules'; and
+  module leaves off the row's jobs, the waits and tickets modules'; `TicketRoutes`, where a ticket starts in a project
+  by its way, the ticket routing module's, for a module that starts tickets itself; `TicketMarks`, what a new ticket a
+  conversation makes is given as it's made (its labels, and whether it's assigned to you), the pulling module's,
+  which the tickets module asks; `NewConversations`, the new conversation card opened in a folder, the starts
+  module's; and
   what any number of modules may offer, which the core lists with `modulesThat:`: `Tracker`, a ticket tracker,
   Jira's module's, with `Ticket`, one ticket the same for every tracker, its next steps its tracker's own; and
   `WakeSource` (`Wake.h`), what a waiting session waits on and what has come for it, the git module's for a pull
   request, which the waits module asks)
   and what they pass (`Row`, `Reason`, `Notice`), and
-  **`app/shared/`** the helpers that know no app (`Log`, `Files`, `Processes`, `Git`, `CheckoutWatch`, `Text`,
+  **`app/shared/`** the helpers that know no app (`Log`, `Files`, `Processes`, `Helper`, `Git`, `CheckoutWatch`, `FolderWatch`, `ProcessWatch`, `Text`,
   `OtherApps`, `AppleEvents`, `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`, `EditKeys`, `Audio`,
   `UnixSockets`, `Easing`, `Signature` (who signed a running program, from the copy of its signature macOS keeps); and
   `Keychain`, a secret in macOS's Keychain, `OAuth`, signing in on a service's own page in your browser with PKCE, and
@@ -161,8 +166,8 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
     panel once you've answered it there (`core.agent`, its `askLine` and `answeredLine`), for the parts that show them;
   - a team's job as the team module draws it, for what draws its jobs elsewhere (the team board): its track for the
     row's parts' `stepTrackHTML`, its stage in the list's words, its priority's word, its place in the ladder and
-    whether it's to do now (`core.teamJob`, its `track`, `stageWord`, `priorityWord`, `priorityPlace` and `doNow`), for
-    the team board and One Task;
+    whether it's to do now, and its pipeline for the pipeline part's `pipelineHTML` (`core.teamJob`, its `track`,
+    `stageWord`, `priorityWord`, `priorityPlace`, `doNow` and `pipeline`), for the team board and One Task;
   - each kind of task as One Task does it, for what shows an ask of that kind elsewhere (a team's step): its icon, its
     verb and what a press does with the task in hand (`core.taskKinds.act(kind)`: `icon`, `verb`, `does`), for the
     team;

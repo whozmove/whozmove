@@ -33,10 +33,12 @@
 .map-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px;
            margin-bottom: 10px; }
 /* Its tabs, Clean up, the Map and Keys, are the shared tabs (controls.css), Clean up's with how much can come back
-   and Keys' with how many keys count: red while one has left this Mac, else your move's colour. */
+   and Keys' with how many keys count: red while one has left this Mac, grey while every one is in a message held
+   back (never sent), else your move's colour. */
 .map-tab-count { margin-left: 3px; color: var(--done-text); font-variant-numeric: tabular-nums; }
 .map-tab-count.keys { color: var(--needs-text); }
 .map-tab-count.keys.soon { color: var(--turn-text); }
+.map-tab-count.keys.held { color: var(--muted); }
 .map-crumbs { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 22px;
               margin: -2px 0 8px; }
 /* The folders on the way here (the kit's quiet buttons), and the one it's in, which isn't one to press. */

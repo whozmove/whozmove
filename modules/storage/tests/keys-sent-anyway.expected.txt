@@ -1,0 +1,22 @@
+after a look:
+    ghp_…jf3x · held, held, shape · fix: Open the Conversation
+        Your message held back in a Claude Code conversation in /code/shop
+its held message gone after all:
+    ghp_…jf3x · claude, now, shape · fix: Replace at GitHub ↗
+        Your message in a Claude Code conversation in /code/shop
+kept for the next start: ghp_…jf3x now
+a look under way, the held message gone after all:
+    ghp_…jf3x · claude, now, shape · fix: Replace at GitHub ↗
+        Your message in a Claude Code conversation in /code/shop
+that look ended, having read the record from before the send:
+    ghp_…jf3x · claude, now, shape · fix: Replace at GitHub ↗
+        Your message in a Claude Code conversation in /code/shop
+a look once the record has it sent: ghp_…jf3x · claude, now · claude: Your message in a Claude Code conversation in /code/shop / held: Your message held back in a Claude Code conversation in /code/shop
+a look, before Whozmove quits: ghp_…JtDl held
+started again, before its first look, which starts at once:
+    ghp_…JtDl · claude, now, shape · fix: Replace at GitHub ↗
+        Your message in a Claude Code conversation in /code/shop
+its first look ended:
+    ghp_…JtDl · claude, now, shape · fix: Replace at GitHub ↗
+        Your message in a Claude Code conversation in /code/shop
+        Your message held back in a Claude Code conversation in /code/shop

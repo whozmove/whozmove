@@ -5,7 +5,8 @@
 # option, an option with no folder and a ticket not read, what's kept (only you can read it) and read back after a
 # restart, a file changed by hand with a folder outside the project let go, Settings' page with each way's before and
 # after, an option's folder picked there, the plain match by name, and panel.log, which names only the project whose
-# way changed. Then the page's part (page-cases.js, with macOS's jsc in UTC; page.expected.txt).
+# way changed; and where a module that starts tickets itself would start each (TicketRoutes: with no way yet, by the
+# field's option, with why it isn't for now, and outside git). Then the page's part (page-cases.js, with macOS's jsc in UTC; page.expected.txt).
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Prints the difference and exits 1 if anything changed.
@@ -39,7 +40,8 @@ home() {
 R="$T/code/acme-shop"
 out=$({
 echo "== A project with no way yet: the guide, offering the Team field, whose options match two folders by name"
-HOME=$(home first) "$APP" --print-ticket-routing "$R" "team PAY-142 checkout" "ask PAY-142" "match" "kept" 2>&1
+HOME=$(home first) "$APP" --print-ticket-routing "$R" "team PAY-142 checkout" "ask PAY-142" "match" "kept" \
+  "place PAY-142" 2>&1
 echo "== A Team field that lists no options (looked up as you type): the guide offers no field"
 HOME=$(home lookup) "$APP" --print-ticket-routing "$R" "lookup" "team PAY-142 checkout" "ask PAY-142" 2>&1
 echo "== Outside git: nothing to choose"
@@ -50,7 +52,8 @@ HOME=$(home own) "$APP" --print-ticket-routing "$R" "set own" "ask PAY-142" "ask
 echo "== By the Team field: a ticket's option's folder; no option; an option with no folder; not read; a restart"
 HOME=$(home field) "$APP" --print-ticket-routing "$R" "team PAY-142 checkout" "ask PAY-142" "set field" \
   "team PAY-150 web" "team PAY-151 none" "team PAY-152 unread" "ask PAY-142" "ask PAY-150" "ask PAY-151" \
-  "ask PAY-152" "relaunch" "ask PAY-142" "kept" 2>&1
+  "ask PAY-152" "relaunch" "ask PAY-142" "kept" "place PAY-142" "place PAY-150" "place PAY-151" "place PAY-152" \
+  "place PAY-142 $T/code/elsewhere" 2>&1
 echo "== Changed by hand: billing's folder outside the project is let go; billing's own worktree in its place again"
 HOME=$(home hand) "$APP" --print-ticket-routing "$R" "team PAY-142 checkout" "ask PAY-142" "set field" \
   "hand $T/code/elsewhere" "relaunch" "team PAY-160 billing" "ask PAY-160" "logged" 2>&1

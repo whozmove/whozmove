@@ -843,6 +843,10 @@ window.signInFailed = (why) => {
 
 // Working on Whozmove's Preview the Wait, in the pawn menu: the card's wait and reset, played now.
 window.previewWait = () => ucPlayPreview();
+// Shown for a press elsewhere (Show Usage): opened as a press on the folded card opens it, once there's a card to open.
+window.showCard = () => {
+  if (!uc.moving && (uc.mode === 'ok' || uc.mode === 'wait')) ucFold(false);
+};
 
 // Where the pointer is in this page, or null once it has gone, with where it was at the app's look before (`from`,
 // app/UsageCard.m). A quick hand can cross the panel's edge between two looks, never seen along it: while the card

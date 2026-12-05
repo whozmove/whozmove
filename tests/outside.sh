@@ -6,7 +6,8 @@
 # not:
 #   - a certificate check turned off or answered in code, or an App Transport Security exception: every one is macOS's;
 #   - a plain http:// or ws:// address that leaves this Mac;
-#   - a program started by the app's own code anywhere but app/shared/Processes.m, or code loaded while it runs;
+#   - a program started by the app's own code anywhere but app/shared/Processes.m, or Whozmove Helper's one program
+#     (app/helper/main.c), which Processes.m starts the others through, or code loaded while it runs;
 #   - a GitHub Action that isn't GitHub's own, or isn't pinned by its full commit; a framework that isn't Apple's;
 #   - a Python import from outside Python's own library, in any Python the repo has (tests' too);
 #   - a code file without the project's licence line that the list doesn't name as not the project's own.
@@ -124,7 +125,7 @@ def look(root, paths, all_paths):
         kind = "native" if path.endswith((".m", ".h", ".c")) else "page" if path.endswith((".js", ".css", ".html")) \
             else "python" if path.endswith(".py") else None
         app_code = kind == "native" and path.startswith(APP_CODE) and not path.startswith("app/shared/Processes.") \
-            and not test
+            and path != "app/helper/main.c" and not test
         script = path.endswith((".sh", ".yml", ".yaml")) or lines[0].startswith("#!")
         if path.endswith(".sh"):
             for first, code in pythons(path, text):
@@ -171,7 +172,8 @@ def look(root, paths, all_paths):
                 seen(("starts", path), path, at)
             if app_code and OWN_DOOR.search(line):
                 problems.append("%s:%d starts a program or loads code itself: the app's code starts programs only "
-                                "through app/shared/Processes.m, and loads only Apple's frameworks" % (path, at))
+                                "through app/shared/Processes.m (and Whozmove Helper, app/helper/main.c), "
+                                "and loads only Apple's frameworks" % (path, at))
             if script and kind != "python" and not line.lstrip().startswith("#") and DOWNLOADS.search(line):
                 seen(("downloads", path), path, at)
             if script and kind != "python" and not line.lstrip().startswith("#") and APPLE_SERVICES.search(line):

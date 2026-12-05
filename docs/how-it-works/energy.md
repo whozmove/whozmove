@@ -7,8 +7,17 @@ each part of the panel is read from, and how often, is in [Where it reads from](
 
 Whozmove runs all day, so anything it does again and again counts more than anything it does once.
 
+- **The rows are read when something they show may have changed.** macOS's file system events say when Claude
+  Code's records of its sessions, the hooks' records or Claude Desktop's conversations change; the kernel says when a
+  session's process ends, crashes, or is paused or carried on; a request coming or going says so itself, and so does
+  git's, gh's or the changes' answer landing changed; and a module asks for a read at the moment something it shows
+  runs out. They're read each second while a session works or you use a terminal or Claude Desktop; otherwise every
+  5 seconds, as late as something with nothing to tell it shows. In between, only the page's clocks move on.
 - **Git runs only for a checkout something changed in.** macOS's file system events say which checkouts changed
-  (CheckoutWatch); a quiet checkout is looked at again only now and then, in case an event was missed.
+  (CheckoutWatch); a quiet checkout is looked at again only now and then, in case an event was missed. One that only a
+  session outside any checkout edited in, where no session runs, isn't watched for changes: it's read only when a
+  session whose edits last landed there edits there, or ends a turn while work there isn't yet committed, pushed or in a
+  pull request, when its branch is switched (its `.git` says so, with no git run), or you come to its row.
 - **Claude Code's plugin is checked when its records change** (the agent's stamp), and otherwise hourly, since each
   check starts the `claude` command, a large program.
 - **The usage card asks the agent only while you're at the Mac,** less often while nothing works, and never while
@@ -56,7 +65,8 @@ Every change is read against these questions, in review and in its plan:
   - the app's, its pages' and its whole group's share of a core, wakeups, and disk reads and writes, and the app's and
     its pages' memory;
   - anything else still running in its group;
-  - the programs it started, by name, and the folder each git and gh ran in;
+  - the programs it started, by name (one started through Whozmove Helper by the program the helper ran), and the
+    folder each git and gh ran in;
   - whether agents were at work meanwhile.
 - `tools/energy.sh launch`: the running copy since it started, and its group's reads in each of macOS's power log
   intervals since, up to when they settled. Take it a few minutes after a build is put in place.

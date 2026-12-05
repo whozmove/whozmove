@@ -1,4 +1,26 @@
 {
+  "asksInAnHour" : [
+    [
+      "away",
+      0
+    ],
+    [
+      "looking, quiet",
+      4
+    ],
+    [
+      "looking, just after a push",
+      8
+    ],
+    [
+      "away, just after a push",
+      5
+    ],
+    [
+      "looking, a session at work",
+      60
+    ]
+  ],
   "hasOwnPR" : [
     [
       "main (base main)",
@@ -56,6 +78,98 @@
     ],
     [
       "none (base main, looked up for main, 61s ago)",
+      false
+    ]
+  ],
+  "prDueWhen" : [
+    [
+      "quiet, looking (looked up 61s ago)",
+      false
+    ],
+    [
+      "quiet, looking (looked up 899s ago)",
+      false
+    ],
+    [
+      "quiet, looking (looked up 900s ago)",
+      true
+    ],
+    [
+      "a session at work, looking (looked up 30s ago)",
+      false
+    ],
+    [
+      "a session at work, away (looked up 61s ago)",
+      false
+    ],
+    [
+      "a session's work 4 min ago, looking (looked up 61s ago)",
+      true
+    ],
+    [
+      "a session's work 6 min ago, looked up since (looked up 61s ago)",
+      false
+    ],
+    [
+      "back after 10 min away, a session's work meanwhile (looked up 600s ago)",
+      true
+    ],
+    [
+      "quiet, away (looked up 3600s ago)",
+      false
+    ],
+    [
+      "pushed 30s ago, away (looked up 61s ago)",
+      true
+    ],
+    [
+      "pushed 30s ago, looked up 20s ago (looked up 20s ago)",
+      false
+    ],
+    [
+      "pushed 6 min ago, looked up 2 min ago, away (looked up 120s ago)",
+      false
+    ],
+    [
+      "pushed 6 min ago, not looked up since, away (looked up 500s ago)",
+      true
+    ],
+    [
+      "pushed 30s ago, on the base branch (looked up 61s ago)",
+      false
+    ]
+  ],
+  "pushed" : [
+    [
+      "published (first push)",
+      true
+    ],
+    [
+      "pushed 2 of 3",
+      true
+    ],
+    [
+      "committed and pushed together",
+      true
+    ],
+    [
+      "committed",
+      false
+    ],
+    [
+      "nothing moved",
+      false
+    ],
+    [
+      "its upstream gone",
+      false
+    ],
+    [
+      "no read before",
+      false
+    ],
+    [
+      "a read that failed",
       false
     ]
   ]

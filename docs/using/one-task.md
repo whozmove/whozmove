@@ -11,18 +11,23 @@ record is refused, and told why.
 Tasks come in the order of the tickets their sessions work on, by each ticket's priority in its tracker's own order:
 Jira's Highest, then High, Medium, Low and Lowest, or Blocker first on a site that names its priorities that way. Within
 the same priority, first come first served. Tickets from two trackers are compared from the top, so each one's most
-pressing priority comes first. A task from a session with no ticket, or whose ticket has no priority, comes after
-every task with one, and a task put back with Can't Now after those. A priority a session writes into the task itself
-counts for nothing: the ticket's priority is whoever wrote the ticket's to set, and yours to change. A priority changed
-in the tracker reaches the line within five minutes; until a ticket is first read after Whozmove starts, its task waits
-with those that have none. A chief's pick for a member takes the member's ticket's place; when the member has none, the
-pick's place comes from its job's priority in the chief's queue, Critical, P0, P1 or P2, counted from when the queue
-first named it.
+pressing priority comes first. A task from a session with no ticket, or whose ticket has no priority, and nothing else
+to place it, comes after every task with a place, and a task put back with Can't Now after those. A priority a session
+writes into the task itself counts for nothing: the ticket's priority is whoever wrote the ticket's to set, and yours to
+change. A priority changed in the tracker reaches the line within five minutes; until a ticket is first read after
+Whozmove starts, its task waits with those that have none. On a team (Working on Whozmove ▸ Show Teams), a task with no
+ticket placed takes its job's priority, Critical, P0, P1 or P2, beside the tickets' (Critical with Highest, P0 with
+High): a task from the session leading the team by the job its queue names it for, and a member's by its job, the one
+its row says waits on you, else the one it's on. A chief's pick for a member takes the member's ticket's place; when the
+member has none, its job's priority in the chief's queue, counted from when the queue first named it, and once it's off
+the queue, its member's job's. A job's priority is whoever writes the team file's to set, and counts only while teams
+show.
 
 The head says who a task is from: the session's name, with its ticket's priority in its tracker's word ("From Wren ·
-Highest"), or for a team chief's pick, "Atlas's pick, for Wren", and the chief's name alone when the pick is about its
-own work. After it comes where the task is for, as the list's rows say where a session runs: a worktree on its chip, a
-checkout by its branch, or a folder by its name; for a chief's pick, where the member works. Each of a chief's picks
+Highest"), or its job's on a team ("From Wren · P0"), or for a team chief's pick, "Atlas's pick, for Wren", and the
+chief's name alone when the pick is about its own work. After it comes where the task is for, as the list's rows say
+where a session runs: a worktree on its chip, a checkout by its branch, or a folder by its name; for a chief's pick,
+where the member works. Each of a chief's picks
 waits until you answer it, even once the chief has named others. If one changes while you're on it, the foot says who updated it. When a session takes a task back, because you
 answered it elsewhere or its job was parked or dropped, it leaves as soon as you aren't pointing at it or typing in it,
 and the foot says why ("Taken back: answered in Atlas's session"). Every task leads with its title, then the step it's at ("Step 2 of 3 · Build", with one bar for where it stands), then one line
@@ -53,10 +58,11 @@ under them:
 ## On the session's row
 
 A session that has handed you a task says so on its row in the list too: a short line in a bubble, under its name, in
-Claude's line's place, with its ticket's priority in its tracker's word, the kind of task and its title ("Highest Try:
-Passkey sign-in"), cut with "…" when it's long, and "+2" when two more of that session's tasks wait. The bubble is red
-for a task to do now, grey for its tracker's lowest priority, and amber between; a task with no ticket, or no priority
-on it, has a speech mark in place of the word, its bubble amber. It names the first of them in One Task's own order.
+Claude's line's place, with its ticket's priority in its tracker's word (or its job's on a team), the kind of task and
+its title ("Highest Try: Passkey sign-in"), cut with "…" when it's long, and "+2" when two more of that session's tasks
+wait. The bubble is red for a task to do now, grey for its tracker's lowest priority (a team's P2), and amber between; a
+task with no ticket, or no priority on it, and no team job, has a speech mark in place of the word, its bubble amber. It
+names the first of them in One Task's own order.
 Press its words, and One Task opens at that task; the rest of the row still takes you to the session. Just come, or now
 naming another task, it waits a moment to be seen before it takes a press.
 
@@ -95,9 +101,10 @@ are:
   ticked. Once you've chosen only a team's chief, it stays in sight with Show Teams off too, as then no session may,
   each told it can tick Show Teams or choose Any session. A session that may not is told why when it asks, what it sent
   before waits unseen, and One Task says which sessions can't.
-- **What comes first:** always each ticket's own priority, first come first served within it, from each session's
-  ticket in its tracker's own order. **Say why each is here** (New, off at first) adds a line on why the task in front
-  is first ("Highest on its ticket, waited longest, 5m"), and lists what's after it by name, each with why. **To-do-now
+- **What comes first:** always each ticket's own priority, first come first served within it, from each session's ticket
+  in its tracker's own order, and on a team, each job's. **Say why each is here** (New, off at first) adds a line on why
+  the task in front is first ("Highest on its ticket, waited longest, 5m"), and lists what's after it by name, each with
+  why. **To-do-now
   tasks wait for your Go** (New, on) keeps the task you've read in front, as below; off, one to do now takes the front
   at once.
 - **Talking with the agent:** the talk under each task, on or off. How your words go in is [Side Chat](side-chat.md)'s.
@@ -118,7 +125,7 @@ foot says to pick again on what you see now. If it goes while you're on it, as w
 "“…” no longer waits." rather than it slipping away.
 
 - **A task to do now** is one whose ticket's priority is in the top half of its tracker's list, the half rounded down:
-  Jira's Highest and High, or a chief's Critical and P0. One ahead of the task you're on asks from a strip under One
+  Jira's Highest and High, or a team job's Critical and P0. One ahead of the task you're on asks from a strip under One
   Task's head, in red: "Highest from trailmap: Fix the login crash", with **Go**, or "2 to do now: Fix the login crash
   and 1 more". With One Task closed, the line under the header says the same, and **Open** goes straight to it. The foot
   says how many of those after this one are to do now ("3 more after this, 1 to do now"), and a task's step bar is in

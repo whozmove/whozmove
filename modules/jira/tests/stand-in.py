@@ -8,6 +8,11 @@
 # then makes for it. In `silent`, Jira turns every move away saying
 # nothing; in `busy`, Jira answers every move with a 500 that gives reasons all the same (`every` changes nothing: it
 # gives a talk about every ticket a home of its own).
+# In `unassigned`, PAY-142 is assigned to no one; in `notyours`, the account signed in isn't the one PAY-142 is assigned to;
+# in `noidentity`, who you are can't be read; in `nolabels`, a read of PAY-142 doesn't say its labels.
+# Your labelled tickets (a search for `labels = "whozmove"`) are seven, five a page, the next by its token; with a
+# status's id, only those in it. Projects, statuses, the account, editing an issue, and a new issue's labels and
+# assignee are answered in the shapes JiraFacts assumes.
 # Assumed until a live read confirms them (JiraFacts says so too): that a search takes `project IS NOT EMPTY` and
 # pages by `nextPageToken`, and that getJiraIssue with `expand: "changelog"` gives a ticket's history as Jira's own API
 # does.
@@ -22,7 +27,7 @@ MODE = sys.argv[3] if len(sys.argv) > 3 else ""
 SITE = "https://acme.atlassian.net"
 
 state = {"client": None, "challenge": None, "redirect": None, "code": None, "access": None, "refresh": None,
-         "turned_once": False, "issue": "In Progress", "notes": [], "made": 0}
+         "turned_once": False, "issue": "In Progress", "notes": [], "made": 0, "labels": {}, "assignee": {}}
 
 def log(line):
     with open(LOG_FILE, "a") as f:
@@ -94,14 +99,30 @@ OTHERS = {"PAY-143": ("Receipts show the wrong currency", "To Do", "3"), "PAY-14
           "PAY-145": ("Card form forgets the name", "To Do", "4"), "PAY-146": ("Old promo banner", "Done", "5"),
           "PAY-147": ("Split payments", "In Progress", "2")}
 
+# Your tickets labelled whozmove, in the order the search gives them (the most pressing first, then the board's), each
+# with its status's id.
+LABELLED = [("PAY-160", "Receipts in the customer's language", "To Do", "1", "10000"),
+            ("PAY-161", "Refund button does nothing on mobile", "In Progress", "1", "3"),
+            ("PAY-162", "Card errors show the wrong message", "To Do", "2", "10000"),
+            ("PAY-163", "Take the old promo banner off", "To Do", "3", "10000"),
+            ("PAY-164", "Search orders by date", "In Progress", "3", "3"),
+            ("PAY-165", "Saved addresses in checkout", "In Review", "4", "10002"),
+            ("PAY-166", "Gift cards at checkout", "To Do", "5", "10000")]
+BY_LABEL = {k: (t, s, p) for k, t, s, p, _ in LABELLED}
+
 def issue(key="PAY-142", searched=False, args=None):
     full = (args or {}).get("view") == "full" and "fields" not in (args or {})
-    title, status, priority_id = OTHERS.get(key, ("Login button does nothing on Safari", state["issue"], "2"))
+    title, status, priority_id = OTHERS.get(key) or BY_LABEL.get(key) or ("Login button does nothing on Safari",
+                                                                          state["issue"], "2")
     priority = LATER if key == "PAY-151" else dict(zip(("id", "name"), PRIORITIES[int(priority_id) - 1]))
+    holder = state["assignee"].get(key, None if MODE == "unassigned" and key == "PAY-142" else "made-up-sam")
+    labels = state["labels"].get(key, ["checkout"] if key == "PAY-142" else ["whozmove"] if key in BY_LABEL else [])
     fields = {"summary": title, "status": issue_status(status, full),
               "priority": priority if full else {"name": priority["name"]},
-              "assignee": {"accountId": "made-up-sam", "displayName": "Sam Rivera"},
-              "labels": ["checkout"] if key == "PAY-142" else [], "updated": "2030-01-08T09:15:00.000+0000"}
+              "assignee": {"accountId": holder, "displayName": "Sam Rivera"} if holder else None,
+              "labels": labels, "updated": "2030-01-08T09:15:00.000+0000"}
+    if MODE == "nolabels" and key == "PAY-142":
+        del fields["labels"]
     if full:
         fields.update({
             "reporter": {"accountId": "made-up-ana", "displayName": "Ana Lima"},
@@ -135,6 +156,19 @@ def issue(key="PAY-142", searched=False, args=None):
             fields["issuetype"] = {"name": "Bug"}
     return {"id": str(10000 + int(key.split("-")[1])), "key": key, "fields": fields}
 
+# Your labelled tickets, five a page, only those in the status given by id when the search names one.
+def yours(jql, args):
+    if 'project = "PAY"' not in jql:
+        return {"isLast": True, "issues": []}
+    keys = [k for k, _, _, _, status in LABELLED if "status = " not in jql or ("status = %s " % status) in jql + " "]
+    start = int(args.get("nextPageToken", "0") or 0)
+    page = keys[start:start + int(args.get("maxResults", 5))]
+    more = start + len(page) < len(keys)
+    answer = {"isLast": not more, "issues": [issue(k, searched=True, args=args) for k in page]}
+    if more:
+        answer["nextPageToken"] = str(start + len(page))
+    return answer
+
 # Every ticket you can see, as a search for every one gives them: PAY-142 to PAY-147, the most recently changed first;
 # `updated >= -Nm`, only PAY-142. Five a page, the next page by its token.
 def every(jql, args):
@@ -150,6 +184,10 @@ def every(jql, args):
     return answer
 
 def tool(name, args):
+    if name == "atlassianUserInfo":
+        if MODE == "noidentity":
+            return {"error": True, "message": "Something went wrong on our side.", "statusCode": 500}
+        return {"account_id": "made-up-kim" if MODE == "notyours" else "made-up-sam", "name": "Sam Rivera"}
     if name == "getAccessibleAtlassianResources":
         # As v2 gives them: each site under data's resources, with the products it has; one without Jira is left out.
         return {"data": {"resources": [
@@ -161,6 +199,8 @@ def tool(name, args):
         return {"error": True, "message": "Unknown site", "statusCode": 404}
     if name == "searchJiraIssuesUsingJql":
         jql = args.get("jql", "")
+        if 'labels = "whozmove"' in jql and 'assignee = currentUser()' in jql:
+            return {"data": {"appliedContentFormat": "markdown", **yours(jql, args)}}
         if jql.startswith("project IS NOT EMPTY") or jql.startswith("updated >= -"):
             return {"data": {"appliedContentFormat": "markdown", **every(jql, args)}}
         found = [issue(searched=True, args=args)] if "login" in jql.lower() or "PAY-142" in jql else []
@@ -206,12 +246,38 @@ def tool(name, args):
                  "allowedValues": [{"id": "10400", "value": "North"}, {"id": "10401", "value": "South"}]},
                 {"fieldId": "customfield_10001", "key": "customfield_10001", "name": "Team", "required": False,
                  "schema": {"type": "team", "custom": "atlassian-team"}}]}
+        if inner == "getVisibleJiraProjects":
+            # As Jira's own project search gives them, a page of them; one given twice is one.
+            return {"data": {"isLast": True, "maxResults": 50, "startAt": 0, "total": 2, "values": [
+                {"id": "10000", "key": "PAY", "name": "Payments"}, {"id": "10001", "key": "WEB", "name": "Website"},
+                {"id": "10000", "key": "PAY", "name": "Payments"}]}}
+        if inner == "getJiraProjectStatuses":
+            if inputs.get("projectIdOrKey") != "PAY":
+                return {"error": True, "message": "No project could be found with key '%s'." % inputs.get("projectIdOrKey"),
+                        "statusCode": 404}
+            cat = {"new": {"key": "new"}, "indeterminate": {"key": "indeterminate"}, "done": {"key": "done"}}
+            return [{"id": "10004", "name": "Bug", "statuses": [
+                        {"id": "10000", "name": "To Do", "statusCategory": cat["new"]},
+                        {"id": "3", "name": "In Progress", "statusCategory": cat["indeterminate"]},
+                        {"id": "10002", "name": "In Review", "statusCategory": cat["indeterminate"]},
+                        {"id": "10001", "name": "Done", "statusCategory": cat["done"]}]},
+                    {"id": "10001", "name": "Task", "statuses": [
+                        {"id": "10000", "name": "To Do", "statusCategory": cat["new"]},
+                        {"id": "3", "name": "In Progress", "statusCategory": cat["indeterminate"]},
+                        {"id": "10001", "name": "Done", "statusCategory": cat["done"]}]}]
         if inner == "listJiraBoards":
             return {"data": {"isLast": True, "maxResults": 50, "startAt": 0, "total": 1,
                              "values": [{"id": 3, "name": "Payments board", "type": "scrum",
                                          "location": {"projectKey": "PAY", "projectName": "Payments"}}]}}
         return {"error": True, "message": 'Unknown operation "%s". Use discover to find valid operation names.' % inner,
                 "statusCode": 400}
+    if name == "editJiraIssue":
+        key, fields = args.get("issueIdOrKey", ""), args.get("fields", {})
+        if "labels" in fields:
+            state["labels"][key] = fields["labels"]
+        if "assignee" in fields:
+            state["assignee"][key] = fields["assignee"].get("accountId")
+        return {"data": {"message": "Issue %s updated successfully" % key}}
     if name == "transitionJiraIssue":
         key = args.get("issueIdOrKey", "")
         steps = {i: to for i, n, to in STEPS[state["issue"]]}
@@ -360,7 +426,8 @@ class Handler(BaseHTTPRequestHandler):
                 if MODE == "slow" or (MODE == "slowtype" and by_key):
                     log("POST tools/call %s: asked to slow down" % shown)
                     return self.send(429, {"error": "rate_limited"}, {"Retry-After": "30"})
-                writes = name in ("transitionJiraIssue", "addOrEditJiraIssueComment", "createJiraIssue", "executeWrite")
+                writes = name in ("transitionJiraIssue", "addOrEditJiraIssueComment", "createJiraIssue", "editJiraIssue",
+                                  "executeWrite")
                 if MODE == "noscope" and writes:
                     log("POST tools/call %s: refused, the token has no write scope" % shown)
                     value = {"error": True, "message": "Unauthorized; scope does not match", "statusCode": 401}
@@ -397,9 +464,16 @@ class Handler(BaseHTTPRequestHandler):
                     log("POST tools/call %s: made, and its answer dropped" % shown)
                     self.close_connection = True
                     return
-                log("POST tools/call %s%s%s" % (shown, " with a note" if args.get("commentBody") else "",
-                                                " with fields " + json.dumps(args["fields"], sort_keys=True)
-                                                if name == "transitionJiraIssue" and "fields" in args else ""))
+                log("POST tools/call %s%s%s%s%s" % (
+                    shown, " with a note" if args.get("commentBody") else "",
+                    " with fields " + json.dumps(args["fields"], sort_keys=True)
+                    if name in ("transitionJiraIssue", "editJiraIssue") and "fields" in args else "",
+                    " for " + args["jql"] if name == "searchJiraIssuesUsingJql" and "labels = " in args.get("jql", "")
+                    else "",
+                    " labelled %s, assigned to %s" % (json.dumps(args.get("additional_fields", {}).get("labels")),
+                                                      args.get("assignee_account_id"))
+                    if name == "createJiraIssue" and ("additional_fields" in args or "assignee_account_id" in args)
+                    else ""))
                 if name == "transitionJiraIssue" and "transitionId" not in args:
                     result = {"content": [{"type": "text", "text": "Invalid arguments: transitionId is required"}],
                               "isError": True}

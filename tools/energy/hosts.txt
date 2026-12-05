@@ -3,7 +3,7 @@
 # fails if this one drifts from it. Warp, kitty and WezTerm have no module, so this list is their only home.
 com.mitchellh.ghostty	modules/ghostty/app/GhosttyFacts.h
 com.googlecode.iterm2	modules/iterm2/app/ITerm2Facts.h
-com.apple.Terminal	modules/terminal-app/app/TerminalApp.m
+com.apple.Terminal	modules/terminal-app/app/TerminalFacts.h
 com.anthropic.claudefordesktop	modules/claude-desktop/app/ClaudeDesktopFacts.m
 com.microsoft.VSCode	modules/changes/app/Editors.m
 com.todesktop.230313mzl4w4u92	modules/changes/app/Editors.m

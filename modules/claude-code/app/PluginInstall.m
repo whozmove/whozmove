@@ -180,16 +180,17 @@ static NSString *const kHookPartSince[] = {
     [HookPartBetweenSteps] = @"betweenStepsHookSince",
 };
 
-// The file in the hooks put in place that has the part, if it has it now.
+// The file in the hooks put in place that has the part, if it has it now. Asked for each running row on every read, so
+// each file is read again only once it has changed (ReadJSONKept, ReadTextKept).
 static NSString *FileWithPart(HookPart part) {
     NSString *hooks = [PluginFolder() stringByAppendingPathComponent:@"hooks"];
     if (part == HookPartSwitches || part == HookPartBetweenSteps) {
         NSString *path = [hooks stringByAppendingPathComponent:@"hooks.json"];
         NSString *event = part == HookPartSwitches ? @"PreModelSwitch" : @"PostToolBatch";
-        return AsRecord(AsRecord(ReadJSON(path))[@"hooks"])[event] ? path : nil;
+        return AsRecord(AsRecord(ReadJSONKept(path))[@"hooks"])[event] ? path : nil;
     }
     NSString *path = [hooks stringByAppendingPathComponent:@"whozmove-claude-permission.py"];
-    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    NSString *text = ReadTextKept(path);
     NSString *marker = part == HookPartDontWait ? @"\nDONT_WAIT = "
         : part == HookPartApprovePlan ? @"\nAPPROVE_PLAN = " : @"\nHOOK_LINE = ";
     return [text containsString:marker] ? path : nil;

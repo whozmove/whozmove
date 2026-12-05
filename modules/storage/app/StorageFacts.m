@@ -3,16 +3,11 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "StorageFacts.h"
 
-NSArray<NSString *> *const kProtectedFolders = @[
-    @"Desktop", @"Documents", @"Downloads", @"Library/Mobile Documents", @"Library/Containers",
-    @"Library/Group Containers", @"Library/Daemon Containers", @"Library/Mail", @"Library/Messages", @"Library/Safari",
-    @"Library/Calendars", @"Library/Cookies", @"Library/HomeKit", @"Library/IdentityServices", @"Library/Suggestions",
-    @"Library/Metadata/CoreSpotlight", @"Library/PersonalizationPortrait", @"Library/Biome", @"Library/Accounts",
-    @"Library/Application Support/AddressBook", @"Library/Application Support/CallHistoryDB",
-    @"Library/Application Support/com.apple.TCC", @"Library/Application Support/Knowledge",
-    @"Library/Application Support/FaceTime", @"Library/Application Support/com.apple.sharedfilelist",
-    @"Pictures/Photos Library.photoslibrary", @".Trash",
+NSArray<NSString *> *const kHomeFoldersMacOSKeeps = @[
+    @"Desktop", @"Documents", @"Downloads", @"Library", @"Movies", @"Music", @"Pictures", @".Trash",
 ];
+
+NSArray<NSString *> *const kMediaLibraryKinds = @[@"photoslibrary", @"musiclibrary", @"tvlibrary"];
 
 NSArray<NSString *> *const kCloudFolders = @[@"Library/CloudStorage", @"Library/Mobile Documents"];
 

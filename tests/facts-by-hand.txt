@@ -13,4 +13,3 @@ modules/claude-code/app/AgentDetails.m  path  .claude/settings.local.json
 modules/claude-code/app/ClaudeCodePrints.m  path  .claude/sessions/%d.json
 modules/claude-code/app/Writings.m  path  .claude
 modules/storage/app/KeyScan.m  id  com.apple.TextEdit
-modules/terminal-app/app/TerminalApp.m  id  com.apple.Terminal

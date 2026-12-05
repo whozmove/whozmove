@@ -248,8 +248,8 @@ const switchHTML = (s, off) => `<div class="b-switch${off ? ' off' : ''}" data-k
 
 // One of the rows in a group on an app's page (groupsView): a switch; a row opening a page of its own; a choice drawn
 // as one row, with the Mac's menu of its choices; a choice's rows, after the one above them that can't be pressed,
-// which may stand alone, with nothing to pick under it; or a part of the day, its name over its line, and its two
-// ends, each pressed for its menu of times.
+// which may stand alone, with nothing to pick under it; how something stands, with its button; or a part of the day,
+// its name over its line, and its two ends, each pressed for its menu of times.
 // Each end's button is named with the row's name and which end it is, so VoiceOver, which can land on one by itself,
 // says what it's for; the "to" between them is then only for the eye.
 function groupRowHTML(row) {
@@ -275,6 +275,14 @@ function groupRowHTML(row) {
         + `${row.choices.map((c) => choiceRowHTML(c, c.id === row.value,
           `data-choice="${esc(row.key)}" data-id="${esc(c.id)}"`, row.off)).join('')}</div>`)
       + confirmHTML(row);
+  // How something stands: its name over what it says, and its button for the way forward, waiting from its press
+  // until the app says how it went; or one that opens Settings, here on the back, for your press there.
+  if (row.kind === 'status')
+    return `<div class="b-span${row.off ? ' off' : ''}"><span class="b-words"><b>${esc(row.title)}</b>`
+      + `<i>${esc([row.said, row.note].filter(Boolean).join('. '))}</i></span>`
+      + (row.button ? `<button class="button small" ${row.opens === 'settings' ? 'data-go="settings"'
+        : `data-status-row="${esc(row.key)}"`}${row.busy || row.off ? ' disabled' : ''}>${esc(row.button)}</button>`
+        : '') + '</div>';
   const end = (which, said) => `<button class="button small b-time" data-time="${esc(row.key)}" data-end="${which}"`
     + ` aria-label="${esc(`${row.title}, ${which} ${said}`)}"${row.off ? ' disabled' : ''}>${esc(said)}</button>`;
   return `<div class="b-span${row.off ? ' off' : ''}"><span class="b-words"><b>${esc(row.title)}</b>`
@@ -396,6 +404,11 @@ function draw() {
                                  || (here().startsWith('list:') && !listHere())
                                  || (here().startsWith('set:') && !settingsPage(bk.settings, here().slice(4)).length)))
     bk.stack.pop();
+  // The app is told which page shows now, as it changes, for what a page reads only while it's open.
+  if (bk.toldHere !== here()) {
+    bk.toldHere = here();
+    native({ type: 'appsHere', page: here() });
+  }
   drawTray();
   const head = headHTML(), body = bodyHTML();
   if (headEl.dataset.drawn !== head) headEl.innerHTML = headEl.dataset.drawn = head;
@@ -634,6 +647,12 @@ backEl.addEventListener('mousedown', (e) => {
   }
   if (hit('[data-recommended]')) return native({ type: 'appsUseRecommended', app: appHere()?.id });
   if ((el = hit('[data-setting-button]'))) return native({ type: 'appsSettingButton', key: el.dataset.settingButton });
+  // A status row's button, in a group: the same, for the app whose page (or row's page) it's on.
+  if ((el = hit('[data-status-row]'))) {
+    if (el.disabled) return;
+    el.disabled = true;
+    return native({ type: 'appsAction', app: appOfHere()?.id, key: el.dataset.statusRow });
+  }
   // A card's button waits from the press until the app says how it went.
   if ((el = hit('[data-status]'))) {
     if (el.disabled) return;
@@ -745,6 +764,7 @@ window.showSettings = () => {
 window.turned = (on) => {
   if (on) return;
   stopFold();
+  bk.toldHere = null;
   bk.stack = ['apps'];
   bk.pointer = null;
   draw();

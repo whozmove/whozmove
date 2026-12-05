@@ -32,7 +32,7 @@ the starts module fold and open the panel with it), and talks to the core, hover
 (`talksTo` in part.json):
 
 - **The app's start-up and the core** make the page (AppDelegate) and the modules (Core.m), and the rows are sent
-  each second (`update:`, Rows.m). Every module that calls its own page functions imports `Page.h`, and those that
+  as they change (`update:`, Rows.m), the page's clocks moved on each second between (`tick`). Every module that calls its own page functions imports `Page.h`, and those that
   ask the modules something import `Modules.h`.
 - **The parts** call the page through it natively (the glass, the fold, hover, turn, flick, the pane, beside, the
   keyboard, focus, send, the pawn menu and Settings), printing asks the modules (`Modules`), and on the page plug into

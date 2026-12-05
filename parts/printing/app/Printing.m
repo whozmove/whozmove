@@ -30,7 +30,6 @@ NSArray<Row *> *ReadRows(Core *core) {
 // Read three times: what the first starts (the transcripts' reads, the checkouts' git) shows in the second, and whose
 // each change is can be worked out only once the transcripts have said what each session edited, for the third.
 NSArray<Row *> *SettledRows(Core *core) {
-    MachineFilesInHome = YES;
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:10];
     for (int read = 0; read < 2; read++) {
         ReadRows(core);

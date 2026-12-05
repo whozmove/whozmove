@@ -1,3 +1,10 @@
+== What a press or a run changed asks the rows for a read at the next second: at once, or with a read of Deploy's
+   own out, once it ends; and the read after it, with nothing new, asks nothing
+a press, with no read of Deploy's own out: the rows read at the next second
+a press while one is out: waits for it to end
+  then, once that read ends: the rows read at the next second
+  the read that follows: goes out at once
+  and once it ends, with nothing new: not read for it
 == Let It Deploy: the switch, each ask and its answer, how long one waits, and when the switch ends
 Asker's mode menu, no Deploy command yet: Set up Deploy for this project first, with Set Up Deploy…
 Turned on then: not changed
@@ -266,3 +273,117 @@ Asked for in the worktree by a session, its port held: ran, up at base+1, its $P
 Stopped: stopped
 Confirmed with Deploy where macOS refuses the save: panel.log says it wasn't saved, and why, nothing ran
 A made-up token in a confirmed command, set, pressed, asked for and too long to save: the press ran, panel.log hasn't it, the run's own log has it
+== The seal on Deploy's commands (--print-deploy-sealed), in a home of its own: one confirmed counts after a
+   restart; edited by hand, its seal taken off or sealed under another key, it doesn't, and the card and its row
+   say another app changed it, its box holding the suggestion; a key Whozmove can't use (a build macOS asks about,
+   one other apps can read, none kept yet) is replaced quietly, and a command it couldn't check is shown whole
+   in the card's box for your Yes; while the Keychain is locked nothing is replaced, and Forget and Skip are kept
+   until it unlocks; and an older copy put back, its seal Whozmove's own, counts for nothing
+> state
+command: none; mark: none; the box holds: the suggestion; key says: nothing
+> confirm make show
+saved
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (a restart)
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+> run
+it would run
+   (the file can't be read just now: it's left as it is, and nothing is written over it)
+> state
+command: none; mark: none; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy isn't set up for this project: set it up in ▾
+> skip
+in the file: no project
+   (readable again)
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (its command edited by hand; a restart)
+> state
+command: none; mark: changed; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy's command was changed by another app, so it's off: confirm one again in ▾
+> confirm make show
+saved
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (its seal taken off; a restart)
+> state
+command: none; mark: changed; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy's command was changed by another app, so it's off: confirm one again in ▾
+   (sealed under another key; a restart)
+> state
+command: none; mark: changed; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy's command was changed by another app, so it's off: confirm one again in ▾
+   (a build macOS asks about first: replaced quietly, the command shown whole in the box; confirmed again)
+> key
+in hand
+> state
+command: none; mark: unchecked; the box holds: make show; key says: nothing
+> run
+not run: Deploy's command needs your OK again: confirm it in ▾
+> confirm make release
+saved
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (the Keychain locked as Whozmove starts: nothing replaced; Skip and Forget kept until it unlocks, then saved)
+> key
+waiting
+> state
+command: none; mark: waiting; the box holds: the suggestion; key says: Whozmove can't check what you've allowed just now, and tries again by itself
+> run
+not run: Deploy's command can't be checked just now: Whozmove tries again by itself
+> confirm make show
+not saved
+> skip
+in the file: the project
+> forget
+in the file: the project
+> state
+command: none; mark: none; the box holds: the suggestion; key says: Whozmove can't check what you've allowed just now, and tries again by itself
+> unlock
+unlocked
+> look
+in hand; in the file then: no project
+> state
+command: none; mark: none; the box holds: the suggestion; key says: nothing
+   (the key's entry readable by other apps: replaced quietly)
+> key
+in hand
+> state
+command: none; mark: unchecked; the box holds: make show; key says: nothing
+> run
+not run: Deploy's command needs your OK again: confirm it in ▾
+> confirm make release
+saved
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (no key kept yet, and a command kept before seals were)
+> key
+in hand
+> state
+command: none; mark: unchecked; the box holds: make show; key says: nothing
+> run
+not run: Deploy's command needs your OK again: confirm it in ▾
+   (the next start)
+> state
+command: none; mark: unchecked; the box holds: make show; key says: nothing
+   (an older copy put back, its seal Whozmove's own: a command confirmed and a copy kept, another confirmed, and
+   the copy put back; a restart)
+   (its seal still on it: yes)
+> state
+command: none; mark: changed; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy's command was changed by another app, so it's off: confirm one again in ▾
+   (the copy Whozmove saved last, put back as it was; a restart)
+> state
+command: one; mark: none; the box holds: the suggestion; key says: nothing
+   (forgotten, and the copy from before put back; a restart)
+> state
+command: none; mark: changed; the box holds: the suggestion; key says: nothing
+> run
+not run: Deploy's command was changed by another app, so it's off: confirm one again in ▾

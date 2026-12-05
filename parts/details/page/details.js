@@ -58,8 +58,9 @@ function detailsBlock(key, html) {
 // body's weight. A title with a ":" or " — " within DETAILS_HEAD_MAX splits there; one without is all head while it's
 // short (DETAILS_BOLD_MAX), else all rest. The whole is cut at a word with "…" past DETAILS_TITLE_MAX, well under
 // what's read of a title, so one clipped mid-word where it was read never shows its cut end. Never split inside a word.
+// What it leads with (`lead`, a key: "PAY-212 · ") goes first, in the head, and counts toward none of these.
 const DETAILS_HEAD_MAX = 32, DETAILS_BOLD_MAX = 40, DETAILS_TITLE_MAX = 120;
-function detailsTitle(text) {
+function detailsTitle(text, lead = '') {
   text = String(text ?? '').replace(/\s+/g, ' ').trim();
   const brk = /:(?= )| (?=— )/.exec(text);
   let head = '';
@@ -67,7 +68,7 @@ function detailsTitle(text) {
   else if (text.length <= DETAILS_BOLD_MAX) head = text;
   let rest = text.slice(head.length);
   if (head.length + rest.length > DETAILS_TITLE_MAX) rest = detailsCut(rest, DETAILS_TITLE_MAX - head.length);
-  return { head, rest };
+  return { head: lead + head, rest };
 }
 // The words of `text` that fit in `max` characters, then "…"; a first word longer than that stays whole.
 function detailsCut(text, max) {
@@ -76,9 +77,9 @@ function detailsCut(text, max) {
   if (at <= 0) return text;
   return text.slice(0, at).replace(/[\s,;:—–-]+$/, '') + '…';
 }
-// The details' title in the kit's card title: its head in bold, the rest in the body's weight.
-function detailsTitleHTML(text) {
-  const { head, rest } = detailsTitle(text);
+// The details' title in the kit's card title: its head in bold, the rest in the body's weight; led by `lead`, if any.
+function detailsTitleHTML(text, lead = '') {
+  const { head, rest } = detailsTitle(text, lead);
   return `<div class="card-title">${esc(head)}${rest ? `<span class="card-rest">${esc(rest)}</span>` : ''}</div>`;
 }
 

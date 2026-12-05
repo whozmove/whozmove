@@ -23,6 +23,7 @@
 .swap { animation: swapIn 1s cubic-bezier(.2, .8, .2, 1); }
 .row.arrive { animation: rowIn 1s cubic-bezier(.2, .8, .2, 1); }
 .project.arrive { animation: rowIn 280ms cubic-bezier(.2, .8, .2, 1); }  /* headers: quicker */
+[data-foot].arrive { animation: rowIn 1s cubic-bezier(.2, .8, .2, 1); }  /* a group's foot's line, as a row */
 
 /* The reader's words while what it's to show is on its way (readerWait in reader.js): they breathe until it's in. */
 .r-wait { animation: breathe 2.4s ease-in-out infinite; }

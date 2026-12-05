@@ -32,9 +32,9 @@ show('working, with the hook: nothing to say', sideChatBefore(working, chat(), '
 show('idle in a terminal it can type into: nothing to say', sideChatBefore(idle, chat(), 'Wren'));
 show('its session has ended', sideChatBefore(ended, chat(), 'Wren'));
 show('not listed any more', sideChatBefore(undefined, chat(), 'Wren'));
-show('idle in Terminal', sideChatBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }), 'Wren'));
-show('working in Terminal: the hook hands words in, nothing typed',
-     sideChatBefore(working, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }), 'Wren'));
+show('idle in Warp', sideChatBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }), 'Wren'));
+show('working in Warp: the hook hands words in, nothing typed',
+     sideChatBefore(working, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }), 'Wren'));
 show('idle, open in two places', sideChatBefore(idle, chat({ idleWay: { kind: 'twice' } }), 'Wren'));
 show('working, open in two places: the hook hands words in', sideChatBefore(working, chat({ idleWay: { kind: 'twice' } }),
                                                                            'Wren'));
@@ -65,10 +65,10 @@ show('its turn ended, its tab is the one you\'re on', says(wren({ status: 'idle'
                                                           said('held')));
 show('its turn ended, its terminal in front', says(idle, chat({ hook: false, front: 'Ghostty' }), said('held')));
 show('its turn ended, in a terminal Whozmove can\'t type into',
-     says(idle, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Terminal' } }), said('held')));
+     says(idle, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Warp' } }), said('held')));
 show('…while it works, started before this update',
-     says(working, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Terminal' } }), said('held')));
-show('…copied with Copy and Go', says(idle, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Terminal' } }),
+     says(working, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Warp' } }), said('held')));
+show('…copied with Copy and Go', says(idle, chat({ hook: false, idleWay: { kind: 'cantType', host: 'Warp' } }),
                                        said('copied', { doneAt: min(1) })));
 show('its turn ended in Claude Desktop', says(desktop, chat({ hook: false }), said('held')));
 show('its session ended while they waited', says(ended, chat(), said('held')));
@@ -83,7 +83,7 @@ show('Take Back pressed once it had read them', says(working, chat(), said('read
                                                                                      late: 'read' })));
 show('replied, after reading them between steps', says(working, chat(), said('replied', { how: 'step', doneAt: min(14) })));
 show('it stopped before reading them', says(idle, chat(), said('stopped')));
-show('it stopped before reading them, in Terminal', says(idle, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }),
+show('it stopped before reading them, in Warp', says(idle, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }),
                                                          said('stopped')));
 show('it finished without a reply', says(idle, chat(), said('noReply')));
 
@@ -177,8 +177,8 @@ section('An empty chat');
 show('empty, working, with the hook', sideChatEmpty(working, chat(), 'Wren'));
 show('empty, working, with no hook', sideChatEmpty(working, chat({ hook: false }), 'Wren'));
 show('empty, idle: straight in', sideChatEmpty(idle, chat({ hook: false }), 'Wren'));
-show('empty, idle in Terminal: nothing can go in from here', sideChatEmpty(idle,
-  chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }), 'Wren'));
+show('empty, idle in Warp: nothing can go in from here', sideChatEmpty(idle,
+  chat({ idleWay: { kind: 'cantType', host: 'Warp' } }), 'Wren'));
 show('empty, idle, open in two places', sideChatEmpty(idle, chat({ idleWay: { kind: 'twice' } }), 'Wren'));
 
 section('As HTML (side-chat-view.js)');
@@ -194,8 +194,8 @@ show('words waiting, then words read and replied to, a command copied',
 show('a reply read before Whozmove last started: in its session', sideChatLinesHTML(chat({ says: [said('replied',
   { how: 'step', doneAt: min(20), repliedAt: min(19) })] }), idle, 'Wren', '', NOW));
 show('the box while it works', sideChatBoxHTML(working, chat(), 'Wren', sideChatBefore(working, chat(), 'Wren')));
-show('the box in Terminal at idle', sideChatBoxHTML(idle, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }),
-  'Wren', sideChatBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }), 'Wren')));
+show('the box in Warp at idle', sideChatBoxHTML(idle, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }),
+  'Wren', sideChatBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }), 'Wren')));
 show('under the box: what goes in', sideChatUnderHTML(working, chat(), 'Wren', 'Do <it> now.', null, null));
 show('under the box: how they\'ll go, with no hook', sideChatUnderHTML(working, chat({ hook: false }), 'Wren', 'Hi.',
   null, sideChatBefore(working, chat({ hook: false }), 'Wren')));
@@ -227,8 +227,8 @@ const asked = (one, busy, agent = 'Claude Code', s = working, hook = true) => {
 };
 show('Ask Without Interrupting, working, with nothing in the way', sideChatAskBefore(working, chat(), 'Wren'));
 show('…idle: asked all the same', sideChatAskBefore(idle, chat(), 'Wren'));
-show('…in Terminal at idle, where nothing can be typed: asked all the same',
-     sideChatAskBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Terminal' } }), 'Wren'));
+show('…in Warp at idle, where nothing can be typed: asked all the same',
+     sideChatAskBefore(idle, chat({ idleWay: { kind: 'cantType', host: 'Warp' } }), 'Wren'));
 show('…a Claude Desktop conversation: not yet', sideChatAskBefore(desktop, chat(), 'Wren'));
 show('…its session has ended: no Ask Without Interrupting at all', sideChatAskBefore(ended, chat(), 'Wren'));
 show('…one already being answered: its Stop in Ask\'s place', sideChatAskBefore(working,
@@ -406,11 +406,11 @@ show('…Ask Without Interrupting chosen last: it is the dark button, Send is no
      sideChatBoxHTML(working, chat(), 'Wren', null, null, 'ask'));
 show('…Ask chosen while a copy still answers: Stop in Ask\'s place, neither button dark',
   sideChatBoxHTML(working, chat({ asides: [aside('asking')] }), 'Wren', null, undefined, 'ask'));
-const inTerminal = chat({ idleWay: { kind: 'cantType', host: 'Terminal' } });
-show('…Ask chosen, idle in Terminal: Copy and Go in Send\'s place, not dark',
-  sideChatBoxHTML(idle, inTerminal, 'Wren', sideChatBefore(idle, inTerminal, 'Wren'), null, 'ask'));
-show('…and under it, nothing written: why Copy and Go', sideChatUnderHTML(idle, inTerminal, 'Wren', '', null,
-  sideChatBefore(idle, inTerminal, 'Wren'), null, '', 'ask'));
+const inWarp = chat({ idleWay: { kind: 'cantType', host: 'Warp' } });
+show('…Ask chosen, idle in Warp: Copy and Go in Send\'s place, not dark',
+  sideChatBoxHTML(idle, inWarp, 'Wren', sideChatBefore(idle, inWarp, 'Wren'), null, 'ask'));
+show('…and under it, nothing written: why Copy and Go', sideChatUnderHTML(idle, inWarp, 'Wren', '', null,
+  sideChatBefore(idle, inWarp, 'Wren'), null, '', 'ask'));
 show('…idle: Send says Send', sideChatBoxHTML(idle, chat(), 'Wren', null));
 show('…working without its hook: Send After Its Turn', sideChatBoxHTML(working, chat({ hook: false }), 'Wren', null));
 show('…waiting on your answer: Send After You Answer', sideChatBoxHTML(asking, chat(), 'Wren', null));

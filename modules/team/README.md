@@ -58,9 +58,9 @@ reply to the lead counts as read. Without the file, the list is its projects alo
     case, `p1` for none and `p2` for a word it doesn't know, so the page only ever sees the four.
   - It counts the jobs for the lead, and finds what it says is next for you (its job's title, and its priority when it
     gives none), and names the session of the member whose job it is (`for`).
-  - It reads the lead's queue (`QueueOf`): the ids of the picks it sent One Task itself, in its order,
-    100 at most, each with its job's title and priority. It runs no check on a task and names no member there: One
-    Task checked both as the pick was sent, and keeps them.
+  - It reads the lead's queue (`QueueOf`): the ids of the tasks it sent One Task itself, its own and its picks, in its
+    order, 100 at most, each with its job's title and priority. It runs no check on a task and names no member there:
+    One Task checked both as the task was sent, and keeps them.
   - It lists the sessions the lead leads (`leads`): its members that keep their place on its team. That is what a
     module acting on a team reads, rather than the team's own words for each role.
   - It keeps each team as a whole, for a module that shows all of one (`TeamFacts`, contracts/Module.h, offered by
@@ -87,12 +87,16 @@ reply to the lead counts as read. Without the file, the list is its projects alo
     chief, and the name a member shows (`shown`). A tag is only a mark: it moves no row.
 - `page/team.js`: what the team adds to the list.
   - What it offers the other modules through the core (`core.teamJob`): a job's track (`track`, as `jobTrack` gives it)
+    and its pipeline (`pipeline`, as `teamPipeline` gives it, for the pipeline part's `pipelineHTML`)
     and the words for where a job is at each stage (`stageWord`: Moving and Waiting, said by the step's own word when the
     file gives one, Up next, On hold), which the team
     board draws and says too; and a priority's word (`priorityWord`: Critical, P0, P1 or P2) and whether it's to do now
     (`doNow`: Critical and P0, in the colour of something to put right), which the team board and One Task say as the
     list does; and its place in that ladder (`priorityPlace`: `{at, of, look}`, 0 the most pressing, one it doesn't
-    know as P1's, with its look), which One Task orders and colours a pick by when its member has no ticket.
+    know as P1's, with its look), which One Task orders and colours a task by when no ticket places it; and the job a
+    row asks you about (`askingJob`: its job when that waits on you, else another of its jobs waiting on you,
+    `alsoAsks`, else the one it's on), the one rule for its ask's line (`teamNote`) and for the job whose priority
+    places a task its session hands you in One Task.
   - Plain functions:
     - its groups above the projects (`core.topGroups`, `teamGroups`: the session you talk to, the lead unless the file
       puts it in a group, and the file's own groups and Team in the file's order, each in the list's order, newest
@@ -102,7 +106,10 @@ reply to the lead counts as read. Without the file, the list is its projects alo
       words `teamCountsWords`, which names each priority), the second line (`teamNote`, `teamAskHTML`,
       drawn with the row part's `askLineHTML` as `teamAskLineHTML`, and where a job stands, `teamStatusNote` and
       `teamStatusText`), a job's track (`trackHTML`, `trackNow`, `jobTrack`, drawn with the row's parts' `stepTrackHTML`) and the job's details, from its track and
-      its second line, never the whole row (`teamCardHTML`, `teamStatusCardHTML` for a job not under way, and
+      its second line, never the whole row (`teamCardHTML`, with the job's pipeline after its ask: `teamPipeline`, its
+      steps from the file, done before the one it's at, you or its member on that one, You on each step of yours to
+      come, what moves a step of yours on in the team's words by its kind, `TEAM_STEP_MOVES`; a press on a circle comes
+      to the card's `press` and shows that step; `teamStatusCardHTML` for a job not under way, and
       `teamNextCardHTML` for what's next on the lead, each title in the details' own shape, `detailsTitleHTML`; see
       [parts/details](../../parts/details/README.md)).
   - Every row in the list is shown briefly (the row part's `row.brief`), but one still starting from the panel. On it,
@@ -133,8 +140,29 @@ reply to the lead counts as read. Without the file, the list is its projects alo
     header (`waits`). Folded, a group hides all its rows, as every group does, and its header says how many wait on you.
   - What a row shows for the first time counts as just shown (`showAgain`), so its Deploy waits before it takes a
     press: an ask's line that's new.
+- `page/areas.js`: a team's areas, in plain functions. A member in one of its project's areas (`team.area` and
+  `team.project`, the app's) is left by `teamGroups` for its project, and `areaGroups` (in `core.topGroups` after it)
+  puts each area's rows where its newest session was: with one session, that session's row named for the area (its
+  part and tag gone); with several, a row of the area's own (`area|<project>|<id>`, made from scratch, never a copy of
+  a session), its name, how many sessions, its fill (`areaFill`: the mean share of steps done), the request or reply
+  of the one that needs you most (`areaRank`: the list's `needs`, then a job's step on you by `priorityPlace`, then a
+  reply to read, then one at work), the session it speaks for (`for`) and the rows it takes the place of (`was`), and,
+  while it's open (`state.areaOpen`, or you're on one of its sessions), its sessions under it, lending nothing then.
+  `emptyAreas` finds those nobody is in now (each lead's `team.areas`), `areaClash` a file a session changes that
+  another in its area changes too (`changes.files`), and `areaCountWords` what its count says.
+- `page/areas-view.js`: drawing them: the count after the name (a press shows or hides the sessions), the fill, the
+  ask lent while folded (team.js's `teamNote`, its action to the session, waiting to be seen as it changes), `tight`
+  and a little in (`tsub`) on the rows in an area, the quiet line for an area with nobody now at its project's foot
+  (`core.slots.groupFoot`), opening on a rest on the count or the fill (`core.pointerWatchers` and one timer), folding
+  once the pointer leaves the area and its sessions, the row under the pointer kept still (`core.keepStill`), a
+  press on the area's row going to the session it speaks for, and its ask counting as only just shown where it lands as
+  it moves between the area's row and that session's (`core.carried`). Which line is the ask is areas.js's
+  (`areaAskLine`, handed to the row part as both rows' `carry`), which the row part marks and morph moves.
+- The work's id: a team row with a job and no ticket shows its job's id after its name, where a ticket's key would be
+  (`workIdHTML`), and a job's details lead with the ticket's key, else the job's id, and say how long its step has
+  waited on you ("Waiting on you for 22m").
 - `page/team.css`: the tag, the part, the track, the second line, a duplicate's line and the
-  counts, in the panel's tokens.
+  counts, and the areas' count, fill, indent, empty line and the card's clash line, in the panel's tokens.
 - `module.json` lists them for tools/page.sh.
 
 `tests/test.sh` checks the groups, the counts, the notes, the tracks and a row as it's drawn (`page-cases.js`, with the
@@ -165,6 +193,12 @@ app reads from a sample team file, and the seats it gives the sample sessions, a
   for, nor what Take Me There opens: everything that runs the team stays the lead's.
 - **A team adds groups, never changes a row.** Every row is the list's short row with or without the file; the team
   adds its groups above the projects, its words on its own rows, and that a member's reply to the lead isn't yours to
-  read, nor a reply in an earlier conversation that has ended in a member's folder.
+  read, nor a reply in an earlier conversation that has ended in a member's folder. Its areas add a row of their own
+  in their project for several sessions, name a session alone in one for its area (its part and tag giving way), and
+  keep a ticket's tag on their rows to its key: what the session is and does stays its own.
+- **An area is only a view of its sessions.** Its row with several sessions has no controls, numbers or Deploy of its
+  own, and acts only for the session it speaks for; every session in it keeps its whole row, shown under it while it's
+  open. A session alone in its area is its own row, named for the area.
 - **Newest first in every group.** The team's groups keep the list's order (placeRows), nothing lifted for waiting on
-  you: its bubble, its dot and the count beside the pawn say so.
+  you: its bubble, its dot and the count beside the pawn say so. An area's row goes where its newest session would;
+  while it's open, the session whose ask its row showed comes first under it, so that ask lands where you saw it.

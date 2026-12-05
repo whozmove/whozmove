@@ -178,23 +178,21 @@ static BOOL ProcessStill(NSDictionary *record) {
     [self tell];
 }
 
-// The lead's picks, placed by its queue (the team module's team.queue, which only the lead's row has): each pick it sent
-// itself, by id, in its order, with how pressing its job is, which puts a Critical or P0 pick ahead of the line (the
-// page's order.js). A row without a queue places nothing.
+// The lead's picks, shown once its queue names them (the team module's team.queue, which only the lead's row has),
+// by id. Where the queue places each of the lead's tasks, its own and its picks, with how pressing each one's job is,
+// the page reads from that row itself (order.js taskPlace), so the place is never a copy gone stale. A row without a
+// queue shows no new pick.
 - (void)placePicks:(Row *)row {
     if (!PlainSessionId(row.sessionId) || row.pid <= 0) return;
     NSDictionary *record = self.allRecords[row.sessionId];
     NSArray *queue = AsList(row.team[@"queue"]);
     if (!queue || !record) return;
     NSMutableArray *ids = [NSMutableArray array];
-    NSMutableDictionary<NSString *, NSString *> *priorities = [NSMutableDictionary dictionary];
     for (id one in queue) {
         NSString *pick = AsText(AsRecord(one)[@"id"]);
-        if (!pick) continue;
-        [ids addObject:pick];
-        if (AsText(AsRecord(one)[@"priority"])) priorities[pick] = AsText(AsRecord(one)[@"priority"]);
+        if (pick) [ids addObject:pick];
     }
-    NSDictionary *placed = TaskRecordQueue(record, ids, priorities, Now());
+    NSDictionary *placed = TaskRecordQueue(record, ids, Now());
     if (placed != record) [self keep:placed of:row.sessionId];
 }
 

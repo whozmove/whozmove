@@ -18,7 +18,7 @@ static const NSTimeInterval kAsideDeadline = 300;
 static const NSUInteger kAsideMost = 16384;
 static const NSTimeInterval kAsideKept = 300;
 static const NSUInteger kAsideCarriedMost = 24000;
-// How long an ask waits for its answer after an early empty result (ClaudeAsideEarlyResult), before "Didn't answer".
+// How long an ask waits for its answer after the last early result (ClaudeAsideEarlyResult), before "Didn't answer".
 static const NSTimeInterval kAsideAfterEarly = 60;
 
 static NSString *Cut(NSString *text) {
@@ -88,20 +88,33 @@ NSDictionary *ClaudeAsideAnswer(NSArray<NSData *> *lines, BOOL timedOut, BOOL st
 }
 
 BOOL ClaudeAsideEarlyResult(NSDictionary *result, BOOL said) {
-    if (said || ![result[@"type"] isEqual:@"result"]) return NO;
+    if (![result[@"type"] isEqual:@"result"]) return NO;
+    if ([AsText(AsRecord(result[@"origin"])[@"kind"]) isEqual:kClaudeCodeReportOrigin]) return YES;
+    if (said) return NO;
     for (id count in AsRecord(result[@"usage"]).allValues)
         if ([count isKindOfClass:NSNumber.class] && [count doubleValue] > 0) return NO;
     NSData *line = [NSJSONSerialization dataWithJSONObject:result options:0 error:nil];
     return line && [ClaudeAsideAnswer(@[line], NO, NO)[@"state"] isEqual:@"noAnswer"];
 }
 
+BOOL ClaudeAsideReport(NSDictionary *line) {
+    return [line[@"type"] isEqual:kClaudeCodeSystemLine] && [line[@"subtype"] isEqual:kClaudeCodeReportLine];
+}
+
+// A label Claude Code gives a result, for the log: on one line, short, and "none" when there's none.
+static NSString *LabelOf(id label) {
+    NSString *plain = PlainOneLine(AsText(label) ?: @"", 40);
+    return plain.length ? plain : @"none";
+}
+
 NSString *ClaudeAsideResultShape(NSDictionary *result, double seconds, BOOL kept, NSString *version) {
     return [NSString stringWithFormat:@"%@ copy of Claude Code %@, %.1f s after the ask: %@, is_error %@, %@ turns, "
-            "%@ ms, status %@, %lu characters",
+            "%@ ms, status %@, %lu characters, origin %@, terminal_reason %@",
             kept ? @"a kept" : @"a fresh", version ?: @"?", seconds, AsText(result[@"subtype"]) ?: @"no subtype",
             [result[@"is_error"] isEqual:@YES] ? @"yes" : @"no", AsNumber(result[@"num_turns"]) ?: @"no",
             AsNumber(result[@"duration_ms"]) ?: @"no", AsNumber(result[@"api_error_status"]) ?: @"none",
-            (unsigned long)AsText(result[@"result"]).length];
+            (unsigned long)AsText(result[@"result"]).length,
+            LabelOf(AsRecord(result[@"origin"])[@"kind"]), LabelOf(result[@"terminal_reason"])];
 }
 
 static NSString *const kThinking = @"Thinking";
@@ -281,8 +294,10 @@ BOOL ClaudeAsideReuses(NSDictionary *opened, NSDictionary *now) {
 @property (assign) long long started;
 @property (assign) BOOL ending, stopped, heard;
 // Whether its process has said anything for the ask it's answering (an `assistant` line since its message), whether an
-// early empty result came for it (ClaudeAsideEarlyResult), when it was asked, and how many asks it has had.
-@property (assign) BOOL said, early;
+// early result came for it (ClaudeAsideEarlyResult) and how many, whether it's in a background task's report's
+// turn (from a report line, ClaudeAsideReport, to the next result), when it was asked, and how many asks it has had.
+@property (assign) BOOL said, early, reporting;
+@property (assign) NSUInteger earlies;
 @property (assign) double askedAt;
 @property (assign) NSUInteger asks;
 @property (assign) NSUInteger known;  // the earlier side questions it knows: told as it opened, and answered in it
@@ -346,6 +361,8 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
     copy.kept = 0;
     copy.said = NO;
     copy.early = NO;
+    copy.earlies = 0;
+    copy.reporting = NO;
     if (done) dispatch_async(dispatch_get_main_queue(), ^{ done(answer); });
 }
 
@@ -369,6 +386,7 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
             open.step = step;
             open.said = NO;
             open.early = NO;
+            open.earlies = 0;
             open.askedAt = NSDate.date.timeIntervalSince1970;
             open.asks += 1;
             open.pending = LineOf(ClaudeAsideWords(question, nil, NO));
@@ -432,9 +450,11 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
                         fresh.said = YES;
                         fresh.early = NO;
                     }
+                    // A background task's report, before its turn: what that turn does is never the ask's work.
+                    if (ClaudeAsideReport(message)) fresh.reporting = YES;
                     if (![message[@"type"] isEqual:@"result"]) {
                         // Each new step of the ask it's answering told on the main thread, before its answer.
-                        NSString *now = fresh.askId ? ClaudeAsideStep(message, folder) : nil;
+                        NSString *now = fresh.askId && !fresh.reporting ? ClaudeAsideStep(message, folder) : nil;
                         void (^told)(NSString *) = fresh.step;
                         if (now && told && ![now isEqual:fresh.told]) {
                             fresh.told = now;
@@ -442,27 +462,34 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
                         }
                         return NO;
                     }
-                    // A result before the copy has said anything for the ask, with nothing used and nothing to say,
-                    // isn't its answer (seen live with 2.1.319, never against a stand-in API): the ask stays open, its
-                    // live line and Stop with it, and the copy busy, so a later answer can't land on the next
-                    // question; and it leaves the lines kept, so it never stands for the answer. Only its shape is
-                    // logged, never its words. With nothing more said within afterEarly, it's "Didn't answer", and
-                    // the copy ends, so the next question starts a fresh one; once the copy says anything, its usual
-                    // time applies, and a Stop is told as one.
-                    if (!fresh.early && fresh.askId && ClaudeAsideEarlyResult(message, fresh.said)) {
+                    fresh.reporting = NO;
+                    // A result that isn't the ask's answer: one for a background task's report, or one before the copy
+                    // has said anything for the ask, with nothing used and nothing to say (seen live with 2.1.319, and
+                    // on a virtual Mac for a session with background work). The ask stays open, its live line and Stop
+                    // with it, and the copy busy, so a later answer can't land on the next question. Everything kept
+                    // so far goes, the result with it, and what it said and the step last told, so that turn never
+                    // lends its words to the answer. Only its shape is logged, never its words. With nothing more said
+                    // within afterEarly of the last such result, it's "Didn't answer", and the copy ends, so the next
+                    // question starts a fresh one; once the copy says anything, its usual time applies, and a Stop is
+                    // told as one. However many come, the ask's own deadline still holds.
+                    if (fresh.askId && ClaudeAsideEarlyResult(message, fresh.said)) {
                         fresh.early = YES;
-                        if (added) {
-                            [fresh.lines removeLastObject];
-                            fresh.kept -= each.length;
-                        }
+                        fresh.earlies += 1;
+                        [fresh.lines removeAllObjects];
+                        fresh.kept = 0;
+                        fresh.said = NO;
+                        fresh.told = nil;
                         NSString *ask = fresh.askId;
-                        PanelLog(@"side question for %@: an early result, waiting for its answer (%@)", sessionId,
+                        NSUInteger which = fresh.earlies;
+                        PanelLog(@"side question for %@: %@ early result, waiting for its answer (%@)", sessionId,
+                                 which > 1 ? @"another" : @"an",
                                  ClaudeAsideResultShape(message, NSDate.date.timeIntervalSince1970 - fresh.askedAt,
                                                         fresh.asks > 1, version));
                         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(afterEarly * NSEC_PER_SEC)),
                                        dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
                             @synchronized (copies) {
-                                if (![fresh.askId isEqual:ask] || !fresh.early || fresh.stopped) return;
+                                if (![fresh.askId isEqual:ask] || !fresh.early || fresh.earlies != which
+                                    || fresh.stopped) return;
                                 PanelLog(@"side question for %@: no answer came after its early result, so its "
                                          "copy ends", sessionId);
                                 Tell(fresh, @{@"state": @"noAnswer"});
@@ -534,7 +561,10 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
         @synchronized (copies) {
             fresh.ending = YES;
             if (copies[sessionId] == fresh) [copies removeObjectForKey:sessionId];
-            // An ask it hadn't answered when it ended: said as how it ended.
+            // An ask it hadn't answered when it ended: said as how it ended, and how its process ended logged.
+            if (fresh.askId && !fresh.stopped)
+                PanelLog(@"side question for %@: its copy ended before answering (exit status %@%@)", sessionId,
+                         ran[@"status"] ?: @"none", [ran[@"timedOut"] boolValue] ? @", out of time" : @"");
             if (fresh.askId)
                 Tell(fresh, ran ? ClaudeAsideAnswer(fresh.lines, [ran[@"timedOut"] boolValue], fresh.stopped)
                                 : @{@"state": fresh.stopped ? @"stopped" : @"noAnswer"});

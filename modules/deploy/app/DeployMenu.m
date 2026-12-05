@@ -92,6 +92,14 @@
         }
         [self add:@"Change Deploy Command…" to:menu action:@selector(change:) row:row];
         [self add:@"Forget Deploy Command" to:menu action:@selector(forget:) row:row];
+    } else if (deploy[@"sealed"]) {
+        // A command that doesn't count is still the project's: said as its row says it, to confirm again or forget.
+        NSString *sealed = deploy[@"sealed"];
+        SayInMenu(menu, [sealed isEqual:@"changed"] ? DeployChangedSays
+                        : [sealed isEqual:@"waiting"] ? @"Whozmove can't check the Deploy command just now"
+                                                      : @"The Deploy command needs your OK again");
+        [self add:@"Set Up Deploy…" to:menu action:@selector(setUp:) row:row];
+        [self add:@"Forget Deploy Command" to:menu action:@selector(forget:) row:row];
     } else {
         SayInMenu(menu, deploy[@"suggested"] ? [@"Suggested: " stringByAppendingString:Clip(deploy[@"suggested"], 60)]
                                        : @"Not set up for this project yet");

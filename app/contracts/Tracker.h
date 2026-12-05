@@ -60,7 +60,10 @@ typedef void (^TicketDone)(Ticket *ticket, TrackerAnswer *answer);
 // title, description, priority, parent}): the ticket as made, read; once it's made, always with its key and site, as
 // done, even when it couldn't be read just then, so it's never made twice. TrackerEndRefused when the tracker turns
 // the draft away as given; any end but those that stop before anything is made (a sign-in, macOS asking first, an
-// admin, a request to slow down, no such group) counts as one that may have been made all the same.
+// admin, a request to slow down, no such group, or any answer marked `nothingMade`) counts as one that may have been
+// made all the same. A draft may also
+// carry `labels` (a list of words) and `assignToYou` (YES: assigned to the account signed in), which a tracker that
+// takes them sets as it makes the ticket.
 - (void)newTicketOptions:(NSString *)group site:(NSString *)site
                     done:(void (^)(NSDictionary *options, TrackerAnswer *answer))done;
 - (void)create:(NSDictionary *)draft site:(NSString *)site done:(TicketDone)done;
@@ -76,4 +79,24 @@ typedef void (^TicketDone)(Ticket *ticket, TrackerAnswer *answer);
 // One ticket as read, with its description (`about`) and the moves it was given (`moves`), who made each and when, but
 // no next steps: whoever reads it whole doesn't move it by them.
 - (void)readWhole:(NSString *)key site:(NSString *)site done:(TicketDone)done;
+// The groups you can see on a site that tickets are kept in (Jira's projects), each with its id (what a ticket names
+// it by: a Jira project's key) and its name, for picking where a project's tickets come from; empty for none.
+- (void)groupsOn:(NSString *)site done:(void (^)(NSArray<TicketGroup *> *groups, TrackerAnswer *answer))done;
+// The states a ticket in `group` can stand in that aren't done or dropped, each once, {id, name}, by the tracker's own
+// id for it, which stays when it's renamed.
+- (void)statesIn:(NSString *)group site:(NSString *)site
+            done:(void (^)(NSArray<NSDictionary *> *states, TrackerAnswer *answer))done;
+// Your own tickets in `group` that carry `label` and aren't done, only those in the state with the id `stateId` when
+// it's given: the most pressing first, then the group's own order, a page at a time, each as a search gives it with
+// its labels. The first page with `page` nil; the next with the `nextPage` its answer named (nil after the last).
+// Never one assigned to someone else, or to no one.
+- (void)yours:(NSString *)group label:(NSString *)label state:(NSString *)stateId site:(NSString *)site
+        after:(NSString *)page done:(TicketsDone)done;
+// The account signed in on a site, by the tracker's own id for it (TicketPerson's personId), to tell your tickets from
+// others': read once a sign-in.
+- (void)yourIdOn:(NSString *)site done:(void (^)(NSString *personId, TrackerAnswer *answer))done;
+// Gives a ticket `label`, keeping the labels it has, and, with `assign`, assigns it to you when it's assigned to no
+// one: the ticket as it stands after. TrackerEndRefused when it's assigned to someone else and `assign` was asked;
+// nothing is sent when the labels it has can't be read.
+- (void)label:(NSString *)key site:(NSString *)site with:(NSString *)label assignToYou:(BOOL)assign done:(TicketDone)done;
 @end

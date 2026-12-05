@@ -35,6 +35,11 @@ NSDictionary<NSString *, NSString *> *BetterleaksEnvironment(NSInteger major, NS
 // Whether version `major` reports a JSON record a line as it goes (2), or one JSON list at its end (1).
 BOOL BetterleaksReportsLines(NSInteger major);
 
+// Whether a look in `mode` has Betterleaks read your files itself (fs), so it runs with the permissions you gave
+// Whozmove (Full Disk Access reaches Downloads and the rest); a look at commits runs git in your checkout, and one at
+// text it's given reads nothing, so both run as their own.
+BOOL BetterleaksReadsFiles(NSString *mode);
+
 // One finding of its report in one shape, version 2's: {rule_id, match: {fingerprint}, location: {path, start_line,
 // end_line, start_column, end_column}, attributes: {git.sha, git.blob_sha}}. Version 1 gives the key itself: its
 // fingerprint is made with `fingerprint`, and the key is left out. Nil for a record that isn't a finding.
@@ -133,3 +138,14 @@ NSArray<NSString *> *KeyPlacesInHome(void);
 // (.cursor/mcp.json). Only the path's end is looked at, so it can be any path, or one at a commit's (HEAD:.env).
 BOOL KeyFileByName(NSString *path);
 
+// Asking before Claude reads a key file (Ask Before Claude Reads Key Files, on Storage's card): the endings that make a
+// file a template, whose values are samples to copy (.env.example), so it's never one; what kind of key file a path
+// is, from the lists above, {kind, words}: `kind` env (a .env file), shell (your shell's settings), history (a
+// shell's), signIn (a sign-in file, its words its own name: "AWS credentials"), ssh (an SSH private key), records
+// (another AI tool's), folder (a tool's folder of keys) or file (any other KeyFileByName names, its words its own name:
+// ".mcp.json"), and `words`, what it is in a few words ("a .env file"); nil for one that isn't. `home` is the home folder, and a path is given whole. And
+// the parts of their names a quick check looks for in a call, ignoring case, before anything else is asked: every
+// name KeyFileByName or KeyPlacesInHome names has one of them in it.
+NSArray<NSString *> *KeyTemplateEndings(void);
+NSDictionary<NSString *, NSString *> *KeyFileKind(NSString *path, NSString *home);
+NSArray<NSString *> *KeyFileHints(void);

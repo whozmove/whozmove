@@ -19,9 +19,10 @@ import sys
 import time
 
 MIRROR = sys.argv[1]
-ASKS, SWITCHES, SEEN, WORDS = (os.path.join(MIRROR, name) for name in ("asks", "switches", "seen", "words"))
+ASKS, SWITCHES, SEEN, WORDS, KEYS = (os.path.join(MIRROR, name)
+                                     for name in ("asks", "switches", "seen", "words", "keys"))
 LOG = os.path.join(MIRROR, "log")
-for folder in (ASKS, SWITCHES, SEEN, WORDS):
+for folder in (ASKS, SWITCHES, SEEN, WORDS, KEYS):
     os.makedirs(folder, exist_ok=True)
 listener = socket.socket(fileno=3)
 parent = os.getppid()
@@ -78,6 +79,24 @@ class Line:
                 except OSError:
                     words = ""
                 self.send({"words": words})
+                self.sock.shutdown(socket.SHUT_RDWR)
+                return
+            elif isinstance(message.get("keys"), dict):
+                # The guard hook asks once whether its message holds a key: the answer the test left for its session
+                # (keys/<session>.json: {keys, reason}, or the keys alone) goes down the line, none when there's none, and nothing at all while
+                # keys/<session>.silent is there, as a panel past its time. What it asked is mirrored beside it.
+                asked = message["keys"]
+                session = str(asked.get("sessionId"))
+                note("line %d asked keys for %s" % (self.sock.fileno(), session))
+                write(os.path.join(KEYS, session + ".asked.json"), asked)
+                if os.path.exists(os.path.join(KEYS, session + ".silent")):
+                    return
+                try:
+                    with open(os.path.join(KEYS, session + ".json")) as f:
+                        answer = json.load(f)
+                except (OSError, ValueError):
+                    answer = {"keys": []}
+                self.send(answer if isinstance(answer, dict) else {"keys": answer})
                 self.sock.shutdown(socket.SHUT_RDWR)
                 return
             elif isinstance(message.get("switch"), dict):

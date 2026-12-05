@@ -1,6 +1,7 @@
 #!/bin/bash
 # The git module's tests: whether a checkout's branch keeps a pull request of its own, and when it's due its look-up,
-# never on the repo's base branch (Whozmove --print-pr-due, compared with pr-due.expected.txt). Which checkouts each
+# never on the repo's base branch, after a push, while you look or not, and how often in made-up hours (Whozmove
+# --print-pr-due, compared with pr-due.expected.txt). Which checkouts each
 # kind of change is told for (Whozmove --print-watched, compared with watched.expected.txt), so git runs only for the
 # checkouts that changed. A throwaway repo, shop, with a worktree its repo lists (shop-try), a submodule inside it
 # (parts), and shop listed by a link to it (shop-link), as a session's folder can be; each change is made in turn, and
@@ -22,8 +23,9 @@ leave_nothing "$T"
 . tests/compare.sh
 APP=$(built_app "$T") || exit 1
 
-# When a branch's pull request is looked up: every 60s, at once after a switch, and never on the base branch, which
-# pull requests go into. It needs no file events, so it's compared first.
+# When a branch's pull request is looked up: at once after a switch, every 60s after a push or while a session works
+# there and you look, every 15 minutes while you look otherwise, nothing timed while you're away, and never on the base
+# branch, which pull requests go into. It needs no file events, so it's compared first.
 due=$(HOME="$T" "$APP" --print-pr-due 2>&1)
 compare "When a branch's pull request is looked up" "$HERE/pr-due.expected.txt" "$due" "${1:-}"
 prdue=$?
@@ -73,8 +75,12 @@ changes() {
   step "a commit in shop, on main, now with a copy on a remote" sh -c "$G -C '$T/shop' add new.txt \
     && $G -C '$T/shop' commit -q -m m2"
   step "another branch made in shop" $G -C "$T/shop" branch other
+  # A push writes GitHub's copy of the branch as a loose ref; the worktree on it has to be read for it, as that read is
+  # what sees the push, for its pull request's look-ups.
+  step "the worktree's branch pushed (its remote copy, a loose ref)" $G -C "$T/shop-try" update-ref \
+    refs/remotes/origin/try HEAD
   echo branches
-  printf '%s\t%s\n' "$T/shop" main "$T/shop" try "$T/shop" nosuch "$T/shop-try" main
+  printf '%s\t%s\n' "$T/shop" main "$T/shop" try "$T/shop" other "$T/shop" nosuch "$T/shop-try" main
 }
 out=$(changes | "$APP" --print-watched "$T/shop-link" "$T/shop-try" "$T/shop/parts" 2>&1 | sed -e "s|$T|T|g")
 compare "Watched checkouts" "$HERE/watched.expected.txt" "$out" "${1:-}"

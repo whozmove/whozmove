@@ -37,7 +37,9 @@ static int Told(pid_t pid, long long started) {
 }
 
 // Tells a program started since `since`: its name, and its folder for git and gh, the `-C` it was given or else the
-// folder it runs in (Whozmove starts gh in the checkout's folder), none when that's the app's own. NO while it can't be
+// folder it runs in (Whozmove starts gh in the checkout's folder), none when that's the app's own. A program Whozmove
+// starts through Whozmove Helper is told by the program the helper was given, its first argument, as the helper runs
+// in the program's folder. NO while it can't be
 // told yet: it hasn't started its own program (a copy of the app between fork and exec), or its arguments can't be
 // read; it's looked at again then, until it has ended.
 static int Tell(pid_t pid, const char *appFolder, char *buffer, size_t size) {
@@ -63,6 +65,11 @@ static int Tell(pid_t pid, const char *appFolder, char *buffer, size_t size) {
     }
     if (!kept || !*arguments[0]) return 1;  // nothing to name it by: counted as told, never printed
     char *name = strrchr(arguments[0], '/') ? strrchr(arguments[0], '/') + 1 : arguments[0];
+    if (!strcmp(name, "Whozmove Helper") && kept > 1 && *arguments[1]) {
+        for (int i = 1; i < kept; i++) arguments[i - 1] = arguments[i];
+        kept--;
+        name = strrchr(arguments[0], '/') ? strrchr(arguments[0], '/') + 1 : arguments[0];
+    }
     const char *folder = "";
     struct proc_vnodepathinfo where;
     if (!strcmp(name, "git") || !strcmp(name, "gh")) {

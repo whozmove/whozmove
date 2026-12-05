@@ -3,7 +3,7 @@
 // each row, questions asked on a session's side, its menus' choices and commands and reading their results, its
 // prompt, your plan's usage, new sessions and
 // ended ones carried on, folder trust, Whozmove's hooks in it, the sessions that don't wait on you, its voice mode,
-// where it keeps what its sessions were told and read, and its page's messages.
+// where it keeps what its sessions were told and read, what Keys has it guard, and its page's messages.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
 #import "Module.h"
@@ -13,7 +13,7 @@
 
 @interface ClaudeCode : NSObject <Module, AgentWork, AgentBetweenSteps, AgentAside, AgentCommands, AgentPrompt,
                                     AgentUsage, AgentStarts, AgentInstall, AgentVoice, AgentRecords,
-                                    AgentConversations>
+                                    AgentGuard, AgentConversations, ReadsFrom>
 // What its sessions' transcripts say, each session's details, and what a session you allow answers for you, which its
 // print modes look into.
 @property (readonly) Transcripts *transcripts;

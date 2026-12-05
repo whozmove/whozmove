@@ -19,11 +19,12 @@ copy:
 AgentRecords), in what Codex, Gemini CLI and Aider keep of yours, in Whozmove's own record of your last message (where
 it masks a key at once), in your shell history, in your shell's settings (the files it reads as it starts: ~/.zshrc,
 ~/.bashrc and the rest), in credential files and SSH keys other accounts can read (who can read them, never what's in
-them, but for whether Docker's holds a sign-in at all) and, with Full Disk Access, in Downloads and in projects in
-Desktop and Documents. Each key is kept once, under the most exposed place it's in, with every place it's in, as the
-part every key of its kind starts with and its last 4 characters, never more; with the key, Replace it at its provider
-(first for one that has left the Mac) and Not a Key; with each place, what can be done there: Open at the line; Show in
-Finder for a file with no line; for a credential file, Make it yours only; Move to Trash only for a file that's nothing
+them, but for whether Docker's holds a sign-in at all) and, with Full Disk Access, in Downloads, in projects in or
+holding folders macOS guards, and in a project that is your home folder. Each key is kept once,
+under the most exposed place it's in, with every place it's in, as the part every key of its kind starts with and its
+last 4 characters, never more; with the key, Replace it at its provider (first for one that has left the Mac) and Not
+a Key; with each place, what can be done there: Open at the line; Show in Finder for a file with no line; for a
+credential file, Make it yours only; Move to Trash only for a file that's nothing
 but the key (a small key file in Downloads: a private key, a service's credentials, a .env), since any other file holds
 more than the key; or, for Claude Code's records, Open the Conversation (while its row is listed) and Copy Clear-Up
 Command (the agent's own command that clears what it keeps of that project, `claude purge <folder>`, put on the
@@ -80,8 +81,9 @@ space your tools clean up with their own command, models, built files in your pr
 each ticked or not, or why it can't go, until **Clean Up** with how much, which asks once. Before the first map, it
 lists the usual places in a few seconds, as they're measured first; projects' built files and worktrees, which need the
 map, join at the list's foot, unticked, once it's done. While it measures, you can close the map: the line says when
-it's ready. Full Disk Access comes up only on the map's rows it couldn't look inside for want of it (and what isn't
-counted, which holds them), with **Allow Access**.
+it's ready. Full Disk Access comes up only on the rows kept for want of it (the map's it couldn't look inside, what
+isn't counted, which holds them, and, on the map and in Clean up, the parts of a checkout git waits for it to look
+through), with **Allow Access**.
 
 ## Its pieces
 
@@ -119,16 +121,19 @@ counted, which holds them), with **Allow Access**.
   It shows the page a folder at a time, three levels down, says what can't go and why, and moves what you collected to
   the Trash, each checked again first: of a folder with parts taken back out of it, what's in it but those, a part at
   a time. `app/ScannerParts.h` is what its files share: a part of the map, a measure, its state and its checks.
+- `app/Reach.{h,m}`: how far Storage may go into your folders without Full Disk Access, the one rule the map, its git
+  and Keys each ask (`ReachWithoutAccess`, `GitMayLookWithoutAccess`), so macOS never asks you anything.
 - `app/CleanUp.m`: Clean up, found on the map (or before the first map, the first pass): the folders a build or an
   install makes again in each checkout on it, Xcode's built files and its support files for older iOS versions, your
   tools' caches, models, and what the tools say they can free (Homebrew, Docker, Xcode's simulators no longer
   available), asked off the map's queue with your terminal's PATH; and the worktrees you're done with, of the repos the
   sessions are in. Each item is checked as anything on the map is; cleaning finds it again in the list as it is then,
   moves folders to the Trash, and runs a tool's own command with a time limit. `app/CleanUpFacts.{h,m}`: where each tool
-  keeps what it makes again, and the commands that clean what only it should.
-- `app/StorageFacts.{h,m}`: what the map relies on about macOS and the tools that keep big stores: the folders macOS
-  protects, those kept in the cloud, the folders that stay though what's in them can go, the folders shared by every
-  account it measures, and the stores a tool keeps that only it should clean (Docker's, Xcode's simulators).
+  keeps what it makes again, the commands that clean what only it should, and Clean up's usual places made of them.
+- `app/StorageFacts.{h,m}`: what the map relies on about macOS and the tools that keep big stores: macOS's own folders
+  in your home folder, which it guards, its media apps' libraries, those kept in the cloud, the folders that stay
+  though what's in them can go, the folders shared by every account it measures, and the stores a tool keeps that
+  only it should clean (Docker's, Xcode's simulators).
 - `page/disk-line.js`: the line under the header, in the dock (`#dock` in panel/panel.html, which the header and the
   panel's height make room for), coming in and going as the panel's strips do; once a measure you were waiting for is
   done, while the map is closed, it says the map is ready. `page/map.js`: the map as plain functions (sizes in words,
@@ -139,6 +144,11 @@ counted, which holds them), with **Allow Access**.
   (what's ticked, what it adds up to, and what cleaning said). `page/clean-view.js`: the Clean up tab drawn, and its
   presses. `page/storage.css`, their style, with the map's colours from tokens.css (`--map-1` to `--map-6` and the
   rest). `module.json` lists them for tools/page.sh.
+- `app/KeyScan.{h,m}`: also `keysInText:within:`, the keys in one message you're sending, for holding it back (Hold back
+  messages with keys, which the module tells each agent that guards through AgentGuard's `keysIn`, with what tasks and
+  the inbox refuse, `SecretShape`): Betterleaks on it alone, on a queue of its own at the priority of what you're
+  waiting on, 2 seconds at most, judged as a look judges a line, giving each key's kind and masked form and keeping
+  nothing.
 - `app/KeyScan.{h,m}`: Keys' looking, on a queue of its own in the background, one look at a time, with the Betterleaks
   the app carries (`Contents/Helpers/betterleaks`): each checkout the sessions are in (the files git has or would add,
   each key's line asked of `git blame` to tell whether it's committed and whether a remote has that commit; its commits
@@ -169,7 +179,10 @@ counted, which holds them), with **Allow Access**.
   AI tools' records it knows, MCP settings files, and the kinds of file it looks in in Downloads; and, from those,
   every place in the home folder where keys are kept (`KeyPlacesInHome`) and whether a file holds keys by what it's
   called (`KeyFileByName`), which the module offers as `KeyPlaces` (contracts/Module.h) to a module that must never
-  read one (a side question's copy), so there's one list of where keys are. Betterleaks itself
+  read one (a side question's copy), so there's one list of where keys are; and from the same lists, what kind of key
+  file a path is (`KeyFileKind`, a template never one) and the hints a quick check looks for (`KeyFileHints`), which
+  the module tells each agent that guards (AgentGuard, contracts/Agent.h) while **Ask before Claude reads key files**
+  is on, so a request that reads one says so. Betterleaks itself
   comes from `tools/betterleaks.sh`, which `make_bundle` (tools/bundle.sh) runs: the version `tools/betterleaks.txt`
   names, checked against its SHA-256; builds and releases carry the same finished version (1.9.0 until 2.0.0 is), and
   the tests run the one being readied (`next`) too.
@@ -205,8 +218,9 @@ counted, which holds them), with **Allow Access**.
   fullDiskAccess, tools (a checkout here waits for Apple's developer tools)}`, each part `{id, name, size, folder,
   unread, grey, rest, allow (unread for want of Full Disk Access), lock: {kind, says}, kids}` to three levels, or null once it's gone); `storageTrashed({moved, size,
   refused: [{name, why}]})`; `showCleanUp({groups: [{id, title, says, items: [{id, name, where, size, on, lock: {says},
-  command, waits, open: {app, name}}]}], scannedAt, tools (worktrees wait for Apple's developer tools), usual (only the
-  first pass's usual places so far)})`, or null before anything's measured (each item named by where it is, so the same
+  command, waits, open: {app, name}}]}], scannedAt, tools (worktrees wait for Apple's developer tools), access (how
+  many checkouts' worktrees wait for Full Disk Access), usual (only the first pass's usual places so far)})`, or null
+  before anything's measured (each item named by where it is, so the same
   place keeps its id from one map to the next; `waits` while a tool can't say yet, the list then asked for again every
   few seconds; `open`, an app to open for it); `cleanProgress({id, state, why, then})`, each ticked item's step as it
   goes (`moving`, `trashed`, `running`, `done` or `stayed`, one that stayed with why and what to do about it);
@@ -224,8 +238,8 @@ counted, which holds them), with **Allow Access**.
   from Clean up `storageCleanUp` (the list, asked for as the map opens, as its tab does, once the disk's measured anew,
   when agents start or stop work, and while a tool can't say yet), `storageClean` (`{ids, measuredAt}`, what's ticked,
   and the map its list was worked out from) and `storageOpen` (`{app}`, an app its list offers to open: Docker).
-- Keys: the app calls `setKeys(found)` (`{lookedAt, keys: [{id, rule, name, masked, group, band (now, soon or
-  sample), left, sample, real (sample, id, ended, test, shape, kept, typed, sent or file), ends (a sign-in token's own
+- Keys: the app calls `setKeys(found)` (`{lookedAt, keys: [{id, rule, name, masked, group, band (now, soon, held or
+  sample), left, sample, real (sample, id, ended, test, shape, kept, typed, sent, held or file), ends (a sign-in token's own
   end date, in ms), actions, ways: [{action, place, title, menu, session}], places: [{group, how, where, file, line,
   can, keep, kind, session, folder, clear, project, copy (main, or a worktree's folder), inProject (its path in the
   checkout), commit, history, named ({as}, {for} or {to}), …}]}], putAway (the same, each
@@ -267,12 +281,21 @@ Betterleaks:
 - The line reads only the disk's free space and size, which needs nothing from macOS: no folder is opened. The map
   measures only once Storage is on: turned on only by a press, Map My Disk or the low-disk line's, and where that opens
   it says so, with Turn Off right there.
-- Nothing makes macOS ask you anything: a folder macOS protects is opened only with Full Disk Access, one kept in the
-  cloud (iCloud Drive, an app's File Provider folder) never is, nor is anything only in the cloud fetched to be
-  measured, and each shows as one it can't look inside. Full Disk Access is asked for only on the map's rows it couldn't
-  look inside for want of it, and what isn't counted: never on Storage's page or across the map. Once Allow Access has
-  been pressed, those rows say what to do if macOS hasn't listed Whozmove.
-- git is asked about every checkout the map finds, wherever it is, so it's never let run a program that checkout's own
+- Nothing makes macOS ask you anything. Without Full Disk Access, the map opens nothing in macOS's own folders in your
+  home folder (Desktop, Documents, Downloads, Library, Movies, Music, Pictures, the Trash) but Clean up's stores and the
+  folders on the way to them (ReachWithoutAccess), nor a Photos, Music or TV library wherever it is, and git (the map's,
+  Clean up's and Keys') doesn't look through a checkout that is or holds your home folder, sits in one of those (where a
+  link to it leads, too) or holds a library, nor one that is a worktree of a repo in one of those folders
+  (GitMayLookWithoutAccess, asked before any git there, its words on each part kept for it from the same reason; Clean
+  up counts the checkouts whose worktrees wait, and says so with Allow Access). Which folders macOS guards there depends
+  on the Mac's apps and its macOS, so only what's known safe is opened, never a list of the guarded ones. One kept in
+  the cloud (iCloud Drive, an app's File Provider folder) is never opened, nor is anything only in the cloud fetched to
+  be measured, and each shows as one it can't look inside. Full Disk Access is asked for only on the rows kept for want
+  of it, and what isn't counted: never on Storage's page or across the map. Once Allow Access has been pressed, the
+  map's rows say what to do if macOS hasn't listed Whozmove. Allow Access has macOS refuse Whozmove the folders it keeps
+  its permissions in, which lists Whozmove with nothing on screen, and never touches another app's folder.
+- git is asked about every checkout the map finds, wherever it is (without Full Disk Access, where
+  GitMayLookWithoutAccess lets it), so it's never let run a program that checkout's own
   settings name (`core.fsmonitor`). It's only ever the developer tools' own git (RunGit), and xcrun is asked about
   simulators only once Apple's developer tools are there: /usr/bin/git and xcrun offer to install them when they
   aren't. Until then the map's checkouts keep all they hold, saying why, with **Install**, and Clean up offers no
@@ -337,8 +360,10 @@ Betterleaks:
   go to the Trash, even inside a checkout (they're read only as records there): the agent's own command clears its
   records, which Keys only puts on the clipboard, for you to run. Open at the Line with no editor chosen opens the file
   in TextEdit, never in the app its kind opens in, which could take the key in (Keychain Access, for a .pem).
-- Nothing makes macOS ask you anything: Downloads, and a checkout in a folder macOS protects, are looked in only with
-  Full Disk Access. It never reads `~/.claude/settings.json`, `~/.claude.json` or the clipboard.
+- Nothing makes macOS ask you anything: Downloads, a checkout that is or holds your home folder, one in a folder the
+  map leaves closed, and one holding a Photos, Music or TV library (GitMayLookWithoutAccess), are looked in only with
+  Full Disk Access. It never reads
+  `~/.claude/settings.json`, `~/.claude.json` or the clipboard.
 - Keys looks only once the app has started (`launch`), so a print run reads nothing but the home folder it's given.
 - Whozmove's own records of a request waiting for your answer (`asks/`) aren't looked in: the hook writes them again
   while they wait, and the session's transcript, which Keys reads, holds the same text.

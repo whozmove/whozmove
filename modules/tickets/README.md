@@ -55,7 +55,13 @@ Ticket.h), which One Task orders by.
     (`ticketMove`), Create Ticket, Try Again or Not Yet (`ticketDraft`), reading again (`ticketRead`) and opening it
     (`openTicket`).
   - What's kept for a later copy of the panel: `AppDir/tickets/<session>.json`, the tracker, site and key with the
-    session's process (its pid and when it started), only you able to read it. And which projects' conversations
+    session's process (its pid and when it started), only you able to read it; once the session has ended, the
+    tracker, site and key alone, marked ended, so its row, listed for Resume, still shows its ticket after a restart
+    (read for nothing, and offered back once it runs again), let go once its row has gone (or isn't listed within ten
+    minutes of Whozmove starting).
+  - What a new ticket is given as it's made, and what its card says of that first: asked of the module that keeps it
+    (contracts/Module.h's `TicketMarks`, the pulling module's), for the drafting session's project, each time its row
+    is drawn; never words or labels of the tickets module's own. And which projects' conversations
     read your tickets, `AppDir/ticket-reading.json`: those turned off, those turned on, and those where a session was
     given a ticket (marked from its process's folder, as macOS keeps it, once that process is checked as its Claude
     Code: as its row is next listed, or as it asks), by their folders, only
@@ -76,8 +82,11 @@ Ticket.h), which One Task orders by.
   Use It card (`core.rowCards`, order 25), the Move It card (order 26) and the Create Ticket card (order 27), and the
   app's answers (`ticketsFound`, `ticketPicked`, `ticketReadsSaid`, `ticketReadsChanged`); on the card, the Use It card and the Create
   Ticket card, while the project reads none yet and isn't turned off, the line saying pressing also lets its
-  conversations read your tickets (the card's `note`, an offer's or a draft's `reads`).
-- `page/tickets.css`: their look, from the panel's tokens only.
+  conversations read your tickets (the card's `note`, an offer's or a draft's `reads`); and on the Create Ticket card,
+  what it's given as it's made (a draft's `marked`).
+- `page/tickets.css`: their look, from the panel's tokens only; the row's tag is the work's key (`core.slots.key`, in
+  the row part's `.tag-key` look). On a tight row (an area's, `.row.tight`, the row
+  part's), the tag shows its key alone unless there's something to put right.
 - `plugin/skills/working-a-ticket/SKILL.md`: how a session asked about your tickets reads them through Whozmove
   first, and how a session works its ticket, collected into Whozmove's plugin as `whozmove:working-a-ticket`. A start from the card names it in the line it adds to your words, to work a ticket or
   to create one.
@@ -102,7 +111,8 @@ all.
 
 - **Only your press gives a session a ticket:** Start on the card with the ticket on it, or Use It on the session's row.
   A session's ask (`ticket-use`) only puts the question on its row, and what's kept for a later copy of the panel is
-  only offered back there, to the same process, for another Use It. One session, one ticket.
+  only offered back there, to the same process (or, for a session that had ended, to that session once it runs
+  again), for another Use It. One session, one ticket.
 - **Only your press, or a switch you turned on, moves a ticket.** A session's `ticket-move` puts "Move PAY-142 to In
   Review?" on its row for your Move It, unless May Move Its Ticket is on for that session's own process and its
   ticket, which only your press in its mode menu turns on. A move is only ever one of the next steps last read, with
@@ -110,7 +120,8 @@ all.
   that one is never taken.
 - **Only your press makes a ticket.** A session's `ticket-draft` puts "Create this ticket?" on its row, whole, once its
   tracker has said where it can go; only Create Ticket there makes it, for the draft that card showed, and the session
-  hears "created: …" or "not yet: …" once. One that may have been made all the same (sent, and no answer back) is
+  hears "created: …" or "not yet: …" once. It's given only what its card said it would be (assigned to you and
+  labelled, where TicketMarks says so). One that may have been made all the same (sent, and no answer back) is
   never made again by Try Again: the card says to look first, and offers Create Again. No switch lets a session make
   one by itself.
 - **Nothing here names a tracker or a status.** A ticket's next steps come from its tracker, read each time, by the

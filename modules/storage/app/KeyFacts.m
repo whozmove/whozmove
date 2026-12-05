@@ -69,6 +69,10 @@ BOOL BetterleaksReportsLines(NSInteger major) {
     return major != 1;
 }
 
+BOOL BetterleaksReadsFiles(NSString *mode) {
+    return [mode isEqualToString:@"fs"];
+}
+
 // The kind a key is by how it starts, for a start only one kind has and long enough to tell (ghp_, sk-ant-); nil for
 // none.
 static NSString *KindByStart(NSString *key) {
@@ -404,4 +408,64 @@ BOOL KeyFileByName(NSString *path) {
     return [name hasPrefix:@".env."] || [name hasPrefix:@"secrets."]
         || ([name hasSuffix:@".json"] && ([name containsString:@"service-account"]
                                          || [name containsString:@"service_account"]));
+}
+
+NSArray<NSString *> *KeyTemplateEndings(void) {
+    return @[@".example", @".sample", @".template", @".tmpl", @".tpl", @".dist", @".defaults", @".schema"];
+}
+
+// Inside a place, from the home folder: the place itself or a file under it, by whole parts.
+static BOOL UnderPlace(NSString *path, NSString *place) {
+    return [path isEqualToString:place] || [path hasPrefix:[place stringByAppendingString:@"/"]];
+}
+
+NSDictionary<NSString *, NSString *> *KeyFileKind(NSString *path, NSString *home) {
+    NSString *name = path.lastPathComponent.lowercaseString;
+    if (!name.length) return nil;
+    for (NSString *end in KeyTemplateEndings())
+        if ([name hasSuffix:end]) return nil;
+    NSDictionary *ssh = @{@"kind": @"ssh", @"words": @"an SSH private key"};
+    NSString *top = home.length ? [home.stringByStandardizingPath stringByAppendingString:@"/"] : nil;
+    NSString *inHome = top && [path hasPrefix:top] ? [path substringFromIndex:top.length] : nil;
+    if (inHome) {
+        for (NSDictionary *file in KeyCredentialFiles())
+            if ([inHome isEqualToString:file[@"path"]]) return @{@"kind": @"signIn", @"words": file[@"name"]};
+        if ([KeyShellStartupFiles() containsObject:inHome])
+            return @{@"kind": @"shell", @"words": @"your shell's settings"};
+        if ([KeyShellHistories() containsObject:inHome]) return @{@"kind": @"history", @"words": @"a shell's history"};
+        NSArray<NSString *> *parts = inHome.pathComponents;
+        if (parts.count == 2 && [parts[0] isEqualToString:kKeySSHFolder])
+            return [KeySSHNotKeys() containsObject:parts[1]] || [parts[1] hasSuffix:@".pub"] ? nil : ssh;
+        for (NSDictionary *record in KeyAgentRecords())
+            if (UnderPlace(inHome, record[@"path"]))
+                return @{@"kind": @"records", @"words": [record[@"app"] stringByAppendingString:@"'s records"]};
+        for (NSString *place in KeyPlacesInHome())
+            if (UnderPlace(inHome, place)) return @{@"kind": @"folder", @"words": @"a folder of sign-ins"};
+    }
+    if (!KeyFileByName(path)) return nil;
+    if ([name isEqualToString:@".env"] || [name hasPrefix:@".env."] || [name hasSuffix:@".env"]
+        || [name isEqualToString:@".envrc"] || [name isEqualToString:@".dev.vars"])
+        return @{@"kind": @"env", @"words": @"a .env file"};
+    if ([name hasPrefix:@"id_"]) return ssh;
+    return @{@"kind": @"file", @"words": path.lastPathComponent};
+}
+
+// A place's hint: its name when it starts with a dot (.zshrc, .aws), else its last two parts (.kube/config,
+// .gemini/tmp), as a name such as config or tmp would be in nearly every command.
+static NSString *PlaceHint(NSString *place) {
+    NSArray<NSString *> *parts = place.pathComponents;
+    if ([parts.lastObject hasPrefix:@"."] || parts.count < 2) return parts.lastObject;
+    return [NSString pathWithComponents:[parts subarrayWithRange:NSMakeRange(parts.count - 2, 2)]];
+}
+
+NSArray<NSString *> *KeyFileHints(void) {
+    NSMutableSet<NSString *> *hints = [NSMutableSet set];
+    for (NSString *place in KeyPlacesInHome()) [hints addObject:PlaceHint(place)];
+    for (NSString *each in KeyMCPFiles()) [hints addObject:PlaceHint(each)];
+    for (NSDictionary *each in KeyAgentFilesInProjects()) [hints addObject:PlaceHint(each[@"path"])];
+    for (NSString *kind in KeyFileExtensions())
+        if (![kind isEqualToString:@"json"]) [hints addObject:[@"." stringByAppendingString:kind]];
+    [hints addObjectsFromArray:@[@".env", @".dev.vars", @"credentials", @"id_", @"secrets.", @"service-account",
+                                 @"service_account", @".p12", @".pfx", @".jks", @".keystore", @".tfstate"]];
+    return [hints.allObjects sortedArrayUsingSelector:@selector(compare:)];
 }

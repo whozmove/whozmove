@@ -87,12 +87,12 @@ with open(sys.argv[1], "w") as f:
 PY
 
 # Last, with build.json in it (tools/bundle.sh). Signed by you, macOS asks for the signing keychain's password each
-# time codesign uses the key, a few times for the two programs in it, so it's said first; refused or cancelled,
+# time codesign uses the key, a few times for the three programs in it, so it's said first; refused or cancelled,
 # nothing goes in. The keychain is locked again as soon as signing ends, however it ends (tools/signing.sh).
 if [ -n "$identity" ]; then
   trap 'lock_signing; rm -rf "$work"' EXIT
   echo "Signing with your Developer ID: macOS asks for your signing keychain's password a few times now, as it signs"
-  echo "Betterleaks and Whozmove. Press Allow each time, never Always Allow."
+  echo "Betterleaks, Whozmove Helper and Whozmove. Press Allow each time, never Always Allow."
   if ! sign_bundle "$new" "$identity" "$signing_keychain"; then
     echo "Signing wasn't allowed, so nothing was put in place and the app you have keeps running: Deploy again, or run"
     echo "./build.sh again, to try again."
@@ -115,18 +115,26 @@ case "$project" in */.git) project=$(dirname "$project") ;; "") project=$(pwd -P
 switch_on() { [ "$(defaults read "$HOME/Library/Preferences/$bundle_id.plist" "$1" 2>/dev/null)" != 0 ]; }
 leaves_it_to_deploy() {
   [ -n "${CLAUDECODE:-}" ] || return 1
-  local pid
+  local pid running
   pid=$(cat "$folder/panel.pid" 2>/dev/null) || return 1
-  [ "$(basename "$(ps -p "$pid" -o comm= 2>/dev/null)")" = "$exe" ] || return 1
+  # Asked of the build's own swap-in.sh, which asks macOS directly (ps runs in no sandbox that doesn't name it, such as
+  # a Claude Code session's) and says why when macOS couldn't be asked: the panel may then be running, so an agent's
+  # build doesn't restart it unasked.
+  if running=$("$new/Contents/Resources/swap-in.sh" --program-of "$pid"); then
+    [ "$(basename "$running")" = "$exe" ] || return 1
+  fi
   # With Show Next Steps or Show Deploy off, no row has a Deploy button to press.
   switch_on showNextSteps && switch_on showDeploy || return 1
   python3 - "$folder/deploy.json" "$project" <<'PY'
 import json, sys
 try:
-    command = json.load(open(sys.argv[1]))["projects"][sys.argv[2]]["command"]
+    entry = json.load(open(sys.argv[1]))["projects"][sys.argv[2]]
 except (OSError, ValueError, KeyError, TypeError):
     sys.exit(1)
-sys.exit(0 if isinstance(command, str) and command else 1)
+# A command, or the mark the panel leaves for one that doesn't count (another app changed it, or it couldn't be checked):
+# either way Deploy is set up for the project, and a press there confirms it again.
+command = entry.get("command") if isinstance(entry, dict) else None
+sys.exit(0 if (isinstance(command, str) and command) or (isinstance(entry, dict) and entry.get("sealed")) else 1)
 PY
 }
 

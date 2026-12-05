@@ -55,15 +55,26 @@ wrote for the user to read: a plan, a notes file, a prototype; rows.md's `writin
 is for. A team's lead may also attach one its members or the sessions it follows wrote, and One Task names that
 session on its line. Any other file shows without Open, saying why.
 
-Text has no control or invisible characters, and a task never holds anything shaped like a key, a token or a private
-key (an API key, a GitHub, GitLab, Slack, npm or Hugging Face token, an AWS, Stripe, Google or SendGrid key, a Google
-client secret, a bearer token): one that does is refused, as the panel shows it. Fields it doesn't know are left out.
+Text has no control or invisible characters, and a task never holds anything shaped like a key, a token or a password
+(an API key, a GitHub, GitLab, Slack, npm or Hugging Face token, an AWS, Stripe, Google or SendGrid key, a Google
+client secret, a bearer token, a sign-in token (a JWT), a Basic sign-in, a Slack webhook, a link with a password in
+it, a password given to curl or mysql, or a name that says it's secret set to a value, such as `DB_PASSWORD=…`): one
+that does is refused, as the panel shows it, the refusal saying which it found ("a password set as DB_PASSWORD") and
+never any of it. Say where it's kept instead. A value that only stands in for one passes: `${DB_PASSWORD}` or
+`$DB_PASSWORD`, `os.environ["…"]`, a setting's name such as `process.env.DB_PASSWORD`, a file's path, a key shown
+masked (`sk-…a1b2`), `your-api-key-here`, or a sentence; so does a link to this Mac (`localhost`) with a database's
+default password, or one whose password is its user's own name. A number is never a stand-in: a PIN is a password.
+Fields it doesn't know are left out.
 A task is 12 KB at most as it's sent, which a task of plain text within these limits always fits.
 
 The order in One Task is Whozmove's, the same for every session: by the priority of the ticket the session works on,
 in its tracker's own order (its row's `ticket`, [rows.md](rows.md)), first come first served within each priority;
 then tasks from sessions with no ticket, or whose ticket's priority has no place yet; then those put back with Can't
-Now. Tickets from two trackers are compared from the top of each one's list. A task can't ask to come first: a
+Now. On a team ([team.md](team.md)), a task with no ticket placed takes its job's priority, Critical, P0, P1 or P2, as
+one more list: a task the lead sent, its own or its pick, by the job its team file's `queue` names it for, as the
+lead's row has the queue now; else a task from a session with a job on the team (rows.md's `team.job`), by that job,
+the one its row says waits on you, else the one it's on. Tickets from two trackers, or a ticket's tracker and the
+team's priorities, are compared from the top of each one's list. A task can't ask to come first: a
 `priority` written into it is left out. Whoever writes a ticket sets its priority, and the user changes any. One
 Task holds only tasks: a session's own request for the user's OK, its question or its plan stays on its row in the
 list, answered there.
@@ -73,9 +84,10 @@ member named by its session id or its name in the team: checked as every task is
 `refused:` and why (this session leads no team; Wren isn't on your team; two on your team are called Wren, so use its
 session id; or what the check found). The member it names is the pick's, from then on. One Task shows the pick once
 the lead's team file names it in its `queue` ([team.md](team.md)); `task-answer` says it waits unseen until then,
-and that an id the queue names was never sent. A pick takes its place in the line from its member's ticket; when the
-member has none, from its job's priority in the queue, Critical, P0, P1 or P2, counted from when the queue first named
-it.
+and that an id the queue names was never sent, to send it with `ask-panel.sh task`, or with `--pick-for` for a
+member's pick. A pick takes its place in the line from its member's ticket; when the member has none, from its job's
+priority in the queue, Critical, P0, P1 or P2, counted from when the queue first named it; and once it's off the queue,
+from its member's job.
 
 A lead's pick's answers are the lead's, read with
 `ask-panel.sh task-answer <id>` from the lead's session, and a pick that doesn't pass the check is refused there, with

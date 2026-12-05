@@ -17,7 +17,8 @@ at the session limit, and its Sign in.
   time added up; at each answer, a sample kept in `usage-gear.json` (3 days, numbers only) and what it measures; a
   press on a seat (`gearSet`) setting the gear, kept in the preferences under `gear` and said in panel.log ("gear set
   to N", as the preferences keep only the latest); both pages told at once
-  (`setGear`); `gear.json` for a lead session of yours; `GearFacts` (contracts/Module.h) for the rest of the app; and
+  (`setGear`); `gear.json` for a lead session of yours; `GearFacts` (contracts/Module.h) for the rest of the app,
+  with whether Usage Gear is on and the card shown for a press elsewhere; and
   Usage Gear, its switch in Settings (`usageGear` in the preferences, on until you turn it off), which turned off
   counts nothing, forgets your gear and its files, and tells both pages it's off.
 - `app/Gear.m`: the gear's plain functions: who counts as working (Work's `SessionWorking`), what the reads add up, the
@@ -88,7 +89,9 @@ The card's page has a bridge of its own, in the same shape as the panel's page's
   `setGear(facts, pressed, off)` (your gear: also on the panel's page, at once, each time it changes and after your
   press; `null`, with `off`, while it's turned off in Settings),
   `signInFailed(why)` (Sign in's terminal couldn't open it, as the terminal says why, with the command to run yourself),
-  `previewWait()`, `cardPointer({x, y, from})` (where the pointer is in the window, from its top-left corner, while it's
+  `previewWait()`, `showCard()` (opened, as a press on it opens it, for a Show Usage pressed elsewhere: `GearFacts`'
+  `showUsageCard`, which turns the panel back to its list first), `cardPointer({x, y, from})` (where the pointer is in
+  the window, from its top-left corner, while it's
   near the card, and `from`, `{x, y}`, where it was at the app's look before, even outside the window, so a quick hand
   that crossed the panel's edge between two looks slides the card out too; `null` once it has gone),
   `cardAppear(drawIn)` (the window fades in, its fill drawing in, or comes back into sight with the panel: the card

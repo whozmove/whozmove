@@ -76,7 +76,8 @@ ticket: one conversation works on one ticket. The card reads the ticket as it as
 Do: Login button does nothing on Safari"), or why it couldn't be read, and offers the same two buttons either way.
 
 After Whozmove starts again, a conversation still running asks "Work on PAY-142 here again?" for the ticket it had,
-with the same two buttons.
+with the same two buttons. A conversation that had ended keeps its ticket on its row while the row is listed for
+Resume (its tag still opens it, and it isn't read meanwhile), and asks the same once it runs again.
 
 ## Moving its ticket
 
@@ -127,6 +128,8 @@ Claude asks what it needs: what happens and where, since when, and which project
 checks with Jira first that the project is there and takes that type: one that isn't goes back to the conversation to
 put right, and never shows. The card offers **Create Ticket** or **Not Yet**.
 
+- **Once starting tickets for you is on** (below; it isn't yet), the card also says the ticket is made assigned to you
+  and labelled whozmove, and, once it would start now, that Whozmove starts it when a folder is free.
 - **Create Ticket** makes it, as you. While it's made, the card says "Creating it…". Then the conversation works on the
   new ticket: its row shows its key, and the conversation hears its key and link, with nothing typed into it.
 - **Not Yet** takes the card away, and the conversation asks what to change. To change anything, say so in the
@@ -142,6 +145,42 @@ put right, and never shows. The card offers **Create Ticket** or **Not Yet**.
 - **Signed in to more than one site:** the card says which one it's made on.
 - **A conversation with a ticket already:** the card says the new ticket takes its place once it's made.
 - **The conversation ends:** its card goes, and nothing is made, unless it was being made already: that finishes.
+
+## Starting tickets for you
+
+**It isn't on yet.** Nothing in Settings turns it on, Whozmove starts no ticket by itself, and none of what's below
+shows: Starting Tickets for You isn't on a project's page in Settings ▸ Tickets, Give to Whozmove isn't on the card,
+and a new ticket a conversation makes isn't labelled. Once it's on, you pick which of your tickets Whozmove may start:
+each ticket assigned to you and labelled **whozmove** (lower case), from the Jira project you pick for each project,
+while this Mac is awake. The label is the rule: a ticket assigned to no one, or to someone else, never counts,
+whoever labels it, as a ticket's words can come from anyone.
+
+- **Settings ▸ Tickets, a project's page,** has Starting Tickets for You under how its tickets open.
+  - **Tickets from:** the Jira projects you can see, or None. Picking one shows its before and after first, with this
+    Mac's mark ("Started by Whozmove on a Mac mini (7f3a)", its kind and a made-up id, never the Mac's own name), and
+    Keep It or Change. One another project here takes tickets from already can't be picked, and says which. While
+    your projects are read, couldn't be read, or you aren't signed in, the row above them says so.
+  - **Status:** any that isn't done, or one of the project's statuses, so only tickets there start.
+  - **Now:** the first reason nothing would start, each with its way forward: not signed in (**Sign In**), your projects
+    not read (**Try Again**), no project picked, Usage Gear off (**Turn On Usage Gear**, which opens Settings, where its
+    switch is), your usage not measured yet, no gear picked, your usage at its limit or your gear full (**Show Usage**,
+    the usage card, where your gear is picked), five conversations waiting on you (**Show Them**, the list), your
+    tickets not read (**Try Again**), a ticket with no Workspace (**Open** it), a Workspace with no folder here (picked
+    in its row above), a folder Claude Code hasn't trusted yet (**New Conversation There**, where your Trust and Start
+    trusts it), a folder a conversation is at work in, or one that has ended there with its ticket not done (**Show
+    It**), or more of your labelled tickets than one look reads. Else what it would start next, or that none of your
+    labelled tickets is waiting. Your projects, statuses and labelled tickets are read only while the project's page is
+    open, your tickets at most every five minutes, past those a conversation here already has, running or closed.
+- **Give to Whozmove,** on the new conversation card once a ticket is on it, beside Start, labels it whozmove instead of
+  starting it now, and the line under the header says when it starts. On a ticket assigned to no one it reads **Take It
+  for Whozmove**, and says first that it assigns the ticket to you. One assigned to someone else isn't offered ("PAY-9
+  is Ana's: only your tickets start by themselves"); one of yours labelled already says when it starts, or what it waits
+  for ("PAY-9 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)"). A label
+  Jira couldn't make says why, with **Try Again**, or **Sign In Again** for a sign-in that may only read, and the card
+  stays open; a ticket that couldn't be read says why, with **Try Again**.
+- **A ticket a conversation makes** is assigned to you and labelled whozmove, as its Create Ticket card says first,
+  saying it starts by itself only when it goes into the Jira project its project takes tickets from.
+- Whozmove never trusts a folder by itself, and never stops a conversation it started.
 
 ## Conversations read your tickets
 

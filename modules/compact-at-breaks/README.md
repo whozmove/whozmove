@@ -1,6 +1,6 @@
 # Compact at Breaks
 
-With Settings ▸ Compact at Breaks on, a long conversation in Ghostty or iTerm2 is compacted for you at a natural break,
+With Settings ▸ Compact at Breaks on, a long conversation in Ghostty, iTerm2 or Terminal is compacted for you at a natural break,
 while it sits at its prompt and nobody's on it, never while Claude works or asks. A break is what the context ring's
 "Compact now" goes by (the row's `compactTime`, the commands module's CompactTime): its work has just been saved, or
 it's nearly full and Claude would soon compact it by itself, in the middle of a task. Its row then says "Compacted at

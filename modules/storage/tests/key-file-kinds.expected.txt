@@ -1,0 +1,35 @@
+/Users/you/.aws/config: folder (a folder of sign-ins)
+/Users/you/.aws/credentials: signIn (AWS credentials)
+/Users/you/.bash_profile: shell (your shell's settings)
+/Users/you/.codex/history.jsonl: records (Codex's records)
+/Users/you/.config/fish/config.fish: shell (your shell's settings)
+/Users/you/.config/gh/hosts.yml: signIn (GitHub CLI's sign-in)
+/Users/you/.docker/config.json: signIn (Docker's sign-ins)
+/Users/you/.gnupg/private-keys-v1.d/a.key: folder (a folder of sign-ins)
+/Users/you/.kube/config: signIn (Kubernetes' settings)
+/Users/you/.netrc: signIn (.netrc)
+/Users/you/.npmrc: signIn (npm's settings)
+/Users/you/.ssh/config: none
+/Users/you/.ssh/deploy_key: ssh (an SSH private key)
+/Users/you/.ssh/id_ed25519: ssh (an SSH private key)
+/Users/you/.ssh/id_ed25519.pub: none
+/Users/you/.ssh/known_hosts: none
+/Users/you/.zsh_history: history (a shell's history)
+/Users/you/.zshrc: shell (your shell's settings)
+/code/app/.dev.vars: env (a .env file)
+/code/app/.env: env (a .env file)
+/code/app/.env.example: none
+/code/app/.env.local: env (a .env file)
+/code/app/.env.sample: none
+/code/app/.env.template: none
+/code/app/.envrc: env (a .env file)
+/code/app/.mcp.json: file (.mcp.json)
+/code/app/.zshrc: none
+/code/app/README.md: none
+/code/app/certs/server.pem: file (server.pem)
+/code/app/id_rsa: ssh (an SSH private key)
+/code/app/package.json: none
+/code/app/prod.env: env (a .env file)
+/code/app/secrets.yaml: file (secrets.yaml)
+/code/app/src/env.ts: none
+hints: .aider.chat.history.md .aider.input.history .aws .aws/credentials .bash_history .bash_profile .bashrc .codex/auth.json .codex/history.jsonl .codex/sessions .config/gh .cursor/mcp.json .dev.vars .docker/config.json .env .gemini/tmp .git-credentials .gnupg .jks .key .keystore .kube/config .mcp.json .mysql_history .netrc .node_repl_history .npmrc .p12 .p8 .pem .pfx .profile .psql_history .pypirc .python_history .ssh .tfstate .vscode/mcp.json .zlogin .zprofile .zsh_history .zshenv .zshrc credentials fish/config.fish fish/fish_history gh/hosts.yml id_ secrets. service-account service_account

@@ -48,7 +48,7 @@ plugin_version() {
   # goes in the copy and what it holds.
   hash=$({ (cd "$from" && cat .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json \
               hooks/whozmove-claude.py hooks/whozmove-claude-permission.py hooks/whozmove-claude-words.sh \
-              hooks/whozmove-claude-words.py)
+              hooks/whozmove-claude-words.py hooks/whozmove-claude-guard.sh hooks/whozmove-claude-guard.py)
             cat "$PLUGIN_SCRIPT"
             plugin_skills | while read -r skill; do
               skill_files "$skill" | while read -r file; do
@@ -68,7 +68,8 @@ copy_plugin() {
   install -S -m 644 "$from/.claude-plugin/plugin.json" "$from/.claude-plugin/marketplace.json" "$1/.claude-plugin/"
   install -S -m 644 "$from/hooks/hooks.json" "$1/hooks/"
   install -S -m 755 "$from/hooks/whozmove-claude.py" "$from/hooks/whozmove-claude-permission.py" \
-    "$from/hooks/whozmove-claude-words.sh" "$from/hooks/whozmove-claude-words.py" "$1/hooks/"
+    "$from/hooks/whozmove-claude-words.sh" "$from/hooks/whozmove-claude-words.py" \
+    "$from/hooks/whozmove-claude-guard.sh" "$from/hooks/whozmove-claude-guard.py" "$1/hooks/"
   mkdir -p "$1/scripts"
   install -S -m 755 "$PLUGIN_SCRIPT" "$1/scripts/"
   plugin_skills | while read -r skill; do

@@ -41,6 +41,23 @@ extern NSString *const kJiraPriorityType;
 // priority field must be on the page read, however many fields of its own a project's screen has.
 extern const NSInteger kJiraFieldsMost;
 
+// For tickets that start by themselves (Tracker's groupsOn:, statesIn:, yours: and label:). Assumed until a
+// live read on a site confirms them: the projects you can see (kJiraToolProjects, through executeRead, a page of up to
+// kJiraProjectsMost from `startAt`, at most kJiraProjectsPages pages, as Jira's own project search gives them:
+// {values: [{id, key, name}], isLast}); a project's
+// statuses (kJiraToolStatuses, through executeRead, as Jira's own gives them: one entry for each issue type, each with
+// its statuses and their categories); the account signed in (kJiraToolMe, listed directly: {account_id}); changing an
+// issue's fields (kJiraToolEdit, listed directly: {cloudId, issueIdOrKey, fields}, a field given whole, so a label is
+// added by sending the ones it has with it); and a new issue's labels and assignee (createJiraIssue's
+// `additional_fields` and `assignee_account_id`).
+extern NSString *const kJiraToolProjects, *const kJiraToolStatuses, *const kJiraToolMe, *const kJiraToolEdit;
+extern const NSInteger kJiraProjectsMost, kJiraProjectsPages;
+// The search for your own tickets in a project that carry a label and aren't done, only in one status (by its id)
+// when it's given: the most pressing first, then the project's board order (Rank). Every key and value is quoted, as a
+// project's key can be a word JQL keeps for itself (GO, IN, OR); a status's id is digits, or it's left out. Nil for a
+// project or label that isn't one.
+NSString *JiraYoursJQL(NSString *project, NSString *label, NSString *statusId);
+
 // Whether a tool writes to Jira (taking a step, a comment, a new ticket, or v2's deferred writes), and so needs the
 // write scope.
 BOOL JiraToolWrites(NSString *tool);

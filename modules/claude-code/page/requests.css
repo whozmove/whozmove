@@ -21,6 +21,8 @@
 .ask-dir { font-size: var(--size-small); color: var(--faint); overflow-wrap: anywhere; }
 .ask-dir.ask-under { margin-top: 1px; }
 .ask-cell { margin-top: 2px; font-size: var(--size-small); color: var(--text); }
+/* Why a request asks: what it reads usually holds keys, as Keys finds it. */
+.ask-why { margin-top: 5px; font-size: var(--size-small); color: var(--muted); overflow-wrap: anywhere; }
 .ask-file .diff { flex: none; font-size: var(--size-small); font-weight: 600; }
 .ask-file .card-title { flex: 1; }
 .ask-gap { color: var(--faint); }

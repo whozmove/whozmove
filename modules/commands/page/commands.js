@@ -117,6 +117,26 @@ core.noteWays.modeMenu = (s) => {
     .find((el) => el.closest('.row').dataset.id === s.sessionId);
   if (pick) pressPick(pick);
 };
+// Another app changed what allowed the switches at the foot of the session's mode menu, so they're off: the row says
+// so in a line of its own, as the app words it (`switchesChanged`), until a tick in that menu saves them again or Leave
+// Them Off there keeps them off, with Open the Menu, which waits to be seen before it takes a press.
+function switchesChangedNote(s) {
+  const id = 'switches:' + s.sessionId;
+  if (!s.switchesChanged) {
+    delete state.shownAt[id];
+    return null;
+  }
+  state.shownAt[id] ??= Date.now();
+  return { line: true, html: `${esc(s.switchesChanged)} <button class="button quiet small switches-go" `
+    + `data-switches="${esc(s.sessionId)}">Open the Menu</button>` };
+}
+core.rowNotes.push((row) => switchesChangedNote(row.s));
+core.presses.push(['.switches-go', (button, e) => {
+  const sid = button.dataset.switches, s = state.last.sessions.find((x) => x.sessionId === sid);
+  e.preventDefault();
+  if (s && !justShown('switches:' + sid)) core.noteWays.modeMenu(s);
+}]);
+core.forgotten.prefixes.push('switches');
 // A pick into a Claude Desktop conversation that needs Whozmove allowed in Accessibility: its note's button opens that
 // pane in System Settings. It takes you out of the panel (`out`), so its button has the mark Take Me There has.
 core.noteWays.accessibility = Object.assign(() => native({ type: 'accessibilitySettings' }), { out: true });

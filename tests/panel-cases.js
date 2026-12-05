@@ -730,7 +730,7 @@ show('once its new size is in, a size that grows big again says compact now',
   // The ticket it works on keeps its tag after the name. A chat beside the folded panel and a start from the panel stay
   // whole.
   drawWhole = false;
-  const parts = (html) => [...html.matchAll(/<(?:div|span) class="(claude[^"]*|perm [^"]*|step-note[^"]*|time|you|work(?: noted)?|where|tag tk-row[^"]*)"/g)]
+  const parts = (html) => [...html.matchAll(/<(?:div|span) class="(claude[^"]*|perm [^"]*|step-note[^"]*|time|you|work(?: noted)?|where|tag (?:tag-key )?tk-row[^"]*)"/g)]
     .map(([, cls]) => cls.split(' ')[0]).join(' | ');
   const words = (html) => /<div class="step-note[^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1].replace(/<[^>]+>/g, '').trim();
   const asking = (row) => (row.s.sessionId === 'ob-ask' ? { html: askLineHTML('Try the search box'), cls: 'ask-note',
@@ -1595,6 +1595,71 @@ print(setupHTML(session({ sessionId: 'd6' }), { step: 1, text: 'make install', t
 print(setupHTML(session({ sessionId: 'd6' }), { step: 2, text: 'make install', then: 'deploy',
   refused: 'The file “deploy.json” couldn’t be saved because the volume is full', checked: {
   command: 'make install', production: false, runs: 'cc -o tool main.c' } }, dep({})));
+print('-- a command another app changed: why, as the app words it, on the card, with no command of the file\'s');
+const changes = { changed: 'Deploy\'s command was changed by another app, so it\'s off' };
+print(setupHTML(session({ sessionId: 'd6' }), { step: 1, text: 'make install', then: 'deploy' },
+  dep({ command: undefined, sealed: 'changed', seal: changes })));
+print('-- …one Whozmove couldn\'t check, as it started afresh: the command shown whole, on both steps, with a quiet line '
+  + 'to check it\'s yours');
+print(setupHTML(session({ sessionId: 'd6' }), { step: 1, text: 'make install', then: 'deploy' },
+  dep({ command: undefined, sealed: 'unchecked', offered: 'make install' })));
+print(setupHTML(session({ sessionId: 'd6' }), { step: 2, text: 'make install', then: 'deploy', checked: {
+  command: 'make install', production: false, runs: 'cc -o tool main.c' } },
+  dep({ command: undefined, sealed: 'unchecked', offered: 'make install' })));
+{
+  const checkLine = (setup, d) => setupHTML(session({ sessionId: 'd6' }), setup, d)
+    .includes('Check this is your command before Yes');
+  show('…the line to check it\'s yours: for that command; not once the box holds another; not for a checked command, '
+    + 'on either step', [
+    checkLine({ step: 1, text: 'make install', then: 'deploy' },
+      dep({ command: undefined, sealed: 'unchecked', offered: 'make install' })),
+    checkLine({ step: 1, text: 'make deploy', then: 'deploy' },
+      dep({ command: undefined, sealed: 'unchecked', offered: 'make install' })),
+    checkLine({ step: 1, text: 'make install', then: 'deploy' }, dep({})),
+    checkLine({ step: 2, text: 'make install', then: 'deploy', checked: { command: 'make install', production: false,
+      runs: 'cc -o tool main.c' } }, dep({}))]);
+}
+print('-- …while Whozmove can\'t check it just now (the Keychain locked): why, with no button, as it looks again itself');
+const waits = { says: 'Whozmove can\'t check what you\'ve allowed just now, and tries again by itself' };
+print(setupHTML(session({ sessionId: 'd6' }), { step: 1, text: 'make install', then: 'deploy' },
+  dep({ command: undefined, sealed: 'waiting', seal: waits })));
+print('-- …and for a project with no command yet, the same words');
+print(setupHTML(session({ sessionId: 'd6' }), { step: 1, text: '', then: 'deploy' },
+  dep({ command: undefined, seal: waits })));
+show('a project whose command doesn\'t count keeps its button, so the next press opens the card',
+  ['changed', 'unchecked', 'waiting'].map((sealed) => offer({}, 'idle', dep({ command: undefined, sealed }))?.look));
+show('…and the row says another app changed it, until a command is confirmed again',
+  [deployNote(dep({ command: undefined, sealed: 'changed', seal: changes }), NOW), deployNote(dep({ command: undefined,
+    sealed: 'unchecked', offered: 'make install' }), NOW)]);
+{
+  // What the card's box holds as Deploy opens it: the command Whozmove couldn't check, whole; never one another app
+  // changed, whose card holds the suggestion.
+  const last = state.last, deploys = state.deploys, drawnNow = render;
+  render = () => {};
+  const s = session({ sessionId: 'd10' });
+  state.last = { sessions: [s], now: NOW };
+  const opened = (sealed) => {
+    state.deploys = { projects: { [projectKey(s)]: { sealed, offered: 'make install' } },
+                      folders: { [folderOf(s)]: { suggested: 'npm run build' } }, seal: {} };
+    openSetup('d10', 'deploy');
+    const text = state.deploySetup.d10.text;
+    delete state.deploySetup.d10;
+    return text;
+  };
+  show('the box, for a command Whozmove couldn\'t check, then one another app changed',
+    [opened('unchecked'), opened('changed')]);
+  state.last = last;
+  state.deploys = deploys;
+  render = drawnNow;
+}
+// Another app changed what allowed a session's switches (the app's switchesChanged): its row says so on a line of its
+// own, with Open the Menu, and nothing once a tick has saved them again.
+{
+  const line = (html) => html.match(/<div class="step-note[^"]*">.*?<\/div>/)?.[0] ?? 'no line';
+  show('a session whose switches another app changed', line(rowHTML(session({ sessionId: 'sw1', status: 'idle',
+    switchesChanged: 'Its switches were changed by another app, so they\'re off' }), 'idle', NOW)));
+  show('…none once they\'re saved again', line(rowHTML(session({ sessionId: 'sw2', status: 'idle' }), 'idle', NOW)));
+}
 // The app's answer about a command (deployChecked in deploy-row.js) moves the card on only while it still shows that
 // command.
 const drawn = render;
@@ -1614,6 +1679,21 @@ show('Back goes back to the command', state.deploySetup.d7.step);
 show("…and Cancel, where Back was, doesn't take a press at once", justShown('setup:d7'));
 press('d7', '.d-cancel');
 show('…so a double click on Back leaves the card up', !!state.deploySetup.d7);
+// Change Deploy Command…, in Deploy's menu, opens the card to save only: its Yes keeps the command and runs nothing.
+{
+  const sent = [], last = state.last, webkit = window.webkit;
+  window.webkit = { messageHandlers: { panel: { postMessage: (msg) => sent.push(msg) } } };
+  state.last = { sessions: [session({ sessionId: 'd9' })], now: NOW };
+  openDeploySetup('d9', 'save');
+  state.deploySetup.d9.checking = state.deploySetup.d9.text = 'make install';
+  deployChecked('d9', { command: 'make install', production: false });
+  state.shownAt['setup:d9'] -= 5000;
+  press('d9', '.d-yes');
+  show('Change Deploy Command…, then Yes: saved, never deployed', sent.filter((m) => m.type === 'saveDeployCommand')
+    .map((m) => ({ command: m.command, deployNow: m.deployNow })));
+  state.last = last;
+  window.webkit = webkit;
+}
 render = drawn;
 state.deploySetup = {};
 
@@ -2542,6 +2622,9 @@ show('no colon or dash near the start, and long: all in the body\'s weight, neve
       titled('Try the dark theme at night, and say if it\'s easy to read'),
       titled('Fix the gap. Close it as the details fold, every time'),
       titled('Make every row of the list say who it waits on: you or the agent')]);
+show('led by its key: the head counted from after it, so a short title is still all bold, and a head before a colon too',
+     [JSON.stringify(detailsTitle('Make the checkout page open at once', 'PAY-212 · ')),
+      JSON.stringify(detailsTitle('Row details: open inside the row, never over the list', 'j27 · '))]);
 show('clipped mid-word where it was read (200 characters): cut at a word well before, with "…"',
      titled(('Grouped list: let the list grow by adding a bit more each time a member joins the team, and keep its '
        + 'headers where they were, so nothing moves under the pointer while you read it, and grow by adding a bigger '
@@ -2616,6 +2699,23 @@ show('seen again after that: drawn afresh, without moving, even if it would draw
 show('seen, the same as last time but for its clocks: only they are set', listDrawing({ shown: true, stale: false,
                                                                                          same: true }));
 show('seen, something else changed: rebuilt, with its motion', listDrawing({ shown: true, stale: false, same: false }));
+
+section('Time moving on with the rows the same (tick)');
+// The app sends the rows only when they change, and reads them every few seconds while nothing works: each second
+// between, the page's tick runs the same update on the rows it has, with the time moved on.
+{
+  const was = window.update, last = state.last, updates = [];
+  window.update = (sessions, now) => updates.push([sessions.map((s) => s.sessionId), now - NOW]);
+  state.last = undefined;
+  tick(NOW + 1000);
+  show('before any rows have come (the page just loaded again): nothing', updates);
+  state.last = { sessions: [{ sessionId: 'sample-a' }, { sessionId: 'sample-b' }], now: NOW };
+  tick(NOW + 1000);
+  tick(NOW + 2000);
+  show('with rows: the same rows each second, its time moved on (ms from the last rows)', updates);
+  window.update = was;
+  state.last = last;
+}
 
 section('The list fills a taller panel');
 show('what the panel asks for, its content 725pt with the list 640pt in it at its usual limit; the list filling a '
@@ -2998,3 +3098,134 @@ section('A question card pressed three ways: each holds the keys (keyboard.js)')
   document.activeElement = had.active;
   delete window.webkit;
 }
+
+section('A task\'s pipeline (parts/pipeline)');
+{
+  // A made-up flow of six, at its fourth, your move; and twelve, long names, one, and none.
+  const stage = (name, state, f = {}) => ({ name, state, ...f });
+  const six = { key: 'job:search', stages: [stage('Plan', 'done', { at: min(300) }), stage('Build', 'done'),
+    stage('Review', 'done', { reviews: [{ name: 'Ada', role: 'architect', why: 'as it adds a module' }] }),
+    stage('Your try', 'now', { look: 'normal', whose: 'you', who: [{ name: 'You', kind: 'you' }],
+                               moves: 'You say it works' }),
+    stage('Your yes', 'next', { who: [{ name: 'You', kind: 'you' }], waits: 'your try' }),
+    stage('Merge', 'later', { who: [{ name: 'Kit', kind: 'agent', kindWord: 'agent' }], likely: true })] };
+  const at = (i) => (i < 6 ? 'done' : i === 6 ? 'now' : i === 7 ? 'next' : 'later');
+  const twelve = { key: 'tk:PAY-142', flow: 'Payments board',
+    stages: Array.from({ length: 12 }, (_, i) => stage(`Column ${i + 1}`, at(i), i === 6 ? { look: 'busy' } : {})) };
+  const text = (html) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  show('the stage shown: the one pressed, else the one it\'s at, else the first',
+       [pipelineShown(six, 1), pipelineShown(six, 9), pipelineShown(six),
+        pipelineShown({ stages: [stage('A', 'later')] })]);
+  show('where each stands, as an order for those to come',
+       six.stages.map((_, i) => pipelineWhen(six, i, NOW)));
+  show('…the twelfth of twelve, the 5th from now; and the 11th, 12th and 13th', [pipelineWhen(twelve, 11, NOW),
+       pipelineOrdinal(10), pipelineOrdinal(11), pipelineOrdinal(12)]);
+  show('whose move, as the module says it, whatever its colour', [['you', 'idle'], ['work', 'idle'], ['turn', 'busy'],
+       [undefined, 'normal']].map(([whose, look]) => pipelineWhen({ stages: [stage('A', 'now', { look, whose })] }, 0,
+                                                                   NOW)));
+  show('the words before a stage\'s lines, done, at it and to come', ['done', 'now', 'next'].map(pipelineLabels));
+  show('what VoiceOver hears of a circle, and of the line', [pipelineSaid(six, 3, NOW), pipelineLineSaid(twelve)]);
+  print(pipelineHTML(six, NOW));
+  show('…its words, the stage at it shown', text(pipelineHTML(six, NOW)));
+  pipelinePress('job:search', 5);
+  show('a stage to come pressed: its order, who\'s likely to pick it up', text(pipelineHTML(six, NOW)));
+  pipelinePress('job:search', 2);
+  show('…one done: when nobody says when, "Done"; who reviewed it, as what, and why', text(pipelineHTML(six, NOW)));
+  // Closed (not drawn for over 3 seconds), then drawn again: it has only just come, and shows the stage it's at.
+  pipelinePress('job:search', 5);
+  pipelinesDrawn.get('job:search').drawnAt -= 4000;
+  show('a card closed and opened again: the stage it\'s at, and only just come',
+       [text(pipelineHTML(six, NOW)).includes('Now · your move'), pipelineJustShown('job:search')]);
+  // A pick made while it was at another stage is forgotten once it moves on.
+  pipelinesDrawn.get('job:search').cameAt -= 4000;
+  pipelinePress('job:search', 5);
+  const movedOn = { ...six, stages: six.stages.map((st, i) => ({ ...st,
+    state: i < 4 ? 'done' : i === 4 ? 'now' : 'later', ...(i === 4 ? { look: 'normal', whose: 'you' } : {}) })) };
+  show('…a pick made at another stage, once it moves on: the stage it\'s at now, and no longer only just come',
+       [text(pipelineHTML(movedOn, NOW)).split('|').filter(Boolean)[6], pipelineJustShown('job:search')]);
+  pipelinesDrawn.delete('job:search');
+  // Past six, only the stage shown is named on the line, its name kept over the line at either end.
+  const lone = () => (pipelineHTML(twelve, NOW).match(/<span class="pl-name[^"]*">[^<]*/g) || []);
+  show('twelve stages: only the one shown named on the line, the stage saying which of how many', [lone(),
+    text(pipelineHTML(twelve, NOW)).split('|').filter(Boolean).slice(2, 4)]);
+  pipelinePress('tk:PAY-142', 0);
+  const first = lone();
+  pipelinePress('tk:PAY-142', 11);
+  show('…the first pressed, and the last: its name starting at the line\'s start, and ending at its end',
+       [first, lone()]);
+  pipelinesDrawn.delete('tk:PAY-142');
+  show('one stage: a circle alone, named',
+       text(pipelineHTML({ key: 'one', stages: [stage('Open', 'now', { look: 'busy' })] }, NOW)));
+  show('none: the module\'s words, else nothing', [
+    pipelineHTML({ key: 'x', stages: [], none: 'No stages: <none> known' }, NOW),
+    pipelineHTML({ key: 'y', stages: [] }, NOW), pipelineHTML(null, NOW)]);
+  const marked = pipelineHTML({ key: 'm', stages: [stage('<b>x</b>', 'now', { look: 'busy' })] }, NOW);
+  show('a name in markup, drawn as text', marked.includes('&lt;b&gt;x&lt;/b&gt;') && !marked.includes('<b>'));
+}
+
+section('A row a module makes for several sessions (the row part)');
+{
+  // A module's row standing for three sessions, two waiting on you, beside one of yours waiting too: a folded group's
+  // header counts each session, and its count of sessions too.
+  const many = { s: session({ sessionId: 'made|one', name: 'Made' }), kind: 'needs', waits: 2, sessions: 3,
+                 for: 's-real', was: ['s-real', 's-other'] };
+  const own = { s: session({ sessionId: 's-own', name: 'Mine', lastReply: 'Done', lastReplyAt: min(1) }), kind: 'turn' };
+  show('a placed row\'s sessions and waits: a module\'s numbers, else one and its own way',
+       [rowSessions(many), rowWaits(many), rowSessions(own), rowWaits(own), rowWaits({ kind: 'idle' })]);
+  state.closedProjects = { '/work/many': true };
+  const html = groupsHTML([{ key: '/work/many', name: 'many', project: true, rows: [many, own] }], NOW);
+  show('…folded, its header', html.match(/aria-label="([^"]*)"/)[1]);
+  state.closedProjects = {};
+  show('…drawn, it says which session it speaks for and which rows it takes the place of',
+       html.match(/data-for="[^"]*" data-was="[^"]*"/)[0]);
+  core.slots.groupFoot.push((g) => (g.key === '/work/many' ? '<div class="foot-test"></div>' : ''));
+  show('a group\'s foot, inside its body after its rows',
+       /<div class="foot-test"><\/div><\/div>$/.test(groupsHTML([{ key: '/work/many', name: 'many', project: true,
+                                                                    rows: [own] }], NOW).trim()));
+  core.slots.groupFoot.pop();
+  // The line a row carries to another (carry), marked with an id holding `$&` and `$'`, which a replacement string
+  // would read as a pattern: the mark keeps the id as it is, escaped, on the card and on Claude's line.
+  const odd = "made|$& and $'";
+  const asking = session({ sessionId: 'carry-ask', status: 'waiting', ...reply,
+                           ask: { id: 'carry-a', tool: 'Bash', input: { command: 'npm test' } } });
+  const marks = (html) => [...html.matchAll(/data-carry="([^"]*)"/g)].map((m) => m[1]);
+  show('the line it carries, marked with an id holding `$&`, as it is: on the card, on Claude\'s line',
+       [marks(rowHTML(asking, 'needs', NOW, { speaksFor: odd, carry: 'card' })),
+        marks(rowHTML(session({ sessionId: 'carry-reply', ...reply }), 'turn', NOW, { speaksFor: odd, carry: 'reply' }))]);
+}
+
+section('What the list\'s motion carries from row to row, and what waits (morph)');
+// A row standing for others, and the rows it was: "group" took the place of "a" and "b".
+show('a row taking the place of others moves from the first of them still gone (rowTakesPlace)',
+     JSON.stringify([rowTakesPlace([{ id: 'group', was: ['a', 'b'] }], new Set(['a', 'b', 'c'])),
+                     rowTakesPlace([{ id: 'a', was: ['group'] }, { id: 'group', was: [] }], new Set(['group']))]));
+// Something marked to be carried, by its key, in the row it's in before and after.
+show('carried when it\'s in another row now, and only then; never when marked twice (carriedKeys)',
+     JSON.stringify([carriedKeys([{ key: 'k', row: 'b' }], [{ key: 'k', row: 'a' }]),
+                     carriedKeys([{ key: 'k', row: 'a' }], [{ key: 'k', row: 'a' }]),
+                     carriedKeys([{ key: 'k', row: 'b' }, { key: 'k', row: 'c' }], [{ key: 'k', row: 'a' }])]));
+show('…and landing at once when it doesn\'t travel there, as under reduced motion (carryLandsAtOnce)',
+     JSON.stringify([carryLandsAtOnce([{ key: 'k', row: 'b' }], [{ key: 'k', row: 'a' }]),
+                     carryLandsAtOnce([{ key: 'k', row: 'b' }], [{ key: 'k', row: 'a' }], ['k'])]));
+// Its way down from 30 to 66 (24 high): the lines it passes over, and anything between its two rows.
+show('the lines in its way, going down and up, and not the one just above (carryCrosses)',
+     JSON.stringify([carryCrosses({ top: 30, height: 24 }, { top: 66, height: 24 },
+                                  [{ top: 40, height: 22 }, { top: 90, height: 18 }]),
+                     carryCrosses({ top: 66, height: 24 }, { top: 30, height: 24 }, [{ top: 40, height: 22 }]),
+                     carryCrosses({ top: 30, height: 24 }, { top: 30, height: 24 }, [{ top: 6, height: 24 }])]));
+const motionOrder = ['head:/work/p', 'row:a', 'row:b', 'foot:x', 'row:c'];
+show('rows between two in the list\'s order, either way, none for one gone (rowsBetween)',
+     JSON.stringify([rowsBetween(motionOrder, 'row:a', 'row:b'), rowsBetween(motionOrder, 'row:c', 'row:a'),
+                     rowsBetween(motionOrder, 'row:gone', 'row:a')]));
+show('its way: the lines held on the row it leaves and the row it lands in; none with a row between (carryWay)',
+     JSON.stringify([carryWay({ top: 30, height: 24 }, { top: 66, height: 24 },
+                              { source: [{ top: 30, height: 18 }], dest: [{ top: 40, height: 22 }], between: 0 }),
+                     carryWay({ top: 30, height: 24 }, { top: 66, height: 24 }, { between: 2 })]));
+// A row coming in at 100 (30 high), with a row moving down past it from 110 to 200, and a header from 120 to 210.
+const motionIn = { start: { top: 100, height: 30 }, end: { top: 100, height: 30 } };
+show('a row coming in waits for what moves off its place, by the list\'s ease (clearsBy, morphTimeAt, arrivalWait)',
+     JSON.stringify([+clearsBy(motionIn, [{ old: 110, end: 200 }]).toFixed(3),
+                     clearsBy(motionIn, [{ old: 140, end: 200 }]),
+                     +morphTimeAt(0.5).toFixed(3), morphTimeAt(0), morphTimeAt(1),
+                     arrivalWait(motionIn, [{ old: 110, end: 200 }, { old: 120, end: 210, ms: 280 }]),
+                     arrivalWait(motionIn, [{ old: 110, end: 200 }], 300, 700)]));

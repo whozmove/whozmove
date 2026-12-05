@@ -3,6 +3,7 @@
 #import "PullRequests.h"
 #import "Log.h"
 #import "Core.h"
+#import "Rows.h"
 #import "Row.h"
 #import "GitHub.h"
 
@@ -20,6 +21,7 @@
     self.status = [NSMutableDictionary dictionary];
     self.checking = [NSMutableSet set];
     self.queue = dispatch_queue_create("whozmove.gh", DISPATCH_QUEUE_SERIAL);
+    self.looking = YES;
     return self;
 }
 
@@ -30,14 +32,15 @@
 }
 
 // Asks GitHub (through gh) for the state of each PR: open ones every 5 minutes, ones it couldn't answer for every
-// 2, and merged or closed ones once. A PR no listed session links to any more is forgotten.
+// 2, and merged or closed ones once; none while you aren't looking. A PR no listed session links to any more is
+// forgotten.
 - (void)check {
     NSMutableSet *linked = [NSMutableSet set];
     for (Row *row in self.rows) [linked addObjectsFromArray:[self linksOf:row].allKeys];
     for (NSString *url in self.status.allKeys)
         if (![linked containsObject:url]) [self.status removeObjectForKey:url];
     NSString *gh = GhPath();
-    if (!gh) return;
+    if (!gh || !self.looking) return;
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
     for (Row *row in self.rows) {
         for (NSString *url in [self linksOf:row].allKeys) {
@@ -56,8 +59,14 @@
                     if (status) [entry addEntriesFromDictionary:status];
                     else PanelLog(@"gh pr view failed for %@", url);
                     if (!entry[@"state"]) entry[@"state"] = @"UNKNOWN";  // shown dimmed rather than hidden
+                    NSMutableDictionary *before = [self.status[url] mutableCopy], *after = [entry mutableCopy];
+                    [before removeObjectForKey:@"checkedAt"];
+                    [after removeObjectForKey:@"checkedAt"];
+                    BOOL changed = ![before isEqual:after];
                     entry[@"checkedAt"] = @(NSDate.date.timeIntervalSince1970);
                     self.status[url] = entry;
+                    // gh answers after the read that asked: the rows are read again to show a state that changed.
+                    if (changed) [self.core.rows readSoon];
                 });
             });
         }

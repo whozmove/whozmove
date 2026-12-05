@@ -14,3 +14,43 @@
   the map asked: check-ignore remote rev-list status 
   Clean up: a worktree offered
   Clean up asked: merge-base remote rev-list rev-parse show-ref status symbolic-ref worktree 
+== A home folder that is a checkout, without Full Disk Access
+  Music: Allow Full Disk Access to look inside, with Allow Access
+  notes: Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
+  notes/big.bin: Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
+  git was asked: nothing
+== The same, with Full Disk Access
+  git was asked: check-ignore rev-list status 
+== Checkouts holding a library, or in a folder macOS guards, without Full Disk Access
+  Library/Caches/(Other folders): Allow Full Disk Access to look inside, with Allow Access
+  Library/Caches/Yarn: Part of a checkout in a folder macOS guards: git looks through it once Full Disk Access is allowed, with Allow Access
+  Library/Caches/Yarn/big.bin: Part of a checkout in a folder macOS guards: git looks through it once Full Disk Access is allowed, with Allow Access
+  code/album/Trip.photoslibrary: Allow Full Disk Access to look inside, with Allow Access
+  code/album/big.bin: Part of a checkout holding a Photos, Music or TV library: git looks through it once Full Disk Access is allowed, with Allow Access
+  git was asked: nothing
+== What keeps git from each checkout without Full Disk Access
+  /: home
+  $T: home
+  ~: home
+  ~/Library/Caches: guarded
+  ~/code/album: library
+  ~/code/deep: library
+  ~/code/dot-link: guarded
+  ~/code/linked: nothing
+  ~/code/plain: nothing
+  ~/code/via-link: guarded
+  ~/code/w: guarded
+== …given by their real paths, the home folder reached by a link
+  ~: home
+  ~/Documents/proj: guarded
+  ~/code/plain: nothing
+== …on a disk that never says what kind each thing in a folder is
+  ~/code/album: library
+  ~/code/deep: library
+  ~/code/linked: nothing
+  ~/code/plain: nothing
+== A worktree in a folder macOS guards, and one of a repo in one, without Full Disk Access
+  Clean up: no worktree offered; waiting for Full Disk Access: 2
+  git ran in: ~/code/app 
+  ~/code/app: nothing
+  ~/code/notes-side: guarded

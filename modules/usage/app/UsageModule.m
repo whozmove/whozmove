@@ -243,6 +243,18 @@ static BOOL GearShown(void) {
     return self.facts;
 }
 
+- (BOOL)gearSwitchedOn {
+    return GearShown();
+}
+
+// Turned back to the list first, where the card is: it's out of sight while the panel is turned over.
+- (void)showUsageCard {
+    __weak typeof(self) weakSelf = self;
+    void (^open)(void) = ^{ [weakSelf.card call:@"showCard" with:@[]]; };
+    if (self.core.window.turned) [self.core.window turnOver:NO then:open];
+    else open();
+}
+
 // Its switch in Settings, on a card of its own: Usage Gear, on until you turn it off.
 - (NSArray<SettingEntry *> *)settingEntries {
     __weak typeof(self) weakSelf = self;

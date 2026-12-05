@@ -19,11 +19,17 @@ const core = {
   drawn: [],           // (list) as soon as the list's new HTML is in, before anything measures it
   afterDraw: [],       // () once the list is drawn and what's under the pointer looked at again
   // Groups of a module's own above the projects (the list is always its projects, A to Z): each (placed) → { groups,
-  // rest } or null. `groups` in order, each { key, name, rows } with a key of its own among every group's
-  // (what keeps it folded), its name (null for rows on top with no header) and its rows in the order they were placed;
-  // `rest`, the placed rows it leaves for the projects. A row in neither isn't shown (one the module hides). A row
-  // marked `waits` waits on you in the module's own way, and stays in view while its group is folded. Null while the
-  // module has nothing to group, when the next one is asked, and in the end every row goes under its project.
+  // rest } or null. `groups` in order, each { key, name, rows } with a key of its own among every group's (what keeps
+  // it folded), its name (null for rows on top with no header) and its rows in the order they were placed; `rest`, the
+  // placed rows it leaves for the projects. A row in neither isn't shown (one the module hides). A row marked `waits`
+  // waits on you in the module's own way, and stays in view while its group is folded. Null while the module has
+  // nothing to group, when the next one is asked, and in the end every row goes under its project. A row a module makes
+  // in place of others (a module's row that stands for several sessions) may count them (`sessions`), say how many of
+  // them wait on you (`waits` as a number), the session it speaks for (`for`, drawn as data-for, where what looks a
+  // session's row up finds it while it has none of its own) and the rows it takes the place of (`was`, an array of
+  // their ids, drawn as data-was, so the list's motion moves one into the other). Any row may say which of its lines
+  // moves to another row as the list is drawn again (`carry`: 'card', 'ask' or 'reply'), which the row part marks
+  // (data-carry) with the session it speaks for, else its own, for the list's motion to carry it there.
   topGroups: [],
   // (s) → whether the session's last reply went to another session rather than to you (whose-move.js): it then counts
   // as read, so it never waits on you.
@@ -68,9 +74,10 @@ const core = {
   // while you haven't picked where yourself; `warn(card, api)`, { text, name }, a warning in the busy notice's place,
   // its Use a New Worktree giving the worktree named; `boxKeys(card, event, api)`, a key in the box it takes (true);
   // `waits(card, api)`, true while it's still finding out where it starts, which holds Start; and `note(card, api)`,
-  // text saying what Start would also do, drawn under that line (`st-note`), each part's in turn. Each of a part's
-  // drawn pieces (chip, list, placeholder, words, under, warn, note) is handed `api` too. `api` is { refresh(),
-  // focusBox(), place(), useHere(), start() }: place() is where the card would start now, { kind (here, open, branch,
+  // text saying what Start would also do, drawn under that line (`st-note`), each part's in turn; and `foot(card, api)`,
+  // HTML at the start of the card's foot, before Start: a line and a button of its own, whose press is the part's.
+  // Each of a part's drawn pieces (chip, list, placeholder, words, under, warn, note, foot) is handed `api` too. `api`
+  // is { refresh(), focusBox(), place(), useHere(), start(), close() }: close() puts the card away, as Esc does; place() is where the card would start now, { kind (here, open, branch,
   // new), name, where, path (for one that's there), trust (Start would also trust the folder), app (desktop or
   // terminal: the one it would start in in the project's own folder), followed, chosen, git, terminal (its name, or null) }; useHere() starts it in the
   // project's own folder, as your pick; start() is Start.
@@ -92,8 +99,15 @@ const core = {
   // And the strip at the row's far edge (`edge`), the side the reader opens on, past the end of its lines: what's given
   // fills it, its look the row's bar, which swells while the pointer is on it (state.edgePointed); marked `.keep` it
   // keeps the bar lit (its chat open), and marked `.lit` it lights it in your move's colour (rows.js, rows.css).
+  // And a group's foot (`groupFoot`, given the group), under its rows, inside its body so it folds with it, each line
+  // of it with a key of its own (data-foot), so the list's motion grows it in and fades it out as a row's.
+  // Right after the name, on every row, the work's key (`key`): a module's key for the work the row is on, in the look
+  // the row part gives a key (`.tag-key`), so every row says which work it is in one place and one shape.
+  // A row's class (`rowClass`) may be ` tight`: its title line has little room (a module's row that stands for several
+  // sessions, and its sessions'), so what sits after its name keeps to its fewest words.
   slots: { rowClass: [], name: [], titleEnd: [], titleTrail: [], chatEnd: [], workStart: [], numbers: [], steps: [],
-           setup: [], placeStays: [], placeEnd: [], askAct: [], project: [], brief: [], edge: [] },
+           setup: [], placeStays: [], placeEnd: [], askAct: [], project: [], brief: [], edge: [], groupFoot: [],
+           key: [] },
 
   // Pressing and typing (input.js).
   presses: [],         // [selector, press(target, event)]: a press on the list, checked before the core's own
@@ -115,11 +129,26 @@ const core = {
   // The pointer (hover.js), and a row's details (parts/details).
   pointerTargets: [],  // more of what the pointer can point at
   pointerWatchers: [], // (el) each time what's under the pointer is looked at: what it's on, or null
+  // () → the id of a module's row to keep where it is on the screen as the list is drawn again (a module's row that
+  // stands for several sessions, folding, keeps the row under the pointer still), or null; the first that names one is
+  // kept (waitingHold).
+  keepStill: [],
+  // (el, key) once an element carried from one row to another (`data-carry`, the list's motion: the ask on a module's
+  // row that stands for several sessions) shows where it landed, having travelled there or not (reduced motion, a list
+  // drawn still): each is told of every one, and the module that marked it says what it holds counts as only just
+  // shown there, leaving the rest alone.
+  carried: [],
   // A team's job, as the team module draws it, for what draws its jobs elsewhere (the team board): { track(job, kind) →
   // {count, at, look}, for stepTrackHTML; stageWord(stage) → where a job at that stage is, in the list's words (work,
   // queued, parked); priorityWord(priority) → Critical, P0, P1 or P2; priorityPlace(priority) → {at, of, look}, its
   // place in that ladder, 0 the most pressing, one it doesn't know as P1's, and its look (urgent, normal or low);
-  // doNow(priority) → whether it's Critical or P0, drawn in the colour of something to put right }.
+  // doNow(priority) → whether it's Critical or P0, drawn in the colour of something to put right; pipeline(job, kind,
+  // owner) → its pipeline, for pipelineHTML, or null: `job` with `you` set when the step it's at waits on you and
+  // `waits` when it waits its turn, `kind` its session's kind (busy or idle) as for track, and `owner` the session
+  // whose job it is, which names the pipeline among every other (which stage it shows is kept by that name);
+  // askingJob(team) → the job a row's `team` asks you about, {id, priority, you, also}: its job when that waits on you,
+  // else another of its jobs waiting on you (`also`), else the job it's on (`you` false), or null, which One Task
+  // places a session's task by }.
   teamJob: null,
   // The ticket on the new conversation card, as the module that gives sessions tickets has it, for the card's other
   // parts: () → { tracker, site, key }, or null while there's none, or one not made yet (Create a ticket).

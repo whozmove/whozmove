@@ -35,6 +35,8 @@ static const NSUInteger kLongestText = 2000;
 static NSString *const kMoveTicket = @"moveTicket";
 // How long a read of your tickets is kept for its ask again, once read, before it's let go and read afresh.
 static const NSTimeInterval kListKept = 10 * 60;
+// How long after Whozmove starts a closed conversation's kept ticket waits for its row to be listed before it's let go.
+static const NSTimeInterval kClosedKeptSettles = 10 * 60;
 // The most an answer to it may be, in bytes, so it goes in one send down the ask's line: past it, the list is cut, and
 // says there's more.
 static const NSUInteger kListMostBytes = 400 * 1024;
@@ -56,6 +58,10 @@ static const NSUInteger kListMostBytes = 400 * 1024;
 @property (strong) NSMutableSet<NSString *> *unkept;
 // The sessions seen ended, whose offers and kept file have gone.
 @property (strong) NSMutableSet<NSString *> *ended;
+// The sessions whose rows have been listed since Whozmove started, and when it started: a closed conversation's kept
+// ticket goes once its row has.
+@property (strong) NSMutableSet<NSString *> *listedOnce;
+@property (strong) NSDate *launchedAt;
 // Where bindings are kept (AppDir/tickets), nil until launch or a print run says.
 @property (copy) NSString *keptFolder;
 // The trackers' sign-ins as the page was last told, so it's told again only when they change.
@@ -94,6 +100,8 @@ static const NSUInteger kListMostBytes = 400 * 1024;
     _kept = [NSMutableDictionary dictionary];
     _unkept = [NSMutableSet set];
     _ended = [NSMutableSet set];
+    _listedOnce = [NSMutableSet set];
+    _launchedAt = NSDate.date;
     _readsOff = [NSMutableSet set];
     _readsOn = [NSMutableSet set];
     _worked = [NSMutableSet set];
@@ -180,6 +188,8 @@ static NSString *SignInWord(TrackerSignIn state) {
         for (NSDictionary *before in self.shownTrackers)
             if ([before[@"name"] isEqual:tracker[@"name"]]) was = [before[@"signIn"] isEqual:@"in"];
         if (was) continue;
+        // What it clears below shows on the rows at the next second.
+        [self.core.rows readSoon];
         for (NSString *sessionId in self.bound.allKeys) {
             TicketBinding *binding = self.bound[sessionId];
             if (![binding.tracker isEqual:tracker[@"name"]]) continue;
@@ -254,6 +264,8 @@ static NSString *SignInWord(TrackerSignIn state) {
     binding.triedAt = NSDate.date;
     __weak typeof(self) weakSelf = self;
     [tracker read:binding.key site:binding.site done:^(Ticket *ticket, TrackerAnswer *answer) {
+        // What it found shows on the row, at the next second (the rows' readSoon), as each answer below does.
+        [weakSelf.core.rows readSoon];
         binding.reading = NO;
         // Only for the binding it was read for: one made since takes its place.
         if (weakSelf.bound[sessionId] != binding) return;
@@ -292,6 +304,7 @@ static NSString *SignInWord(TrackerSignIn state) {
     }
     __weak typeof(self) weakSelf = self;
     [tracker read:offer.key site:offer.site done:^(Ticket *ticket, TrackerAnswer *answer) {
+        [weakSelf.core.rows readSoon];
         if (weakSelf.offers[sessionId] != offer) return;
         if (ticket) offer.ticket = ticket;
         else {
@@ -307,9 +320,13 @@ static NSString *SignInWord(TrackerSignIn state) {
 - (void)keep:(Row *)row {
     NSString *sessionId = row.sessionId;
     [self.unkept removeObject:sessionId ?: @""];
+    [self keepRecord:TicketKept(self.bound[sessionId], row.pid, row.pid > 0 ? ProcessStartedAt(row.pid) : 0)
+                 for:sessionId];
+}
+// A session's kept record written, only you able to read it, or its file taken away for none.
+- (void)keepRecord:(NSDictionary *)record for:(NSString *)sessionId {
     if (!self.keptFolder || !IsPlainId(sessionId, 64)) return;
     NSString *path = [self.keptFolder stringByAppendingPathComponent:[sessionId stringByAppendingPathExtension:@"json"]];
-    NSDictionary *record = TicketKept(self.bound[sessionId], row.pid, row.pid > 0 ? ProcessStartedAt(row.pid) : 0);
     NSData *data = record ? [NSJSONSerialization dataWithJSONObject:record options:NSJSONWritingSortedKeys error:nil] : nil;
     if (data) [NSFileManager.defaultManager createFileAtPath:path contents:data attributes:@{NSFilePosixPermissions: @0600}];
     else [NSFileManager.defaultManager removeItemAtPath:path error:nil];
@@ -319,6 +336,13 @@ static NSString *SignInWord(TrackerSignIn state) {
     if (!self.keptFolder || !IsPlainId(sessionId, 64)) return;
     [NSFileManager.defaultManager removeItemAtPath:
         [self.keptFolder stringByAppendingPathComponent:[sessionId stringByAppendingPathExtension:@"json"]] error:nil];
+}
+
+// The ticket a session works on, for its asks: never one kept from before Whozmove started again for a session that
+// had ended, which is only offered back, for your Use It, once it runs again, however soon it asks.
+- (TicketBinding *)workedBy:(NSString *)sessionId {
+    TicketBinding *binding = self.bound[sessionId];
+    return binding.fromBefore ? nil : binding;
 }
 
 // Whether a session's process still runs: only then is its ticket read again by itself.
@@ -349,10 +373,11 @@ static NSString *SignInWord(TrackerSignIn state) {
         if (![running containsObject:list[@"session"]] || (list[@"at"] && [list[@"at"] timeIntervalSinceNow] < -kListKept))
             [self.lists removeObjectForKey:asked];
     }
+    NSMutableSet *listed = [NSMutableSet set];
     for (Row *row in rows) {
         NSString *sessionId = row.sessionId;
         if (!sessionId) continue;
-        // A session that has ended: what waited on its row goes, with what was kept for it, and nothing is read for it.
+        // A session that has ended: what waited on its row goes, and nothing is read for it.
         BOOL runs = [self runs:row];
         if (!runs) [self.offers removeObjectForKey:sessionId];
         // A new ticket isn't made for a session that has ended, unless it's being made already.
@@ -360,13 +385,34 @@ static NSString *SignInWord(TrackerSignIn state) {
         if (!runs) [self.creating removeObjectForKey:sessionId];
         if (!runs && !self.drafts[sessionId]) [self.draftTold removeObjectForKey:sessionId];
         if (!runs && !self.bound[sessionId].move.moving) self.bound[sessionId].move = nil;
+        // Its ticket stays on its row while the row is listed for Resume, kept across a restart without a process, so
+        // nothing starts that ticket a second time.
         if (!runs && self.bound[sessionId] && ![self.ended containsObject:sessionId]) {
             [self.ended addObject:sessionId];
-            [self forgetKept:sessionId];
             [self.unkept removeObject:sessionId];
+            NSDictionary *record = self.bound[sessionId].fromBefore ? nil : TicketKeptEnded(self.bound[sessionId]);
+            if (record) {
+                self.kept[sessionId] = record;
+                [self keepRecord:record for:sessionId];
+            }
         }
-        // A binding from the copy before this one is only offered, and only to the process it was made for.
         NSDictionary *kept = self.kept[sessionId];
+        // One that had ended before Whozmove restarted: shown on its row again, read for nothing.
+        TicketBinding *closed = !runs && !self.bound[sessionId] ? TicketKeptEndedBinding(kept) : nil;
+        id<Tracker> closedTracker = closed ? [self tracker:closed.tracker] : nil;
+        // Its address, so its tag still opens it, made from its site and key as every binding's is.
+        if (closed.site.length) closed.link = [closedTracker linkFor:closed.key site:closed.site];
+        if (closed) {
+            self.bound[sessionId] = closed;
+            [self.ended addObject:sessionId];
+        }
+        // Run again since, it's only offered, as any binding from before a restart is: your Use It binds it again.
+        if (runs && self.bound[sessionId].fromBefore) {
+            [self.bound removeObjectForKey:sessionId];
+            [self.ended removeObject:sessionId];
+        }
+        // A binding from the copy before this one is only offered, and only to the process it was made for (or, for one
+        // whose session had ended, to that session once it runs again).
         if (kept && !self.bound[sessionId] && !self.offers[sessionId]) {
             TicketOffer *offer = row.pid > 0 ? TicketKeptOffer(kept, row.pid, ProcessStartedAt(row.pid)) : nil;
             id<Tracker> tracker = [self tracker:offer.tracker];
@@ -377,13 +423,33 @@ static NSString *SignInWord(TrackerSignIn state) {
             } else [self forgetKept:sessionId];
         }
         if (runs && [self.unkept containsObject:sessionId]) [self keep:row];
+        [listed addObject:sessionId];
         if (runs && self.bound[sessionId]) [self read:sessionId after:kReadEvery ignoringWait:NO];
         row.ticket = TicketShown(self.bound[sessionId], self.offers[sessionId], self.drafts[sessionId],
                                  self.creating[sessionId][@"tracker"]);
         if (runs && (self.offers[sessionId] || self.drafts[sessionId]))
             row.ticket = TicketReadsAlso(row.ticket, [self newReader:ProcessFolder(row.pid)].lastPathComponent,
                                          self.everyTracker.trackerName);
+        // What a new ticket is given as it's made in this project, asked again each time, so the card says it as it is.
+        TicketDraft *draft = runs ? self.drafts[sessionId] : nil;
+        if (draft && !draft.creating) {
+            id<TicketMarks> marker = [self.core moduleThat:@protocol(TicketMarks)];
+            NSString *project = ProjectIn(ProcessFolder(row.pid));
+            draft.marks = project ? [marker marksForNewTicketIn:project tracker:draft.tracker site:draft.site
+                                                            group:draft.group] : nil;
+            row.ticket = TicketMarked(row.ticket, AsText(draft.marks[@"says"]));
+        }
     }
+    // A closed conversation's ticket is kept only while its row is listed: once a row seen in this run has gone, so has
+    // its record, and one not listed at all within the first ten minutes (its row went while Whozmove wasn't running).
+    [self.listedOnce unionSet:listed];
+    BOOL settled = -self.launchedAt.timeIntervalSinceNow > kClosedKeptSettles;
+    for (NSString *sessionId in self.kept.allKeys)
+        if (![listed containsObject:sessionId] && [self.kept[sessionId][@"ended"] isEqual:@YES]
+            && ([self.listedOnce containsObject:sessionId] || settled)) {
+            if (self.bound[sessionId].fromBefore) [self.bound removeObjectForKey:sessionId];
+            [self forgetKept:sessionId];
+        }
     [self tellTrackers:NO];
 }
 
@@ -505,7 +571,7 @@ static NSString *SignInWord(TrackerSignIn state) {
         NSData *data = [[NSData alloc] initWithBase64EncodedString:asked[@"link64"] options:0];
         text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
     }
-    TicketBinding *now = self.bound[sessionId];
+    TicketBinding *now = [self workedBy:sessionId];
     NSDictionary *ticket = text ? [self ticketIn:text near:now] : nil;
     if (!ticket) {
         PanelLog(@"%@ asked ticket-use: not a ticket", sessionId);
@@ -553,7 +619,7 @@ static NSString *SignInWord(TrackerSignIn state) {
 // it drafted waits, how that stands, and once it's answered, how it went, told once.
 - (NSString *)ticketFor:(Row *)row {
     NSString *sessionId = row.sessionId;
-    TicketBinding *binding = self.bound[sessionId];
+    TicketBinding *binding = [self workedBy:sessionId];
     TicketDraft *draft = self.drafts[sessionId];
     // Why it couldn't be checked or made is said once; then it's waited for, as the user's Try Again or sign-in.
     if (draft && !self.offers[sessionId]) {
@@ -602,7 +668,7 @@ static NSString *Decoded64(id value) {
 // waiting there. Either way the session carries on, and `ticket` says how it went, once.
 - (NSString *)move:(NSDictionary *)asked from:(Row *)row process:(pid_t)process {
     NSString *sessionId = row.sessionId, *stepId = AsText(asked[@"id"]);
-    TicketBinding *binding = self.bound[sessionId];
+    TicketBinding *binding = [self workedBy:sessionId];
     NSString *refused = [self notReady:binding ask:@"ticket-move" session:sessionId];
     if (refused) return refused;
     if (binding.move.moving) {
@@ -649,6 +715,7 @@ static NSString *Decoded64(id value) {
     __weak typeof(self) weakSelf = self;
     [tracker take:move.stepId of:binding.key site:binding.site note:move.note fields:move.fields
              done:^(Ticket *ticket, TrackerAnswer *answer) {
+        [weakSelf.core.rows readSoon];
         move.moving = NO;
         // Only for the binding it was taken for: one made since takes its place.
         if (weakSelf.bound[sessionId] != binding) return;
@@ -684,7 +751,7 @@ static NSString *Decoded64(id value) {
 // ticket's card on its row. The mark goes once a read no longer lists the step, or the ticket moves.
 - (NSString *)stop:(NSDictionary *)asked from:(Row *)row {
     NSString *sessionId = row.sessionId, *stepId = AsText(asked[@"id"]);
-    TicketBinding *binding = self.bound[sessionId];
+    TicketBinding *binding = [self workedBy:sessionId];
     NSString *refused = [self notReady:binding ask:@"ticket-stop" session:sessionId];
     if (refused) return refused;
     TicketStep *step = nil;
@@ -726,7 +793,7 @@ static NSString *Decoded64(id value) {
         PanelLog(@"%@ asked ticket-draft: one is being created already", sessionId);
         return @"refused: the new ticket is being created just now: ask-panel.sh ticket --wait says once it has";
     }
-    TicketBinding *binding = self.bound[sessionId];
+    TicketBinding *binding = [self workedBy:sessionId];
     NSDictionary *start = self.creating[sessionId];
     NSArray<id<Tracker>> *signedIn = [self.trackers filteredArrayUsingPredicate:
         [NSPredicate predicateWithBlock:^BOOL(id<Tracker> tracker, id _) { return tracker.signInState == TrackerSignedIn; }]];
@@ -794,7 +861,10 @@ static NSString *Decoded64(id value) {
         if (!draft.sitesLooked) {
             draft.sitesLooked = YES;
             __weak typeof(self) weakSelf = self;
-            [tracker findSites:^(NSArray<NSString *> *sites) { [weakSelf check:sessionId]; }];
+            [tracker findSites:^(NSArray<NSString *> *sites) {
+                [weakSelf.core.rows readSoon];
+                [weakSelf check:sessionId];
+            }];
             return;
         }
     }
@@ -817,6 +887,7 @@ static NSString *Decoded64(id value) {
     draft.problem = nil;
     __weak typeof(self) weakSelf = self;
     [tracker newTicketOptions:draft.group site:draft.site done:^(NSDictionary *options, TrackerAnswer *answer) {
+        [weakSelf.core.rows readSoon];
         // Only for the draft it was asked for: one drafted since takes its place.
         if (weakSelf.drafts[sessionId] != draft) {
             draft.checking = NO;
@@ -846,8 +917,13 @@ static NSString *Decoded64(id value) {
     if (draft.details) made[@"description"] = draft.details;
     if (draft.priority) made[@"priority"] = draft.priority;
     if (draft.parent) made[@"parent"] = draft.parent;
+    // Its labels and assignee, as the card said them before your press.
+    NSArray *labels = AsList(draft.marks[@"labels"]);
+    if (labels.count) made[@"labels"] = labels;
+    if ([draft.marks[@"assignToYou"] isEqual:@YES]) made[@"assignToYou"] = @YES;
     __weak typeof(self) weakSelf = self;
     [tracker create:made site:draft.site done:^(Ticket *ticket, TrackerAnswer *answer) {
+        [weakSelf.core.rows readSoon];
         NSString *site = nil, *key = ticket.key ? [tracker keyIn:ticket.key site:&site] : nil, *told = nil;
         TicketDraftEnd ended = TicketDraftMade(draft, key, answer, &told);
         if (weakSelf.drafts[sessionId] != draft) return;
@@ -1116,21 +1192,25 @@ static NSString *ProjectOfRow(Row *row) {
             [NSPasteboard.generalPasteboard clearContents];
             [NSPasteboard.generalPasteboard setString:ask forType:NSPasteboardTypeString];
         },
-        // Your answer on a row's card: Use It or Not Now.
+        // Your answer on a row's card: Use It or Not Now. Each of these cards shows on its row, so the rows are read
+        // at once, and the card goes or says it's being done as you press, while nothing works too.
         @"ticketAnswer": ^(NSDictionary *msg) {
             // Only for the ticket the card showed: one asked for since is shown before it can be answered.
             NSString *sessionId = AsText(msg[@"sessionId"]);
             TicketOffer *offer = sessionId ? weakSelf.offers[sessionId] : nil;
             if (offer && [offer.key isEqual:AsText(msg[@"key"])]) [weakSelf answer:AsText(msg[@"act"]) for:sessionId];
+            [weakSelf.core.rows refresh];
         },
         // Your answer on a row's move card: Move It (or Try Again), or Not Now.
         @"ticketMove": ^(NSDictionary *msg) {
             [weakSelf moveAnswer:AsText(msg[@"act"]) for:AsText(msg[@"sessionId"]) key:AsText(msg[@"key"])
                             step:AsText(msg[@"stepId"]) at:AsNumber(msg[@"at"])];
+            [weakSelf.core.rows refresh];
         },
         // Your answer on a row's new ticket card: Create Ticket (or Try Again), or Not Yet.
         @"ticketDraft": ^(NSDictionary *msg) {
             [weakSelf draftAnswer:AsText(msg[@"act"]) for:AsText(msg[@"sessionId"]) at:AsNumber(msg[@"at"])];
+            [weakSelf.core.rows refresh];
         },
         // Its card opened (read it again, unless it was just now), or Try Again or Try Now pressed on it.
         @"ticketRead": ^(NSDictionary *msg) {

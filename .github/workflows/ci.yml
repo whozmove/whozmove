@@ -55,6 +55,8 @@ jobs:
           path: ~/Library/Caches/Whozmove-build
           key: betterleaks-${{ hashFiles('tools/betterleaks.txt') }}
       - name: Build, with warnings as errors
-        run: tools/compile.sh "$RUNNER_TEMP/Whozmove" -Werror
+        run: |
+          tools/compile.sh "$RUNNER_TEMP/Whozmove" -Werror
+          tools/compile.sh --helper "$RUNNER_TEMP/Whozmove Helper" -Werror
       - name: Tests, on that build
         run: WHOZMOVE_APP="$RUNNER_TEMP/Whozmove" tests/all.sh

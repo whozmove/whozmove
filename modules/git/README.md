@@ -15,12 +15,28 @@ commits wait to go, and the PRs a session made or worked on.
 - `app/Checkouts.m`: each listed checkout's git status, base branch, new files, staged files and when its last commit
   was made, read on a queue of its own once something in the checkout has changed since its last read, as macOS's file
   system events tell it (`CheckoutWatch`), and those changes have settled: 2s after the latest, or 10s after the first
-  while an agent keeps writing (`CheckoutSettled`), and 20s on while no session is at work there; and every half hour
-  or so anyway (30 to 40 minutes, different for each checkout), in case an event was missed (`CheckoutReadDue`,
+  while an agent keeps writing (`CheckoutSettled`), and 20s on while no session is at work there; and every half hour or
+  so anyway (30 to 40 minutes, different for each checkout), in case an event was missed (`CheckoutReadDue`,
   `CheckoutQuietEvery`). A checkout macOS can't watch (on a network share) is read every 20s and 2s after activity, as
-  are all of them in a print run. The repo's remotes and base branch are kept until GitHub's copies of its branches,
-  its base branch, its packed refs or its config change. The branch's PR is asked of gh every 60s, only once the branch
-  is on GitHub (`BranchOnRemote`), and never for its base branch (`BranchPRDue`).
+  are all of them in a print run. The repo's remotes and base branch are kept until GitHub's copies of its branches, its
+  base branch, its packed refs or its config change. The branch's PR is asked of gh only once the branch is on GitHub
+  (`BranchOnRemote`), never for its base branch, and only when its answer can have changed (`BranchPRDue`): at once
+  for a branch other than the one last asked about, once a minute for 5 minutes after a git status read sees a push
+  (`BranchPushed`), and, while you're at the Mac with the panel showing, once a minute while a session works there,
+  else every 15 minutes; nothing timed while you're away or it's hidden, as gh reads about 28 MB each time it starts.
+  Pointing at Create PR asks at once for a checkout a session works in (`prSoon:`), and the PRs a session linked
+  (`PullRequests`) aren't asked while you're away either. A checkout only a session outside any
+  checkout edited in, where no session runs (`VisitedCheckouts`), isn't watched and has no timer: it's read once at
+  first, when a session whose edits last landed there edits there again (once those edits settle) or ends a turn while
+  it has a step to take as last read (something not committed, not pushed, or a pushed branch GitHub says has no pull
+  request open: `AnyStepOffered`, the rule the next steps go by, since a commit, push or pull request a shell command
+  made isn't an edit; or a read that failed, tried again: `CheckoutHasStepToTake`), 2s after its branch, as its `.git`
+  names it with no git run, differs from the one its last read was made on, and when you come to its row (it becomes the
+  one you're on, or its changes are opened) after a read a minute old or more (`CheckoutVisitReadDue`, judged from when
+  its last read started, so what lands during one isn't missed); its PR is asked with those reads alone, and one known
+  for another branch goes at once; and its row's checkout says `visited`, with when a session last edited there (worked
+  out here alone), which the changes module counts by. So a repo no session works in runs no git, whatever is written in
+  it.
 - `app/NextSteps.m`: the steps, Commit and its ways (the changes view's ⌄ menu), Push, Publish and Create PR into a
   branch, each asked of the session's agent in its fixed words (`StepRequest`), through `Send` (parts/send), only when
   the checkout has it to take; a commit takes only what's staged when something is. And the branches GitHub's copy
@@ -46,7 +62,8 @@ commits wait to go, and the PRs a session made or worked on.
 
 tests/rows.sh checks the rows' checkouts and PRs in its sample home, and tests/panel.sh the steps, the review and their
 words. modules/git/tests/test.sh checks whether a branch keeps a PR of its own and when its look-up is due, never on the
-base branch (`--print-pr-due`, pr-due.expected.txt); which checkouts each kind of change is told for (an edit, a new
+base branch, after a push, while you look or not, and how many times it's asked in made-up hours (`--print-pr-due`,
+pr-due.expected.txt); which checkouts each kind of change is told for (an edit, a new
 file, staging, a commit, a submodule's, a remote's branch, the config), in a throwaway repo with a worktree, a submodule
 and a link, whether branches are on a remote, and when a read is due; and what wakes a session waiting on a pull request
 (`--print-pr-wakes`, from a made-up answer of gh's, pr-activity.json).
@@ -56,7 +73,7 @@ and a link, whether branches are on a remote, and when a read is due; and what w
 - The page sends `gitStep` (`{sessionId, step, into}`: commit, push, publish, pr or draftPR pressed on a row, on Create
   PR's details or in the changes view; `into`, the branch a pull request goes into), `gitWays` (`{sessionId, x, y}`: the
   ways to commit, in a menu under the changes view's ⌄), `prBranches` (`{sessionId}`: the branches on GitHub, for
-  Create PR's details) and `openPR` (`{url}`).
+  Create PR's details, and the branch's PR asked again) and `openPR` (`{url}`).
 - The app calls `setPRBranches(sid, {base, branches})`.
 
 ## Rules

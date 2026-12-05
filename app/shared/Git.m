@@ -234,9 +234,17 @@ NSArray<NSString *> *GitReading(NSString *root) {
     return @[@"--no-optional-locks", @"-c", ReadOnlySetting(@"core.fsmonitor"), @"-C", root];
 }
 
+NSString *GitFolderNamed(NSString *text, NSString *dir) {
+    NSRange tag = text ? [text rangeOfString:@"gitdir:"] : NSMakeRange(NSNotFound, 0);
+    if (tag.location == NSNotFound) return nil;
+    NSString *named = [[text substringFromIndex:NSMaxRange(tag)]
+                       stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    return named.isAbsolutePath ? named : [dir stringByAppendingPathComponent:named];
+}
+
 // The branch and worktree of the checkout that holds `cwd`, read straight from its .git, without running git:
-// {branch or detached, root, worktree, worktreeOf, mainRoot}, or nil outside a repo. Asked for every row every second,
-// so its .git pointer and HEAD are read again only once they've changed.
+// {branch or detached, root, worktree, worktreeOf, mainRoot}, or nil outside a repo. Asked for every row on every read of
+// the rows, so its .git pointer and HEAD are read again only once they've changed.
 NSDictionary *GitInfo(NSString *cwd) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSCharacterSet *space = NSCharacterSet.whitespaceAndNewlineCharacterSet;
@@ -248,12 +256,8 @@ NSDictionary *GitInfo(NSString *cwd) {
         NSString *gitDir = dotGit;
         BOOL linkedWorktree = NO;
         if (!isDir) {  // a linked worktree or a submodule: its ".git" is a file naming the real git folder
-            NSString *pointer = ReadTextKept(dotGit);
-            NSRange tag = [pointer rangeOfString:@"gitdir:"];
-            if (tag.location == NSNotFound) return nil;
-            gitDir = [[pointer substringFromIndex:NSMaxRange(tag)] stringByTrimmingCharactersInSet:space];
-            if (!gitDir.isAbsolutePath) gitDir = [dir stringByAppendingPathComponent:gitDir];
-            gitDir = gitDir.stringByStandardizingPath;
+            gitDir = GitFolderNamed(ReadTextKept(dotGit), dir).stringByStandardizingPath;
+            if (!gitDir) return nil;
             linkedWorktree = [gitDir.stringByDeletingLastPathComponent.lastPathComponent isEqualToString:@"worktrees"];
         }
 

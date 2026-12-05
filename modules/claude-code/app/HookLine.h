@@ -1,6 +1,7 @@
 // HookLine: the panel's end of the hooks' connections (hook.sock in Whozmove's own folder): each request for your OK,
 // each question, plan, and "Switch model?", asked over a connection the permission hook opens, and answered only down
-// it, so nothing written in a file can answer one; and the words hook asking for words to hand in between steps.
+// it, so nothing written in a file can answer one; the words hook asking for words to hand in between steps; and the
+// guard hook asking whether a message holds a key.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The hook checks the panel's own process is at the other end; the panel checks, as the request comes in, that the
@@ -39,6 +40,16 @@
 // What the words hook in a process is handed for its session (`event`, PostToolBatch or Stop), on the line's queue:
 // asked once the line has checked the process runs in that session, its answer sent down the line, which then closes.
 @property (copy) NSString *(^wordsFor)(NSString *sessionId, pid_t hookPid, NSString *event);
+// The keys in a message the guard hook is holding (Keys' Hold back messages with keys), for its session: asked off the
+// line's queue once the line has checked the process runs in that session, `done` given [{kind, masked}] (empty for
+// none) and the words Claude Code shows of the hold (nil for none), from any thread; its answer goes down the line,
+// {keys, reason}, which then closes, and none goes after 3 seconds.
+@property (copy) void (^keysFor)(NSString *sessionId, NSString *text,
+                                 void (^done)(NSArray<NSDictionary *> *keys, NSString *reason));
+// Something a row shows from the line has changed, on the line's queue: a request or "Switch model?" was taken, a
+// request's `expiresAt` changed, or one went. The rows are read at most once a few seconds while nothing works, so
+// they're read again at the next second for it (Rows readSoon).
+@property (copy) void (^changed)(void);
 // "Switch model?" for a session while its hook waits: {sessionId, from, to, tokens, at, pid}, or nil; and your answer.
 - (NSDictionary *)switchQuestionFor:(NSString *)sessionId;
 - (BOOL)answerSwitch:(NSString *)sessionId allow:(BOOL)allow;

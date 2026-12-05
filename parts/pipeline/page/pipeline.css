@@ -1,0 +1,58 @@
+/* A task's pipeline (pipeline.js): its stages as circles on a line, each named under its circle while they fit, and
+   under the line the stage shown. Every class starts pl-, as a row's own (rows.css) styles .work and .you.
+   Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later */
+
+.pl { margin-top: 9px; }
+.pl-flow { color: var(--muted); margin-bottom: 4px; }
+.pl-line { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); list-style: none; margin: 0 -2px;
+  padding: 0; }
+.pl-single .pl-line { justify-items: start; }
+.pl-st { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.pl-single .pl-st { align-items: flex-start; }
+/* The line from the circle before's middle to this one's: grey as far as it has come, faint after. */
+.pl-st + .pl-st::before { content: ''; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px;
+  margin-top: -1px; border-radius: var(--radius-bar); background: var(--track); }
+.pl-st.pl-done + .pl-st::before { background: var(--faint); }
+/* Each circle a button 22px square, drawn smaller inside it: done filled, with a check; the one it's at larger, in the
+   colour of whose move it is, as its track's step is; next ringed firmer than those after. */
+.pl-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 0; background: none; color: var(--panel); }
+.pl-dot::before { content: ''; grid-area: 1 / 1; width: 10px; height: 10px; box-sizing: border-box;
+  border-radius: var(--radius-circle); background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--faint); }
+.pl-check { grid-area: 1 / 1; position: relative; }
+.pl-done .pl-dot::before { background: var(--faint); box-shadow: none; }
+.pl-next .pl-dot::before { box-shadow: inset 0 0 0 1.5px var(--muted); }
+.pl-now .pl-dot::before { width: 14px; height: 14px; box-shadow: 0 0 0 3px var(--panel);
+  background: var(--working-dot); }
+.pl-now.pl-urgent .pl-dot::before { background: var(--needs); }
+.pl-now.pl-normal .pl-dot::before, .pl-now.pl-low .pl-dot::before { background: var(--turn); }
+.pl-now.pl-idle .pl-dot::before { background: var(--faint); }
+/* The stage shown under the line, ringed. */
+.pl-shown .pl-dot::after { content: ''; grid-area: 1 / 1; width: 20px; height: 20px;
+  border-radius: var(--radius-circle); box-shadow: 0 0 0 1.5px var(--muted); }
+.pl-dot.is-hover::before { box-shadow: inset 0 0 0 1.5px var(--text); }
+.pl-done .pl-dot.is-hover::before, .pl-now .pl-dot.is-hover::before { box-shadow: 0 0 0 3px var(--hover-strong); }
+.pl-name { max-width: 100%; margin-top: 1px; padding: 0 2px; box-sizing: border-box; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-tag); color: var(--muted); text-align: center; }
+.pl-single .pl-name { text-align: left; }
+/* Past six, the one name, of the stage shown: as wide as six circles' places, kept over the line. */
+.pl-lone { max-width: 600%; }
+.pl-lone.pl-start { align-self: flex-start; padding-left: 0; text-align: left; }
+.pl-lone.pl-end { align-self: flex-end; padding-right: 0; text-align: right; }
+.pl-now .pl-name, .pl-shown .pl-name { color: var(--text); font-weight: 600; }
+
+/* The stage shown: its name and where it stands, then its lines, each its words and what they say. */
+.pl-stages { margin-top: 7px; }
+.pl-stage { display: flex; flex-direction: column; gap: 3px; font-size: var(--size-small); }
+.pl-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pl-sname { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600; color: var(--text); }
+.pl-at { flex: none; margin-left: auto; white-space: nowrap; color: var(--muted); }
+.pl-stage.pl-now .pl-at { color: var(--text); }
+.pl-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px; align-items: baseline; }
+.pl-lab, .pl-aside, .pl-why { color: var(--muted); }
+.pl-val { min-width: 0; color: var(--text); }
+.pl-who.pl-you { font-weight: 600; color: var(--turn-text); }
+.pl-rev, .pl-why { display: block; }
+.tag.pl-likely { margin-left: 5px; padding: 0 5px; font-weight: 500; vertical-align: 1px; }
+.pl-none { font-size: var(--size-small); color: var(--muted); }

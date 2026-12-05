@@ -269,6 +269,13 @@ show('…a step with no word: Waiting', standing({ stage: 'waiting', title: 'Fon
 show('…the board says it in the same words', [core.teamJob.stageWord('waiting'), core.teamJob.stageWord('queued')]);
 show('…and a priority in the same words and colours, one it doesn\'t know as P1',
      ['critical', 'p0', 'p1', 'p2', 'someday'].map((p) => `${core.teamJob.priorityWord(p)} ${core.teamJob.doNow(p)}`));
+// The job a row asks you about, the rule its ask's line and One Task's place for a session's task both go by.
+const askedOf = (team) => JSON.stringify(core.teamJob.askingJob(team));
+show('the job a row asks you about: its job waiting on you; another waiting on you while it\'s at work on one; the job '
+     + 'at work alone, not waiting on you; none, and the lead\'s own row', [
+  askedOf({ job: { id: 'j1', you: true, priority: 'p0' } }),
+  askedOf({ job: { id: 'j1', priority: 'p2' }, alsoAsks: { job: 'j2', priority: 'critical', short: 'Try it' } }),
+  askedOf({ job: { id: 'j1', priority: 'p1' } }), askedOf({}), askedOf({ role: 'lead', name: 'Atlas' })]);
 show('a job waiting on you keeps its ask\'s line', said(teamNote({ ...wren.team,
   status: { stage: 'work', words: 'Try the search box', you: true } })).cls);
 show('a short that is markup is shown as text', said(teamNote({ job: job('test', { short: '<b>now</b>' }) })).html);
@@ -326,6 +333,33 @@ show('…with an ask over 120 characters: its short as the title, the whole ask 
       + 'whether the headers stay where they were while you read' } } }));
 show('…with no ask: its short', teamNextCardHTML({ ...lead, team: { ...lead.team,
   next: { short: 'Look at the list', priority: 'p2' } } }));
+
+section('A job\'s pipeline (teamPipeline), from the steps its file gives');
+{
+  const plain = (pl) => pl && pl.stages.map((st) => [st.name, st.state, st.look || '', st.whose || '',
+    (st.who || []).map((w) => w.name).join('+'), st.moves || ''].filter(Boolean).join(' '));
+  show('at your try: done before it, no one named; you at it, moving on by its kind; you on your yes to come',
+       plain(teamPipeline(wren.team.job, 'Wren', 'idle', 'wren')));
+  show('at work: its member on it, in its track\'s look', plain(teamPipeline(bea.team.job, 'Bea', 'busy', 'bea')));
+  show('…its session idle this moment: drawn faint, and still at work, its member on it',
+       plain(teamPipeline(bea.team.job, 'Bea', 'idle', 'bea')));
+  show('waiting its turn: no one on it', plain(teamPipeline(readyJob, 'Moss', 'busy', 'moss')));
+  show('none without steps, or not at one of them', [teamPipeline({ id: 'x' }, 'Moss', 'busy', 'moss'),
+       teamPipeline({ id: 'y', steps: STEPS, at: 'gone' }, 'Moss', 'busy', 'moss')]);
+  show('Team Board asks for it as it does for a track, its member named by the job', plain(core.teamJob.pipeline(
+       { ...bea.team.job, member: 'Bea' }, 'busy', 'bea')));
+  show('its key: the member\'s session and the job, as two teams can each have a job j1',
+       [teamPipeline(bea.team.job, 'Bea', 'busy', 'bea').key, teamPipeline(bea.team.job, 'Bea', 'busy', 'kit').key]);
+  // A press on a circle in the row's card: that stage shows, and the details are drawn again.
+  const card = core.cards.find((c) => c.selector.includes('.row.tjob')), was = state.last;
+  state.last = { ...was, sessions: [wren], now: NOW };
+  teamCardHTML(wren, NOW);
+  show('a press on a circle in the card: the stage it names shows', [card.press('team:wren', 'pl:5'),
+       pipelinesDrawn.get('job:wren:j1')?.pressed?.i, card.press('team:wren', 'other'),
+       card.press('team:nobody', 'pl:1')]);
+  pipelinesDrawn.delete('job:wren:j1');
+  state.last = was;
+}
 
 section('A team\'s row (rowHTML)');
 // What a row shows, line by line: its classes, then each part's own class.
@@ -624,3 +658,246 @@ core.slots.placeEnd.splice(core.slots.placeEnd.indexOf(ending), 1);
 show('a session the team follows, and one in a member\'s folder: short rows, with what of the team they have',
      lines(rowHTML(dark, kindNow(dark), NOW)) + ' / ' + lines(rowHTML(visitor, kindNow(visitor), NOW)));
 show('a session of no team: a short row too, nothing of the team on it', lines(rowHTML(plain, kindNow(plain), NOW)));
+
+// A team's areas (areas.js): a shop website's, every name made up. Each member in an area carries it, and its project's
+// folder, from the app; the lead carries its project's areas, so the page knows the empty ones.
+section('A team\'s areas (areaGroups)');
+const SHOP = '/work/shop';
+const AREAS = [{ id: 'checkout', name: 'Checkout' }, { id: 'catalogue', name: 'Catalogue' },
+               { id: 'help', name: 'Help pages' }];
+const shopLead = { ...lead, team: { ...lead.team, areas: AREAS.map((a) => ({ project: SHOP, ...a })) } };
+const inShop = (id, fields, team) => session({ sessionId: id, name: `${id}-tab`, cwd: `/work/shop-wt/${id}`,
+  git: { branch: id, root: `/work/shop-wt/${id}`, worktree: true, mainRoot: SHOP, worktreeOf: 'shop' }, ...fields,
+  team: { role: 'member', name: id.replace('-', ' '), project: SHOP, ...team } });
+const arCheckout = AREAS[0], arCatalogue = AREAS[1];
+const arGift = inShop('gift-cards', { status: 'busy', lastPromptAt: min(9), statusUpdatedAt: min(1) },
+                    { area: arCheckout, job: job('build') });
+const arCoupon = inShop('coupon-rules', { lastPromptAt: min(12), statusUpdatedAt: min(3),
+                                         ask: { id: 'ask-coupon', sessionId: 'coupon-rules', tool: 'Bash',
+                                                input: { command: 'npm test' }, at: min(3) } },
+                      { area: arCheckout, job: job('plan', { you: false, at: 'build' }) });
+const arSaved = inShop('saved-carts', { lastReply: 'Ready to try', lastReplyAt: min(20), statusUpdatedAt: min(20),
+                                       promptFrom: 'Atlas', promptFromSession: 'lead' },
+                     { area: arCheckout, job: job('test', { short: 'Try arSaved carts' }) });
+const arFilters = inShop('search-filters', { lastReplyAt: min(30), statusUpdatedAt: min(30), promptFrom: 'Atlas',
+                                            promptFromSession: 'lead' },
+                       { area: arCatalogue, job: job('plan', { short: 'Approve the plan' }),
+                         part: 'search', tag: 'Search' });
+const shopAll = [shopLead, arGift, arCoupon, arSaved, arFilters, inGroup(wren, 'Reviewers', 0), plain];
+// The list's groups as the list makes them: the team's, then each area's rows handed on for its project.
+const arListed = (sessions) => listGroups(placeAll(sessions));
+const arGroupIds = (groups) => groups.map((g) => `${g.name ?? '(top)'}: ${g.rows.map((p) => p.s.sessionId).join(', ')}`);
+state.areaOpen = null;
+show('members in an area are left for their project, in one row per area; a member in none keeps its group',
+     arGroupIds(arListed(shopAll)));
+show('…without any area, the team is as it was', arGroupIds(arListed([lead, wren, bea, plain])));
+const areaRowOf = (sessions, key = `area|${SHOP}|checkout`) => arListed(sessions).flatMap((g) => g.rows)
+  .find((p) => p.s.sessionId === key);
+const ck = areaRowOf(shopAll);
+show('the area\'s row: its name, kind, how many sessions, how many wait, the one it speaks for, and the rows it was',
+     [ck.s.name, ck.kind, ck.sessions, ck.waits, ck.for, ck.was, ck.s.areaRow.others, ck.s.areaRow.asks,
+      ck.s.ask?.id, ck.s.status]);
+show('…its fill, the mean share of steps done (build 1/6, build 1/6, try 3/6)', ck.s.areaRow.fill);
+show('…what needs you most, first: a request, then a job\'s step on you by priority, then a reply to read, then one '
+     + 'at work', [{ s: arGift, kind: 'busy' }, { s: arSaved, kind: 'idle' }, { s: arCoupon, kind: 'needs' },
+                   { s: plain, kind: 'turn' }, { s: { ...arSaved, team: { ...arSaved.team, job: job('test', { priority: 'p0' }) } },
+                                                  kind: 'idle' }]
+       .map((p) => areaRank(p)));
+show('a session alone in its area: its own row, named for the area, its part and tag gone, taking the area\'s place',
+     (() => { const p = arListed(shopAll).flatMap((g) => g.rows).find((r) => r.s.sessionId === 'search-filters');
+              return [p.s.team.name, p.s.team.part, p.s.team.tag ?? null, p.was]; })());
+state.areaOpen = `area|${SHOP}|checkout`;
+const arOpened = arListed(shopAll);
+show('open: its row lends nothing, and its sessions follow it, the one it spoke for first, the rest as placed',
+     [arGroupIds(arOpened).find((g) => g.startsWith('shop')), (() => { const r = areaRowOf(shopAll);
+       return [r.kind, r.waits, r.s.ask ?? null, r.s.areaRow.lent]; })()]);
+state.areaOpen = null;
+show('open while you\'re on one of its sessions',
+     arGroupIds(arListed([shopLead, { ...arGift, focused: true }, arCoupon, arSaved])).find((g) => g.startsWith('shop')));
+show('every one ended: its dot stopped', areaRowOf([shopLead, ...[arGift, arCoupon, arSaved]
+  .map((s) => ({ ...s, status: 'closed', ask: undefined }))])?.s.status);
+show('none with steps: no fill', areaRowOf([shopLead, ...[arGift, arCoupon].map((s) => ({ ...s, team: { ...s.team, job: undefined } }))])
+  .s.areaRow.fill);
+
+section('An area\'s row, drawn');
+const arShopGroups = (sessions) => groupsHTML(arListed(sessions), NOW);
+const arCkHTML = rowHTML(ck.s, ck.kind, NOW, { speaksFor: ck.for, was: ck.was });
+show('its title line: the name, its count (one more waits on you, beside the request), its fill',
+     [...arCkHTML.matchAll(/<span class="(name|area-more[^"]*|step-track[^"]*area-overall)"[^>]*>/g)].map(([m]) => m));
+// The line it carries, marked by the row part (carry): on the folded area's row, the request it lends, by the session
+// it's for; on that session's own row, its own request; and nothing on a row that says none.
+const arCarried = (html) => [...html.matchAll(/<div[^>]*data-carry="([^"]*)"[^>]*class="([^" ]*)|<div class="([^" ]*)[^"]*" data-carry="([^"]*)"/g)]
+  .map((m) => `${m[2] || m[3]}:${m[1] || m[4]}`);
+show('the line it carries, marked by the row part: the area\'s request, the session\'s own, none (carry)',
+     [arCarried(rowHTML(ck.s, ck.kind, NOW, { speaksFor: ck.for, was: ck.was, carry: ck.carry })),
+      arCarried(rowHTML(arCoupon, kindNow(arCoupon), NOW, { carry: 'card' })),
+      arCarried(rowHTML(arCoupon, kindNow(arCoupon), NOW))]);
+show('…it speaks for the session whose request it lends, and takes the place of its sessions\' rows',
+     /data-for="coupon-rules" data-was="[^"]*"/.test(arCkHTML) && arCkHTML.includes('data-ask="ask-coupon"'));
+show('…and draws none of a session\'s own: no ticket, no Deploy, no model, no Side Chat',
+     !/tk-row|play|data-deploy|sc-edge/.test(arCkHTML));
+const fromDesktop = areaRowOf([shopLead, arGift, { ...arCoupon, entrypoint: 'claude-desktop' }]);
+show('…nor when the session it speaks for is Claude Desktop\'s', [fromDesktop.s.entrypoint ?? null,
+     /sc-edge/.test(rowHTML(fromDesktop.s, fromDesktop.kind, NOW, { speaksFor: fromDesktop.for }))]);
+show('its classes: an area\'s, tight', /class="row [^"]*tarea tight/.test(arCkHTML));
+const arStepFirst = areaRowOf([shopLead, arGift, arSaved]);
+const arStepHTML = rowHTML(arStepFirst.s, arStepFirst.kind, NOW, { speaksFor: arStepFirst.for, was: arStepFirst.was });
+show('a job\'s step lent: its ask\'s line, its action taking you to the session', [lines(arStepHTML),
+     /data-team-go="saved-carts"/.test(arStepHTML)]);
+show('…which waits to be seen as it first shows', justShown(`team-act:area|${SHOP}|checkout`));
+state.shownAt[`team-act:area|${SHOP}|checkout`] = 1;
+rowHTML(arStepFirst.s, arStepFirst.kind, NOW, { speaksFor: arStepFirst.for });
+const areaSeen = !justShown(`team-act:area|${SHOP}|checkout`);
+const arOtherFirst = areaRowOf([shopLead, arGift, { ...arSaved, team: { ...arSaved.team, job: job('merge-yes') } }]);
+rowHTML(arOtherFirst.s, arOtherFirst.kind, NOW, { speaksFor: arOtherFirst.for });
+show('…[seen while it stays; just shown once its step changes]', [areaSeen,
+     justShown(`team-act:area|${SHOP}|checkout`)]);
+show('a long name: cut by the row\'s style, whole in what\'s drawn',
+     areaRowOf([{ ...shopLead, team: { ...shopLead.team, areas: [] } },
+                ...[arGift, arSaved].map((s) => ({ ...s, team: { ...s.team, area: { id: 'checkout',
+                  name: 'Payments, refunds and invoices for business' } } }))]).s.name);
+show('the count\'s words', [areaCountWords({ count: 3, others: 0, open: false }).said,
+     areaCountWords({ count: 5, others: 2, open: false }).said, areaCountWords({ count: 3, others: 1, open: true }).said]);
+state.last.sessions = shopAll;  // the lead among them, naming its project's areas
+const arShopHTML = arShopGroups(shopAll);
+show('the project\'s group: its rows, the area with nobody in it now at its foot', outline(arShopHTML) + ' | '
+     + [...arShopHTML.matchAll(/<div class="area-empty"[^>]*><span class="area-empty-name">([^<]*)<\/span><span class="area-empty-says">([^<]*)/g)]
+       .map(([, name, says]) => `${name}: ${says}`).join(', '));
+state.closedProjects = { [SHOP]: true };
+show('folded, its header counts each session waiting (the request, the try, the plan), and each session in VoiceOver',
+     arShopGroups(shopAll).match(/<div class="project collapsed" data-key="\/work\/shop"[^>]*aria-label="([^"]*)"/)?.[1]);
+state.closedProjects = {};
+
+section('A session\'s card in an area');
+const arWithTicket = { ...arSaved, ticket: { bound: { key: 'PAY-219', title: 'Carts arSaved for later' } },
+                     changes: { files: [{ path: 'cart/total.ts' }, { path: 'cart/saved.ts' }] } };
+state.last.sessions = [shopLead, arGift, arCoupon, arWithTicket].map((s) => (s === arGift
+  ? { ...s, changes: { files: [{ path: 'cart/total.ts' }] } } : s));
+show('its ticket\'s key before the title, how long it has waited on you, and a file another in its area changes too',
+     teamCardHTML(arWithTicket, NOW).replace(/<div class="pl"[\s\S]*?<\/div><\/div><\/div><\/div>/, '[pipeline]'));
+show('…nothing shared: no line', areaClash({ ...arWithTicket, changes: { files: [{ path: 'cart/saved.ts' }] } },
+                                          state.last.sessions));
+show('…outside an area: none', areaClash({ ...wren, changes: { files: [{ path: 'cart/total.ts' }] } },
+                                        state.last.sessions));
+state.last.sessions = [];
+// A plan lent to an area's row: its button goes to the session it's for, not the area's row.
+const planning = { ...arCoupon, ask: { id: 'ask-plan', sessionId: 'coupon-rules', tool: 'ExitPlanMode', at: min(3),
+                                        input: { plan: '# Coupons that stack\n\nThe plan.' } } };
+state.last.sessions = [shopLead, arGift, planning];
+const planRow = areaRowOf([shopLead, arGift, planning]);
+const planHTML = rowHTML(planRow.s, planRow.kind, NOW, { speaksFor: planRow.for });
+show('a plan lent to an area\'s row: what on it names a session',
+     [...planHTML.matchAll(/data-(?:plan-go|team-go|ask|for|reader-plan|wr-[a-z]+|plan)="[^"]*"/g)].map(([m]) => m));
+show('the row the area takes the place of, as the list\'s motion reads it (rowTakesPlace)',
+     [rowTakesPlace([{ id: `area|${SHOP}|checkout`, was: ['gift-cards', 'coupon-rules'] }],
+                    new Set(['gift-cards', 'lead'])),
+      rowTakesPlace([{ id: 'gift-cards', was: [`area|${SHOP}|checkout`] }], new Set([`area|${SHOP}|checkout`])),
+      rowTakesPlace([{ id: 'gift-cards', was: [`area|${SHOP}|checkout`] }, { id: `area|${SHOP}|checkout`, was: [] }],
+                    new Set([`area|${SHOP}|checkout`])),
+      rowTakesPlace([{ id: 'a', was: ['old'] }, { id: 'b', was: ['old'] }], new Set(['old']))]);
+// A project's folder with a space in it: the rows taken the place of come back whole from the row's data-was, as the
+// list's motion reads them, so the area's row still moves from its one session's, and back.
+const arSpaced = `area|/work/My Shop|checkout`;
+const arWasOf = (html) => (html.match(/data-was="([^"]*)"/)?.[1] || '').replace(/&amp;/g, '&').split(' ')
+  .filter(Boolean).map(decodeURIComponent);
+show('the rows taken the place of, with a space in the project\'s folder (data-was, rowTakesPlace)',
+     [arWasOf(rowHTML(ck.s, ck.kind, NOW, { speaksFor: ck.for, was: ['my gift cards', 'coupon-rules'] })),
+      arWasOf(rowHTML(arGift, 'idle', NOW, { was: [arSpaced] })),
+      rowTakesPlace([{ id: 'my gift cards', was: arWasOf(rowHTML(arGift, 'idle', NOW, { was: [arSpaced] })) }],
+                    new Set([arSpaced]))]);
+// Its ask, carried between the area's row and its session's (carriedKeys): opening, folding, staying in its row, on
+// one side only, and marked twice.
+const arArea = `area|${SHOP}|checkout`;
+show('the ask carried as the area opens and folds, as the list\'s motion reads it (carriedKeys)',
+     [carriedKeys([{ key: 'gift-cards', row: 'gift-cards' }], [{ key: 'gift-cards', row: arArea }]),
+      carriedKeys([{ key: 'gift-cards', row: arArea }], [{ key: 'gift-cards', row: 'gift-cards' }]),
+      carriedKeys([{ key: 'gift-cards', row: arArea }], [{ key: 'gift-cards', row: arArea }]),
+      carriedKeys([{ key: 'gift-cards', row: 'gift-cards' }], []),
+      carriedKeys([{ key: 'gift-cards', row: 'gift-cards' }, { key: 'gift-cards', row: 'coupon-rules' }],
+                  [{ key: 'gift-cards', row: arArea }])]);
+// The ask landing at once, not travelling (carryLandsAtOnce): under reduced motion (nothing animated) the request moved
+// to its session's row still counts as only just shown there; one that travels counts once it lands instead; one that
+// stays in its row isn't new anywhere.
+show('the ask that lands at once still counts as just shown, as under reduced motion (carryLandsAtOnce)',
+     [carryLandsAtOnce([{ key: 'coupon-rules', row: 'coupon-rules' }], [{ key: 'coupon-rules', row: arArea }]),
+      carryLandsAtOnce([{ key: 'coupon-rules', row: 'coupon-rules' }], [{ key: 'coupon-rules', row: arArea }],
+                       ['coupon-rules']),
+      carryLandsAtOnce([{ key: 'coupon-rules', row: arArea }], [{ key: 'coupon-rules', row: arArea }])]);
+// Its way (carryWay): opening, from the area's ask (at 30, 24 high) down to its session's (at 66), the line under the
+// ask on the area's row, which stays and slides up into the ask's room (at 30), is held out of its way, as is the
+// session's title (at 40), not the session's line under its ask (at 90); with another row between the two, it isn't
+// carried at all (rowsBetween, before and after).
+const arOrder = ['head:/work/shop', `row:${arArea}`, 'row:coupon-rules', 'row:gift-cards'];
+show('the carried ask\'s way: a line under it on the row it leaves, and a row between (carryWay, rowsBetween)',
+     [carryWay({ top: 30, height: 24 }, { top: 66, height: 24 },
+               { source: [{ top: 6, height: 22 }, { top: 30, height: 18 }], dest: [{ top: 40, height: 22 },
+                 { top: 90, height: 18 }], between: 0 }),
+      carryWay({ top: 30, height: 24 }, { top: 66, height: 24 }, { between: 1 }),
+      [rowsBetween(arOrder, `row:${arArea}`, 'row:coupon-rules'),
+       rowsBetween(arOrder, `row:${arArea}`, 'row:gift-cards'),
+       rowsBetween(arOrder, 'row:gift-cards', `row:${arArea}`), rowsBetween(arOrder, 'row:gone', 'row:gift-cards')]]);
+// A session's row coming in under an opening area (at 100, 30 high) waits for the row moving down past it (from 110 to
+// 200) to have moved off it (clearsBy: a share of the list's motion, morphTimeAt: when that is, as a share of its
+// time); one that was never on it, or that ends up above it, holds nothing up.
+show('a row coming in waits for the row moving off its place (clearsBy, morphTimeAt)',
+     [+clearsBy({ start: { top: 100, height: 30 }, end: { top: 100, height: 30 } },
+                [{ old: 110, end: 200 }]).toFixed(3),
+      +morphTimeAt(clearsBy({ start: { top: 100, height: 30 }, end: { top: 100, height: 30 } },
+                            [{ old: 110, end: 200 }])).toFixed(3),
+      clearsBy({ start: { top: 100, height: 30 }, end: { top: 100, height: 30 } }, [{ old: 140, end: 200 },
+                                                                                    { old: 110, end: 120 }])]);
+// An area last in its project opening: its session's row coming in (at 100, 30 high) waits for its project's foot
+// line ("Help pages · Nobody now", from 110 to 200, on the list's second) and the next project's header (from 120 to
+// 210, on a header's quicker clock) to have moved off it, the later of the two (arrivalWait); after what leaves has
+// gone too (a 300ms lead, the rest of the list's motion then 700ms).
+const arArrive = { start: { top: 100, height: 30 }, end: { top: 100, height: 30 } };
+const arMovers = [{ old: 110, end: 200 }, { old: 120, end: 210, ms: 280 }];
+show('a session coming in under an area last in its project waits for the foot line and header below (arrivalWait)',
+     [arrivalWait(arArrive, arMovers), arrivalWait(arArrive, [arMovers[1]]), arrivalWait(arArrive, arMovers, 300, 700),
+      arrivalWait(arArrive, [{ old: 140, end: 230 }])]);
+// Which of its lines moves (areaAskLine), in the row part's words: a request's card, before a job's bubble (its ask
+// line), before a reply (Claude's line); none for one at work.
+show('the line of a session that moves between its area\'s row and its own (areaAskLine)',
+     [areaAskLine({ ask: { id: 'ask-9' }, team: { job: { you: true } } }, 'needs'),
+      areaAskLine({ team: { job: { you: true } } }, 'turn'), areaAskLine({ team: { alsoAsks: { job: 'j2' } } }, 'idle'),
+      areaAskLine({ team: { job: { you: false } } }, 'turn'), areaAskLine({ team: { job: { you: false } } }, 'busy')]);
+// The lines it passes over (carryCrosses): opening, from the area's ask (at 30, 24 high) to its session's (at 66), it
+// passes that session's title (at 40) but not the line under its ask (at 90); folding, back up, the same; and staying
+// put, not the line just above it.
+const arLines = [{ top: 40, height: 22 }, { top: 90, height: 18 }];
+show('the lines in the way of the carried ask, going down and up (carryCrosses)',
+     [carryCrosses({ top: 30, height: 24 }, { top: 66, height: 24 }, arLines),
+      carryCrosses({ top: 66, height: 24 }, { top: 30, height: 24 }, arLines),
+      carryCrosses({ top: 30, height: 24 }, { top: 30, height: 24 }, [{ top: 6, height: 24 }])]);
+state.last.sessions = [];
+// Its work's id where a ticket's key would be: the job's id on a team row with no ticket, the ticket's key with one,
+// nothing with neither; and the card leading with the same.
+const idTag = (s) => (rowHTML(s, kindNow(s), NOW).match(/<span class="tag tag-key (tjid|tk-row)[^>]*>(?:<svg[\s\S]*?<\/svg>)?(?:<span class="tk-rk">)?([^<]*)/)
+  || []).slice(1).join(' ') || 'none';
+show('the work\'s id after the name: a job and no ticket, a ticket, neither',
+     [idTag(wren), idTag({ ...wren, ticket: { bound: { tracker: 'jira', site: 's', key: 'PAY-7', link: 'https://s/browse/PAY-7' } } }),
+      idTag(moss), idTag(plain)]);
+// The work's key comes right after the name, wherever the modules' tags are: a ticket's and a job's id alike.
+const keyFirst = (s) => (rowHTML(s, kindNow(s), NOW).match(/<span class="name">[^<]*<\/span>\s*<span class="([^"]*)"/) || [])[1];
+show('the work\'s key right after the name: a job\'s id, a ticket\'s key',
+     [keyFirst(inGroup(wren, 'Reviewers', 0)), keyFirst({ ...wren, ticket: { bound: { tracker: 'jira', site: 's',
+       key: 'PAY-7', link: 'https://s/browse/PAY-7' } } })]);
+// Open, its row counts no sessions, as each of its sessions' rows counts itself.
+state.areaOpen = `area|${SHOP}|checkout`;
+state.closedProjects = { [SHOP]: true };
+show('open, its project\'s header counts each session once',
+     arShopGroups(shopAll).match(/<div class="project collapsed" data-key="\/work\/shop"[^>]*aria-label="([^"]*)"/)?.[1]);
+state.closedProjects = {};
+state.areaOpen = null;
+// While you're on one of its sessions, it's open, unless your press on its count folded it while you were on that one.
+const onGift = { ...arGift, focused: true };
+state.areaShut = { key: `area|${SHOP}|checkout`, sid: 'gift-cards' };
+show('folded by your press while you\'re on one of its sessions: folded; on another of them: open',
+     [areaRowOf([shopLead, onGift, arCoupon, arSaved]).s.areaRow.open,
+      areaRowOf([shopLead, arGift, { ...arCoupon, focused: true }, arSaved]).s.areaRow.open]);
+state.areaShut = null;
+// A member working in a folder that isn't a checkout of its project: the area's rows still go under its project.
+const elsewhere = { ...arSaved, cwd: '/work/elsewhere', git: { branch: 'main', root: '/work/elsewhere' } };
+show('a session of the area working outside its project: the area\'s row still under its project',
+     arGroupIds(arListed([shopLead, arGift, elsewhere])).filter((g) => g.includes('area|')));
+show('…alone in its area, its row too', arGroupIds(arListed([shopLead, elsewhere])).filter((g) => g.includes('saved')));

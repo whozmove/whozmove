@@ -78,8 +78,9 @@ double LatestMessageAt(NSData *chunk, NSUInteger end);
 @interface Transcripts : NSObject
 // Every listed session, running or not; set on every tick.
 @property (copy) NSArray<NSString *> *sessionIds;
-// Called when a read turns up new PR links.
+// Called when a read turns up new PR links; and when one turns up anything new, on the main thread.
 @property (copy) void (^onPRLinks)(void);
+@property (copy) void (^onNew)(void);
 // Starts reading what's new in each listed session's transcript, and forgets the sessions no longer listed.
 - (void)readNew;
 // What's been read for a session so far: {path, offset, prs, usage, spent, mode, modeAt, messageAt, compactedAt (when
@@ -101,7 +102,7 @@ double LatestMessageAt(NSData *chunk, NSUInteger end);
 // The session's current topic, which Claude Code also puts in its terminal tab's title ("✳ <topic>"), or nil.
 - (NSString *)topicOf:(NSString *)sessionId;
 // Its topic as the last read found it (they run every 10s), without reading the transcript again: for a check made
-// every second on the main thread.
+// on every read of the rows, on the main thread.
 - (NSString *)lastTopicOf:(NSString *)sessionId;
 // Whether any read is still out. A test run waits until none is.
 @property (readonly) BOOL reading;

@@ -17,7 +17,10 @@ started in iTerm2 from the card opens in a new tab, as the usage card's Sign in 
   - iTerm2's scripting gives each session's tty, so a session is found by its own terminal device: the one iTerm2 gave
     it, which the session's first process holds, so a `claude` on a terminal of its own inside it (under `script`, say)
     is found by the session's. Its `claude` must be in its terminal's foreground, so one suspended in its shell isn't
-    taken for the shell (`ProcessTerminal`, app/shared/Processes.h). Devices are compared as numbers: only a press
+    taken for the shell (`ProcessTerminal`, app/shared/Processes.h), which is asked each time. The walk up its parents
+    to the session's first process, and that one's terminal, are kept for each process while both run, as the tab iTerm2
+    shows is looked at each second while you use it (`KeptSessionStart`, on app/shared/Processes.h's
+    `KeptFirstProcessUnder`). Devices are compared as numbers: only a press
     names one by its path, as finding that looks through /dev.
   - What it's told goes in AppleScript (app/shared/AppleScript.h), on the main thread, and only while iTerm2 is
     running. Each question waits 2 seconds at most, and a press asks several. macOS's question whether Whozmove may
@@ -61,7 +64,8 @@ started in iTerm2 from the card opens in a new tab, as the usage card's Sign in 
   - A hotkey window is shown as its hotkey shows it. One that floats over every Space isn't among the windows iTerm2's
     scripting lists, so a press on one of its sessions only brings iTerm2 forward.
   - Which tab it shows is asked with Apple events of Whozmove's own (app/shared/AppleEvents.h), on a queue of its own,
-    as it's asked every second while iTerm2 is in front.
+    as it's asked on each read of the rows while iTerm2 is in front: each second while you type or click in it, every 5
+    seconds otherwise.
 - `app/ITerm2API.m`: iTerm2's Python API, reached without Python: a WebSocket on its Unix socket, held open once made,
   so keys go in the moment they're sent, never after a connection is made, by when a session could have moved on to a
   prompt. It's connected while macOS lets Whozmove control iTerm2 and iTerm2 runs: as the panel starts and as iTerm2
@@ -91,8 +95,10 @@ started in iTerm2 from the card opens in a new tab, as the usage card's Sign in 
   it, or that it wouldn't be, for a name a script can't take (`--print-iterm2-typing`, `typing.expected.txt`); and what
   it would be asked for a cookie for its Python API, the request that opens a connection, the messages and frames that
   would be sent there for text and keys, and how its answers would be read, among them a notification, another request's
-  answer and bytes that aren't a message (`--print-iterm2-api`, `api.expected.txt`). Nothing is written or sent to
-  iTerm2, so it needn't be on the Mac. tests/all.sh runs it.
+  answer and bytes that aren't a message (`--print-iterm2-api`, `api.expected.txt`); and how a session's process is
+  found in its session, with the test's own processes standing for iTerm2's: walked up its parents, then kept, then
+  walked again and found in none once the session's first process has ended (`--print-iterm2-walk`,
+  `walk.expected.txt`). Nothing is written or sent to iTerm2, so it needn't be on the Mac. tests/all.sh runs it.
 
 It has no page part.
 

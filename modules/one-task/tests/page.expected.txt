@@ -118,6 +118,16 @@ the lead's picks by their jobs' priority in its queue, each from when the queue 
 …a task put back with Can't Now still goes to the back: task:shop:old, task:lead:crit-pick
 the why line: the ladder's word in the lead's queue, by its name in the team: ["Critical in Atlas’s queue, waited longest, 20m","P0 in Atlas’s queue, waited longest, 20m"]
 
+== A team's tasks by their job's priority
+the lead's own tasks its queue names, Critical before P1; one it doesn't name with those that have none: ["try-chief: From Atlas · Critical; Critical in Atlas’s queue, waited longest, 5m","note: From Atlas · P1; P1 in Atlas’s queue, waited longest, 30m","no-ticket: From storefront; No ticket, waited longest, 1h","unnamed: From Atlas; No ticket, waited 40m"]
+…the same once the lead's row has no queue, or no team (Show Teams off): first come, first served: ["task:shop:no-ticket, task:lead:unnamed, task:lead:note, task:lead:try-chief","task:shop:no-ticket, task:lead:unnamed, task:lead:note, task:lead:try-chief"]
+a member's own task with no ticket by its job: the one its row says waits on you, else the one it's on; at work on a P2 job with a Critical one waiting on you, Critical; a placed ticket before its job; no job under way with those that have none: ["kit-card: From Kit · Critical; Critical on its job, waited longest, 2m","wren-card: From Wren · P0; P0 on its job, waited longest, 5m","moss-card: From Moss · P1; P1 on its job, waited longest, 50m","ash-card: From Ash · Low; Low on its ticket, waited longest, 1m","no-ticket: From storefront; No ticket, waited longest, 1h","fern-card: From Fern; No ticket, waited 45m"]
+…to do now and its look, by the team's: ["kit-card now urgent","wren-card now urgent","moss-card normal","ash-card normal","no-ticket normal","fern-card normal"]
+…no team on any row (Show Teams off): first come, first served: task:moss:moss-card, task:wren:wren-card
+a pick off its queue: its member's job: ["Atlas’s pick, for Wren","P0 on Wren’s job, waited longest, 20m"]
+beside tickets, compared from the top: Critical ties Highest, P0 ties High, each the one that waited longer first; P2 after Medium: task:highest:highest, task:kit:critical-job, task:high:high, task:wren:p0-job, task:medium:medium, task:moss:p2-job
+a member's Critical task ahead of the one you've read asks from the strip, in the team's word: Critical from Kit: kit-card
+
 == Something to do now while you're on a task
 not seen yet: one to do now takes the front, as before: ["task:app:crash",null]
 seen: it stays, whatever comes: ["task:shop:search",null]

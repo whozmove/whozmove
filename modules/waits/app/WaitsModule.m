@@ -280,11 +280,22 @@ static NSString *const kResumeWords = @"Whozmove: this conversation closed while
 
 #pragma mark Each second
 
-// Each module's tick comes before every read of the rows, so the rows show what this pass found without asking for a
-// read of their own. Nothing is decided before the rows have been read once (`rows` nil): until then every session
-// would look gone, and every kept wait would end.
+// Each second, on the rows as last read: nothing is decided before they have been read once (`rows` nil), as until then
+// every session would look gone, and every kept wait would end. A pass that changes what a row shows of its wait (one
+// came, ended or was missed) has the rows read at the next second, as they're read only every few seconds while
+// nothing works.
 - (void)tick {
-    if (!self.core.printing) [self pass:self.core.rows.byId.allValues];
+    if (self.core.printing) return;
+    NSDictionary *before = [self shown];
+    [self pass:self.core.rows.byId.allValues];
+    if (![[self shown] isEqualToDictionary:before]) [self.core.rows readSoon];
+}
+
+// What each wait shows on its row now (WaitShown), by session.
+- (NSDictionary<NSString *, id> *)shown {
+    NSMutableDictionary<NSString *, id> *shown = [NSMutableDictionary dictionary];
+    for (NSString *sessionId in self.waits) shown[sessionId] = WaitShown(self.waits[sessionId]) ?: NSNull.null;
+    return shown;
 }
 
 - (void)pass:(NSArray<Row *> *)rows {

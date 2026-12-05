@@ -312,6 +312,10 @@ NSDictionary *ClaudeRecordAbout(NSString *path, NSDictionary *line) {
         if ([attached[@"type"] isEqual:kClaudeCodeQueuedAttachment] && ![attached[@"isMeta"] boolValue]
             && (!attached[@"origin"] || [origin isEqual:kClaudeCodeTypedOrigin]))
             about[@"how"] = @"sent";
+    } else if ([type isEqual:kClaudeCodeSystemLine] && [line[@"subtype"] isEqual:kClaudeCodeInformational]
+               && [line[@"content"] isKindOfClass:NSString.class] && [line[@"content"] hasPrefix:kClaudeCodeHeldMark]) {
+        // A message a hook held back: kept here whole, but never sent.
+        about[@"how"] = @"held";
     }
     return about;
 }

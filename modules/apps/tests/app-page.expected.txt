@@ -15,7 +15,7 @@
         "Who may send: who any",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › Here (its page: where here)",
+        "Places: north › Here (its page: where here, northNow Going here)",
         "(no heading): only its line"
       ],
       "recommended" : true
@@ -27,7 +27,31 @@
         "Who may send: who any",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
+        "(no heading): only its line"
+      ],
+      "recommended" : true
+    },
+    {
+      "after" : "Bring Them Here pressed on North's page: a row's button, which puts it back",
+      "groups" : [
+        "(no heading): on on",
+        "Who may send: who any",
+        "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
+        "What comes first: next picks, why off",
+        "Places: north › Here (its page: where here, northNow Going here)",
+        "(no heading): only its line"
+      ],
+      "recommended" : true
+    },
+    {
+      "after" : "There picked again",
+      "groups" : [
+        "(no heading): on on",
+        "Who may send: who any",
+        "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
+        "What comes first: next picks, why off",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : true
@@ -39,7 +63,7 @@
         "Who may send: who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -51,7 +75,7 @@
         "Who may send: who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -63,7 +87,7 @@
         "Who may send: who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -75,7 +99,7 @@
         "Who may send (dimmed): who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first (dimmed): next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -87,7 +111,7 @@
         "Who may send (dimmed): who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first (dimmed): next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -99,7 +123,7 @@
         "Who may send (dimmed): who lead",
         "Quiet hours: quiet off, quietHours 22:00 to 08:00 (can't be pressed)",
         "What comes first (dimmed): next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -111,7 +135,7 @@
         "Who may send (dimmed): who lead",
         "Quiet hours: quiet on, quietHours 23:00 to 08:00",
         "What comes first (dimmed): next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -123,7 +147,7 @@
         "Who may send (dimmed): who lead",
         "Quiet hours: quiet on, quietHours 23:00 to 06:30",
         "What comes first (dimmed): next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : false
@@ -135,7 +159,7 @@
         "Who may send: who any",
         "Quiet hours: quiet off, quietHours 23:00 to 06:30 (can't be pressed)",
         "What comes first: next picks, why off",
-        "Places: north › There (its page: where there)",
+        "Places: north › There (its page: where there, northNow Going there with Bring Them Here)",
         "(no heading): only its line"
       ],
       "recommended" : true
@@ -324,6 +348,11 @@
                   "kind" : "choice",
                   "menu" : true,
                   "title" : "Where North's go"
+                },
+                {
+                  "key" : "northNow",
+                  "kind" : "status",
+                  "title" : "Now"
                 }
               ],
               "shown" : "always",
@@ -554,6 +583,17 @@
                     "menu" : true,
                     "title" : "Where North's go",
                     "value" : "here"
+                  },
+                  {
+                    "busy" : false,
+                    "button" : null,
+                    "key" : "northNow",
+                    "kind" : "status",
+                    "note" : "",
+                    "ok" : true,
+                    "opens" : null,
+                    "said" : "Going here",
+                    "title" : "Now"
                   }
                 ],
                 "title" : "North's"

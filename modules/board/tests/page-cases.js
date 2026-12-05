@@ -178,6 +178,14 @@ state.last = { now: NOW, sessions: stopped('s-atlas') };
 show('…the lead stopped: Open Atlas Again', boardCardHTML(team));
 boardPage.job = 'banner';
 show('a done job\'s card', boardCardHTML(team));
+// Its pipeline (the team module's) while it's under way, said as the board says where it stands.
+const stagesOf = (html) => [...html.matchAll(/class="pl-st ([^"]*)"/g)].map((m) => m[1]).join(', ') || 'none';
+const nowSaid = (html) => html.match(/class="pl-at">([^<]*)</)?.[1] || '';
+for (const [id, says] of [['search', 'at your try'], ['sync', 'at work'], ['later', 'up next'], ['banner', 'done']]) {
+  boardPage.job = id;
+  const html = boardCardHTML(team);
+  show(`its pipeline, ${says}`, [stagesOf(html), nowSaid(html)]);
+}
 boardPage.job = null;
 show('a long title on a line', boardLineHTML({ id: 'long', title: 'A title that goes on '.repeat(8).trim(),
                                                stage: 'build', priority: 'p1', stageAt: min(3) }, team));

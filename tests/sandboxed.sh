@@ -7,14 +7,15 @@
 # In it, a test writes only where tests make their throwaway homes and builds (this account's temporary folder and its
 # caches, its own wz- or whozmove- folders in /tmp, the pipes bash makes there for <(…) when TMPDIR isn't set, and its
 # here documents' files in /var/tmp), and the checkout itself only with --update, which records a test's expected output
-# there. It connects to no socket but those in its own wz- and whozmove- folders (in /tmp and the temporary folder),
-# so never to the hook.sock or ask.sock of the panel you're using, nor to a Claude Code session's in /tmp/cc-socks, nor
-# to a helper's of macOS's or another app's (tests/sandbox.sh checks it); to no address but this Mac's own (with
+# there. It connects to no socket but those in its own wz- and whozmove- folders (in /tmp and the temporary folder), so
+# never to the hook.sock or ask.sock of the panel you're using, nor to a Claude Code session's in /tmp/cc-socks, nor to
+# a helper's of macOS's or another app's (tests/sandbox.sh checks it); to no address but this Mac's own (with
 # --downloads, also HTTPS anywhere); and to no Keychain, where your sign-ins are whatever HOME says. It writes the
 # preferences of no app but the test build's own (a bare build's are "Whozmove", never the app's com.whozmove.app); it
-# signals only the processes it started; and it opens no app. ps, which a sandbox may not start (it's set-user-id),
-# runs outside it, as it only reads. The test then runs again inside it, and what it starts stays inside without making
-# a sandbox of its own.
+# signals only the processes it started; it opens no app, and sends none an Apple Event. Of the set-user-id programs,
+# which no sandbox lets start, it lets out only those Whozmove Helper's sandbox lets out, where a Deploy runs build.sh
+# and swap-in.sh: the read-only tools (ps, top) app/helper/Sandbox.h lists, never sudo or crontab. The test then runs
+# again inside it, and what it starts stays inside without making a sandbox of its own.
 #
 # What it leaves open: this Mac's own addresses are every server on it, a Deploy's or an editor's too, and --downloads
 # lets HTTPS reach anywhere, not only what the test downloads. And a program the test starts can't open a /dev/fd path
@@ -29,6 +30,22 @@ sandboxed_downloads=
 sandboxed_refusal=$(/usr/bin/sandbox-exec -p '(version 1) (allow default)' /usr/bin/true 2>&1)
 sandboxed_refused=$?
 if [ $sandboxed_refused = 0 ]; then
+  # The set-user-id programs Whozmove Helper's sandbox lets start, outside it: its own rules, one to a line, read from
+  # app/helper/Sandbox.h, which owns them, found beside this file from whichever folder a test sources it. Only lines of
+  # exactly that rule's shape count, every line of the list must be one, and the helper's sandbox must take the list
+  # whole, so a list that can't be read as it is stops the test rather than running it where more or less is let out.
+  sandboxed_header="$(dirname "${BASH_SOURCE[0]}")/../app/helper/Sandbox.h"
+  sandboxed_tools=$(sed -n '/^#define READ_ONLY_TOOLS \\$/,/[^\\]$/p' "$sandboxed_header" 2>/dev/null | sed 1d)
+  sandboxed_let_out=$(printf '%s\n' "$sandboxed_tools" | sed -n \
+    's/^    " \((allow process-exec (literal \\"\/[^"\\]*\\") (with no-sandbox))\)"\( \\\)\{0,1\}$/\1/p' \
+    | sed 's/\\"/"/g')
+  if [ -z "$sandboxed_let_out" ] \
+    || [ "$(printf '%s\n' "$sandboxed_let_out" | wc -l)" != "$(printf '%s\n' "$sandboxed_tools" | wc -l)" ] \
+    || ! grep -qx '#define NO_APPLE_EVENTS ".*" READ_ONLY_TOOLS' "$sandboxed_header"; then
+    echo "$0: couldn't read from app/helper/Sandbox.h which programs Whozmove Helper's sandbox lets start, so it" \
+      "doesn't run" >&2
+    exit 1
+  fi
   sandboxed_profile=$(mktemp "${TMPDIR:-/tmp}/whozmove-sandbox.XXXXXX") || exit 1
   sandboxed_quote() { printf '"%s"' "$(cd "$1" 2>/dev/null && pwd -P | sed 's/[\\"]/\\&/g')"; }
   sandboxed_own() {
@@ -78,7 +95,12 @@ if [ $sandboxed_refused = 0 ]; then
     echo '(deny signal (target others))'
     echo '(allow signal (target same-sandbox))'
     echo '(deny lsopen)'
-    echo '(allow process-exec (literal "/bin/ps") (with no-sandbox))'
+    # No Apple Event to another app, as Whozmove Helper's own sandbox has it, so the helper still runs a program in a
+    # test, where macOS won't let it make that sandbox itself.
+    # And, as there, no set-user-id program but the read-only tools it lets out (ps, top; never sudo or crontab), so a
+    # script a Deploy runs is tried here as the helper runs it.
+    echo '(deny appleevent-send)'
+    printf '%s\n' "$sandboxed_let_out"
   } > "$sandboxed_profile"
   if /usr/bin/sandbox-exec -f "$sandboxed_profile" /usr/bin/true 2>/dev/null; then
     export WHOZMOVE_TEST_SANDBOX="$sandboxed_profile" PYTHONDONTWRITEBYTECODE=1

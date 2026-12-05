@@ -4,5 +4,8 @@
   "talksTo": ["core", "bridge", "list"],
   "provides": ["morph", "MORPH_MS", "MORPH_EASE", "calm", "morphOvershoot", "tween", "place", "partText", "rewriteLine",
                "rewriteText", "swapIn", "rollLine", "settleLine", "slideGroup", "followHeight", "keepInStep", "atListEnd",
-               "atMorphEnd", "pullScroll"]
+               "atMorphEnd", "pullScroll", "rowTakesPlace",
+               "carriedKeys", "carryCrosses", "pictureOf",
+               "rowsBetween", "carryWay", "carryLandsAtOnce", "clearsBy",
+               "morphTimeAt", "arrivalWait"]
 }

@@ -1,0 +1,23 @@
+
+== Give to Whozmove, as the foot draws it
+not offered: 
+nothing said yet: 
+yours: <span class="pu-give-line">Labels PAY-170 whozmove: Whozmove starts it when a folder is free</span><button class="button small pu-give">Give to Whozmove</button>
+unassigned: <span class="pu-give-line">Assigns PAY-171 to you and labels it whozmove</span><button class="button small pu-give">Take It for Whozmove</button>
+someone else's: a line, no button: <span class="pu-give-line">PAY-172 is Ana&#39;s: only your tickets start by themselves</span>
+labelling: its button waits: <span class="pu-give-line">Labels PAY-170 whozmove</span><button class="button small pu-give" disabled>Labelling…</button>
+couldn't label: said as a warning, with Try Again: <span class="pu-give-line warn">Couldn&#39;t label PAY-171: Couldn&#39;t reach it</span><button class="button small pu-give">Try Again</button>
+a tracker's words, escaped: <span class="pu-give-line">Couldn&#39;t read &lt;b&gt;PAY-1&lt;/b&gt;</span>
+
+== The card part
+drawn before the app answers: 
+asked once: ["pullingGiveAsk 1 PAY-170 /code/acme-shop"]
+drawn again: not asked again: 1
+its answer drawn: ["<span class=\"pu-give-line\">Labels PAY-170 whozmove: Whozmove starts it when a folder is free</span><button class=\"button small pu-give\">Give to Whozmove</button>",1]
+a press elsewhere on the card isn't its: false
+Give to Whozmove pressed: [true,{"type":"pullingGive","asked":1,"act":"give","folder":"/code/acme-shop","tracker":"Jira","site":"acme.atlassian.net","key":"PAY-170"},"<span class=\"pu-give-line\">Labels PAY-170 whozmove: Whozmove starts it when a folder is free</span><button class=\"button small pu-give\" disabled>Give to Whozmove</button>"]
+pressed again while it waits: nothing sent: [true,2]
+another ticket on the card: asked afresh: {"type":"pullingGiveAsk","asked":2,"folder":"/code/acme-shop","tracker":"Jira","site":"acme.atlassian.net","key":"PAY-171"}
+the old ask's answer: ignored: [0,""]
+given: the card closes: 1
+no ticket on the card: nothing: 

@@ -158,7 +158,7 @@ function ticketListHTML(list, trackers, copied) {
 // alone; and when it can't be read, why, briefly. VoiceOver says the kind in words. A session started from Create a
 // ticket, with none yet, says "New ticket".
 function ticketTagHTML(sid, t, creating) {
-  if (!t?.key && creating) return `<span class="tag tk-row tk-new" data-tknew="${esc(sid)}" aria-label="New ticket">`
+  if (!t?.key && creating) return `<span class="tag tag-key tk-row tk-new" data-tknew="${esc(sid)}" aria-label="New ticket">`
     + `${TICKET_ICON}<span class="tk-rk">New ticket</span></span>`;
   if (!t?.key) return '';
   const kind = t.state ? ticketKind(t.state.kind) : '';
@@ -170,7 +170,7 @@ function ticketTagHTML(sid, t, creating) {
     : t.state ? `<span class="tk-rs tk-${kind}">${esc(t.state.name)}</span>` : '';
   const label = `${t.key}${first ? `, ${first}` : t.state ? `, ${t.state.name}, ${TICKET_KINDS[kind]}` : ''}`;
   // A problem it says is one to put right, so the whole tag is in that colour, the key with it.
-  return `<span class="tag tk-row${first ? ' needs' : ''}" data-tk="${esc(sid)}" aria-label="${esc(label)}"`
+  return `<span class="tag tag-key tk-row${first ? ' needs' : ''}" data-tk="${esc(sid)}" aria-label="${esc(label)}"`
     + ` title="Open ${esc(t.key)} in your browser">`
     + `${TICKET_ICON}<span class="tk-rk">${esc(t.key)}</span>${says}</span>`;
 }
@@ -227,6 +227,9 @@ function ticketCardHTML(t, who, now) {
     : `<div class="tk-cl tk-warn">Couldn’t read it now${p.why ? `: ${esc(ticketReason(p.why, [t.tracker, who]))}`
       : ''}.</div>`
       + '<div class="perm-actions"><button data-act="again">Try Again</button></div>';
+  // Kept from before Whozmove started again, for a conversation that had ended: not read until it runs again.
+  if (!t.state && t.ended) return `<div class="card-head"><span class="c-ref">${esc(t.key)}</span></div>`
+    + '<div class="tk-cl">Its conversation has ended: it’s read again once that runs. Press its tag to open it.</div>';
   if (!t.state) return `<div class="card-head"><span class="c-ref">${esc(t.key)}</span></div>`
     + (problem || '<div class="tk-cl">Reading it…</div>');
   const kind = ticketKind(t.state.kind);
@@ -332,7 +335,8 @@ const ticketDraftState = (d) => `${d.checked ? 'checked' : 'unchecked'}:${d.crea
 // The card on the row asking you to create the new ticket the session drafted (ticket-draft). First, when it was
 // drafted again, or the session has a ticket the new one would take the place of, it says so; then its title, where it
 // goes (the group, by what its tracker calls it, and its site when you're signed in to more than one: `sites`), its
-// type, priority and parent, its whole description, and, while its project reads none of your tickets yet, that
+// type, priority and parent, its whole description, what it's given as it's made (`marked`: assigned to you and
+// labelled, as its project says), and, while its project reads none of your tickets yet, that
 // Create Ticket also lets its conversations read them. While its tracker checks where it can go, "Checking it with
 // …"; while it's made, "Creating it…". When the check couldn't be done, why, with Try Again (`check`); when making it
 // couldn't, why, with Try Again (`create`), or, when it may have been made all the same, where to look first, with
@@ -375,5 +379,7 @@ function ticketDraftHTML(sid, d, who, sites) {
     + (d.creating ? '' : '<div class="q-help">To change anything, say so in the conversation, and it shows here '
       + 'again.</div>')
     + (ticketReadsLine(d.reads) && !d.creating ? `<div class="q-help">${esc(ticketReadsLine(d.reads))}</div>` : '')
+    // What it's given as it's made (`marked`, the app's words for its project): assigned to you and labelled.
+    + (d.marked && !d.creating ? `<div class="q-help">${esc(d.marked)}</div>` : '')
     + `${foot}</div>`;
 }

@@ -41,6 +41,10 @@ NSArray<NSString *> *GitReadOnlyShownFiles(NSArray<NSString *> *arguments, NSStr
 // which would run at every read and write files of its own there, each read then counting as a change (CheckoutWatch).
 NSArray<NSString *> *GitReading(NSString *root);
 NSDictionary *GitInfo(NSString *cwd);
+// The git folder a .git file names, by its words: what follows "gitdir:" anywhere in its text, as git writes it for a
+// linked worktree or a submodule, joined to `dir` (the folder holding that .git) when it's relative; nil when it names
+// none. Nothing on the disk is looked at, so it's safe for a path that may lead into a folder macOS guards.
+NSString *GitFolderNamed(NSString *text, NSString *dir);
 // The project a folder is in: its repo's main checkout, for a worktree too, as its .git says; nil outside a repo.
 NSString *ProjectRoot(NSString *folder);
 // The folders a repo's branches are checked out in, the main checkout and each linked worktree that's still there, as

@@ -9,7 +9,7 @@
 // `checker` is the program the copy's hook runs before each tool (Whozmove's own, kClaudeAsideCheckFlag); `program`,
 // for --print-aside alone, a stand-in every copy runs in Claude Code's place (nil: Claude Code, found as below).
 - (instancetype)initWithChecker:(NSString *)checker program:(NSString *)program;
-// How long an ask waits for its answer after an early empty result (ClaudeAsideEarlyResult) before "Didn't answer",
+// How long an ask waits for its answer after the last early result (ClaudeAsideEarlyResult) before "Didn't answer",
 // its copy then ended: 60 s; --print-aside's shorter.
 @property (assign) NSTimeInterval afterEarly;
 // Asks, off the main thread, in the session's folder: into the session's copy when one is open, waiting, with the same
@@ -54,14 +54,19 @@ NSDictionary *ClaudeAsideAnswer(NSArray<NSData *> *lines, BOOL timedOut, BOOL st
 // "Searching for “total”", a pattern only when it names no path; "Finding files *.ts"; "Running git log", git's own
 // command, never Claude's words for it); "Working" for any other tool.
 NSString *ClaudeAsideStep(NSDictionary *line, NSString *folder);
-// Whether a `result` line is a copy's early one rather than the ask's answer: it came before the copy said anything for
-// the ask (`said`, an `assistant` line since the ask's message), it used nothing (no usage above 0), and it says
-// nothing ClaudeAsideAnswer would tell (only noAnswer). Seen live within a second of a fresh copy's start, with the
-// real answer a few seconds after (2.1.319); never against a stand-in API.
+// Whether a `result` line is a copy's early one rather than the ask's answer: one for a background task's report
+// (its origin, kClaudeCodeReportOrigin), whatever it used or said; or one that came before the copy said anything for
+// the ask (`said`, an `assistant` line since the ask's message), used nothing (no usage above 0), and says nothing
+// ClaudeAsideAnswer would tell (only noAnswer). Seen live within a second of a fresh copy's start, with the real answer
+// a few seconds after (2.1.319), and on a virtual Mac, one for each report's turn, from a copy of a session with work
+// running in the background.
 BOOL ClaudeAsideEarlyResult(NSDictionary *result, BOOL said);
+// Whether a line is a background task's report (kClaudeCodeReportLine), which comes before the turn Claude Code runs
+// for it: the steps of that turn are never the ask's.
+BOOL ClaudeAsideReport(NSDictionary *line);
 // What panel.log keeps of such a result: its shape, never its words: whether the copy was kept or fresh (`kept`), its
-// Claude Code `version`, the seconds since the ask, the subtype, is_error, num_turns, duration_ms, the API's status and
-// how many characters it said.
+// Claude Code `version`, the seconds since the ask, the subtype, is_error, num_turns, duration_ms, the API's status,
+// how many characters it said, its origin's kind and its terminal_reason.
 NSString *ClaudeAsideResultShape(NSDictionary *result, double seconds, BOOL kept, NSString *version);
 // Whether a copy of Claude Code `version` is asked for its thinking's summaries: a version they were checked with
 // (ClaudeAsideThinkingVersions), and not one that turned the flag down (`refused`).

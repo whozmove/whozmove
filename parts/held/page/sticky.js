@@ -180,14 +180,8 @@ function stickyCopyOf(row) {
     copy.querySelectorAll(sel).forEach((line) => settleLine(line));
   for (const [sel, line] of Object.entries(core.lines)) if (line.still) copy.querySelectorAll(sel).forEach(line.still);
   copy.classList.remove('is-hover', 'arrive', 'glide', 'landing', 'sticky-away');
-  for (const el of [copy, ...copy.querySelectorAll('*')])
-    for (const name of el.getAttributeNames())
-      if (name.startsWith('data-') || name === 'id' || name === 'title') el.removeAttribute(name);
-  copy.removeAttribute('style');
   for (const line of copy.querySelector(':scope > .main').children) line.removeAttribute('style');
-  copy.querySelectorAll('[style]').forEach((el) => { el.style.transform = ''; el.style.transition = ''; });
-  copy.inert = true;
-  return copy;
+  return pictureOf(copy);  // only a picture of the row (morph's)
 }
 
 // A row's chat line that stays on its copy: Claude's, or with none, yours.

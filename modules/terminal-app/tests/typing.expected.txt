@@ -1,0 +1,100 @@
+== Finding the window holding the tab on /dev/ttys012
+in the second window: window 47
+in none: none
+a window opened as it was asked: none
+lists that don't line up: none
+no answer: none
+an id that isn't a plain number: none
+
+== Whether keys may go in
+its tab has the keyboard: keys go in
+no Accessibility: Whozmove needs Accessibility to type into Terminal
+no answer from Terminal: Terminal didn't answer
+its window in the Dock: Its Terminal window is in the Dock
+Settings in front: Terminal's Settings, a question or Find has its keyboard
+a question in a sheet: Terminal's Settings, a question or Find has its keyboard
+Find's field: Terminal's Settings, a question or Find has its keyboard
+the keyboard in another window with the same text area: Terminal didn't bring its tab to the front
+the focus outside the window with the keyboard: Terminal's Settings, a question or Find has its keyboard
+another tab in front: Terminal didn't bring its tab to the front
+Terminal hidden, its keyboard in another of its windows: Terminal is hidden
+Terminal hidden, its keyboard in the session's tab: keys go in
+Terminal hidden, its keyboard in a tab whose title another window has too: Terminal is hidden
+Terminal in front, its keyboard in a tab whose title another window has too: Another Terminal window has the same title as its tab
+started with Terminal behind, and you've come to it since: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+started with Terminal behind, and it's behind still: keys go in
+started with Terminal in front, and in front still: keys go in
+before a press, another tab with the keyboard: keys go in
+before a press, Settings in front: Terminal's Settings, a question or Find has its keyboard
+nothing said by Accessibility: Terminal's Settings, a question or Find has its keyboard
+
+== The way past each reason, and what it says once pressed
+Whozmove needs Accessibility to type into Terminal: Open Accessibility Settings (Allow Whozmove in Accessibility, then try again)
+Terminal's Settings, a question or Find has its keyboard: Take Me There (Close what has Terminal's keyboard, then try again)
+Its Terminal window is in the Dock: Take Me There (Bringing its tab forward: try again once it's there)
+Terminal didn't answer: Take Me There (Bringing its tab forward: try again once it's there)
+Terminal didn't bring its tab to the front: Take Me There (Bringing its tab forward: try again once it's there)
+Terminal is hidden: Take Me There (Bringing its tab forward: try again once it's there)
+Another Terminal window has the same title as its tab: Take Me There (Bringing its tab forward: type it there, or tick TTY name in the profile your tabs use (Terminal's Settings, Profiles, Window), and try again)
+You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type: Take Me There (Bringing its tab forward: clear what went in there before you type)
+Terminal didn't take the keys: Take Me There (Bringing its tab forward: try again once it's there)
+
+== What's left in a prompt when you came to Terminal while it was typing
+before it stopped: keys go in
+stopped, then a fresh look for its tab, nobody's press: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+then a text going in by itself: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+another session meanwhile: keys go in
+a prompt its hooks saw sent before it stopped: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+a prompt its hooks saw sent after it stopped: keys go in
+and the next look after that: keys go in
+stopped again: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+and its row missing as the keys go in, so no prompt known sent: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
+once you've pressed its row or Take Me There: keys go in
+
+== Each key, as it's posted
+Return: key code 36, alone, character 0d
+Backspace: key code 51, alone, character 7f
+Shift+Tab: key code 48, with Shift, character 09
+Ctrl+S: key code 1, with Control, character 13
+
+== The text, as the pieces it's posted in
+[/compact keep the "d] (20)
+[raft" plan, not C:\o] (20)
+[ld [Z the café 🧪 an] (20)
+[d the rest of what i] (20)
+[t says] (6)
+
+== Bringing window 48 forward, among Terminal's own
+with timeout of 2 seconds
+  if application id "com.apple.Terminal" is running then
+    tell application id "com.apple.Terminal"
+      set found to windows whose id is 48
+      if (count of found) is 0 then return ""
+      set w to item 1 of found
+      if miniaturized of w then return "in dock"
+      set index of w to 1
+      set selected of tab 1 of w to true
+      return "raised"
+    end tell
+  end if
+end timeout
+return ""
+
+== Bringing it forward on a press
+with timeout of 2 seconds
+  if application id "com.apple.Terminal" is running then
+    tell application id "com.apple.Terminal"
+      set found to windows whose id is 48
+      if (count of found) is 0 then return ""
+      set w to item 1 of found
+      if miniaturized of w then set miniaturized of w to false
+      set index of w to 1
+      set selected of tab 1 of w to true
+      activate
+      return "shown"
+    end tell
+  end if
+end timeout
+return ""
+
+== A window named by something that isn't a plain number: not told

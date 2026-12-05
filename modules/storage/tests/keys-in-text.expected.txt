@@ -1,0 +1,8 @@
+anthropic.txt: Anthropic (sk-ant-…6MAA)
+broken.txt: none
+empty.txt: none
+github.txt: GitHub (ghp_…YeLE)
+id.txt: none
+made-up.txt: none
+password.txt: none
+words.txt: none

@@ -1,0 +1,4 @@
+-- looked for: walked up its parents, in the tab of its first process, on its terminal
+-- looked for again: kept, in the tab of its first process, on its terminal
+-- once its first process has ended: walked up its parents, in no tab
+-- looked for again: kept, in no tab

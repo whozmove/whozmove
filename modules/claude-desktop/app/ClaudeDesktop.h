@@ -6,5 +6,5 @@
 #import "Module.h"
 #import "Host.h"
 
-@interface ClaudeDesktop : NSObject <Module, ConversationHost>
+@interface ClaudeDesktop : NSObject <Module, ConversationHost, ReadsFrom>
 @end

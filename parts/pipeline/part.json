@@ -1,0 +1,6 @@
+{
+  "scripts": ["page/pipeline-words.js", "page/pipeline.js"],
+  "styles": ["page/pipeline.css"],
+  "talksTo": ["core", "bridge", "list", "row", "morph", "pane"],
+  "provides": ["pipelineHTML", "pipelinePress"]
+}

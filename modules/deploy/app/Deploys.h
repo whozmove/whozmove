@@ -10,8 +10,13 @@
 // Keeps what the page knows about these sessions' projects and folders fresh: read alongside, every couple of
 // seconds, and sent to the page when anything changed.
 - (void)refreshFor:(NSArray<Row *> *)rows;
-// Tells a freshly loaded page at once.
+// Tells a freshly loaded page at once. Also how what a press or a run changed is read again: at the next read of the
+// rows, which `readSoon` asks for, so it shows within a second while nothing else works too.
 - (void)resend;
+// Asks the rows for a read at the next second (the rows' readSoon), set as the app launches.
+@property (copy) void (^readSoon)(void);
+// Whether a read of its own is out, on the queue: a resend meanwhile asks the rows only once it ends. Main thread only.
+@property (readonly) BOOL reading;
 // Deploy pressed on a row, with a command saved for its project: runs it, from the row's folder. Not while the row's
 // agent works or asks: the row then says it waits.
 - (void)deploy:(Row *)row;
@@ -104,6 +109,9 @@
 // the folder itself outside git. And the folder it deploys from: its own checkout, or that folder.
 NSString *DeployProject(Row *row);
 NSString *DeployFolder(Row *row);
+// What the row, the set-up card and Deploy's ▾ menu say of a project's command another app changed, so it's off: worded
+// here once, and sent to the page with the projects (`seal.changed`).
+extern NSString *const DeployChangedSays;
 // The command Whozmove suggests for a folder, from the project's own files, or nil when it can't tell. Blocking.
 NSString *SuggestDeploy(NSString *folder);
 // What a deploy command really runs in a folder and whether it looks as if it could reach production: {command,

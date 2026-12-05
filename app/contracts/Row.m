@@ -95,6 +95,7 @@
     json[@"compacting"] = self.compacting;
     json[@"goingIn"] = self.goingIn;
     json[@"switchAsk"] = self.switchAsk;
+    json[@"switchesChanged"] = self.switchesChanged;
     json[@"seenAt"] = self.seenAt;
     json[@"opensIn"] = self.opensIn;
     json[@"reload"] = self.reload;
@@ -105,6 +106,7 @@
     json[@"answeredFor"] = self.answeredFor;
     json[@"compactTime"] = self.compactTime;
     json[@"compactedFor"] = self.compactedFor;
+    json[@"keysHeld"] = self.keysHeld;
     json[@"compactNote"] = self.compactNote;
     if (self.onItAt > 0) json[@"onItAt"] = @(self.onItAt);
     if (self.workRoot.length) json[@"workEditedAt"] = @(self.workEditedAt);

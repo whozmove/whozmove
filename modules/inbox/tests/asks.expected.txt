@@ -12,7 +12,7 @@ Lone, in a project with no team: refused: this project keeps no team, so it has 
 The lead writes to itself: refused: this session is its team's lead: the inbox is its own
 Pip, with no priority: refused: say how pressing it is: --priority urgent|question|report|note
 Pip, to someone else: refused: a message goes to your team's lead: --to lead
-Pip, with a key in it: refused: it has something shaped like a key in it: take it out, and say where it's kept
+Pip, with a key in it: refused: it has something shaped like a key, token or password in it (a GitHub token): take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
 Pip, 8,001 characters: refused: a message may be 8,000 characters at most: put the rest in a file and give its path
 Pip, words that aren't base64: refused: Whozmove couldn't read the message: give it on stdin, as text
 Pip asks for the lead's inbox: refused: this session isn't its team's lead: the team file names Lead

@@ -160,8 +160,10 @@ Ticket *JiraTicketFrom(NSDictionary *issue, NSString *site) {
     ticket.assignee = NameOf(fields[@"assignee"]);
     ticket.assignedTo = PersonIn(fields[@"assignee"]);
     ticket.reporter = PersonIn(fields[@"reporter"]);
-    NSMutableArray *labels = [NSMutableArray array];
-    for (id label in AsList(fields[@"labels"])) if (AsText(label).length) [labels addObject:label];
+    // An answer without the field says nothing of its labels, which isn't the same as none: kept apart, as nil.
+    NSArray *given = AsList(fields[@"labels"]);
+    NSMutableArray *labels = given ? [NSMutableArray array] : nil;
+    for (id label in given) if (AsText(label).length) [labels addObject:label];
     ticket.labels = labels;
     ticket.links = LinksIn(fields[@"issuelinks"]);
     ticket.updated = AsText(fields[@"updated"]);
@@ -456,6 +458,55 @@ NSArray<TicketGroup *> *JiraBoardsIn(id answer) {
         [boards addObject:group];
     }
     return boards;
+}
+
+NSArray<TicketGroup *> *JiraProjectsIn(id answer) {
+    NSDictionary *record = AsRecord(answer);
+    NSArray *list = AsList(record[@"values"]) ?: AsList(AsRecord(record[@"data"])[@"values"])
+                    ?: AsList(record[@"projects"]) ?: AsList(record[@"data"]) ?: AsList(answer);
+    NSMutableArray *projects = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+    for (id item in list) {
+        NSDictionary *p = AsRecord(item);
+        NSString *key = AsText(p[@"key"]);
+        if (!key.length || [seen containsObject:key]) continue;
+        [seen addObject:key];
+        TicketGroup *group = [TicketGroup new];
+        group.groupId = key;
+        group.name = AsText(p[@"name"]) ?: key;
+        group.kind = @"project";
+        [projects addObject:group];
+    }
+    return projects;
+}
+
+NSArray<NSDictionary *> *JiraOpenStatusesIn(id answer) {
+    NSDictionary *record = AsRecord(answer);
+    NSArray *types = AsList(answer) ?: AsList(record[@"data"]) ?: AsList(record[@"values"]) ?: @[];
+    NSMutableArray *statuses = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+    for (id type in types) {
+        // Each issue type's statuses; a list of statuses given straight, as one type, too.
+        NSArray *list = AsList(AsRecord(type)[@"statuses"]) ?: @[type];
+        for (id item in list) {
+            NSDictionary *s = AsRecord(item);
+            NSString *statusId = AsText(s[@"id"]) ?: [AsNumber(s[@"id"]) stringValue], *name = AsText(s[@"name"]);
+            if (!statusId.length || !name.length || [seen containsObject:statusId]) continue;
+            if ([JiraCategoryKey(s[@"statusCategory"]) isEqualToString:@"done"]) continue;
+            [seen addObject:statusId];
+            [statuses addObject:@{@"id": statusId, @"name": name}];
+        }
+    }
+    return statuses;
+}
+
+NSString *JiraAccountIdIn(id answer) {
+    NSDictionary *record = AsRecord(answer);
+    for (NSDictionary *r in @[record ?: @{}, AsRecord(record[@"data"]) ?: @{}]) {
+        NSString *accountId = AsText(r[@"account_id"]) ?: AsText(r[@"accountId"]);
+        if (accountId.length) return accountId;
+    }
+    return nil;
 }
 
 NSArray<NSString *> *JiraSitesIn(id answer) {

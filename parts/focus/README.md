@@ -7,13 +7,16 @@ row, which makes it the one you're on, an ended terminal session too, opened aga
 ## What it owns
 
 - `app/Focus.h`, `app/Focus.m`: `Focus`, made once by the core (`Core`'s `focus`). Following which app comes to the
-  front (`start`), marking the session you're on among the rows once they're whole (`mark:`), opening a session from
+  front (`start`), marking the session you're on among the rows once they're whole (`mark:`), and when you last looked
+  at each, each second between reads too (`noteSeen:`), whether you're using an app that says which session it shows
+  (`inUse`: a key or click in the last few seconds, which reads the rows each second), opening a session from
   its row (`open:`), with the first message a module has for one opened again (`ReopenWords`: in a terminal, as
   the resumed conversation's first message, read from a file in Whozmove's folder only you can read, taken away once
   the tab has read it; in Claude Desktop, sent as you'd send it, by that press), and naming which terminal an ended
   session opens again in (`nameReopens:`), the session in the
   terminal's tab in front (`terminalSessionInFront`, `tabCameForward:session:`), whether an app's window is on top
-  (`FrontWindowOnTop`, a plain function, checked by tests/rows.sh), whether you're at the Mac (`AtTheMac`), and
+  (`FrontWindowOnTop`, a plain function, checked by tests/rows.sh), whether you're at the Mac (`AtTheMac`, with macOS's
+  record of the session kept for half a second on the main thread while it says you're there), and
   handing the keyboard to the app a session runs in once it's in front (`keyboardTo:tries:`).
 - `part.json`: who it talks to, and what it provides.
 

@@ -1,6 +1,7 @@
 #!/bin/bash
 # The Storage module's tests: what's said of the disk from what's known of it (Whozmove --print-disk, compared with
-# disk.expected.txt); the map of a sample home folder (--print-map, map.expected.txt); Clean up's list for a sample
+# disk.expected.txt); the map of a sample home folder, without Full Disk Access and with it (--print-map,
+# map.expected.txt and map-with-access.expected.txt); Clean up's list for a sample
 # developer's home folder (--print-cleanup, and from the first pass alone, --print-cleanup-usual, cleanup.expected.txt);
 # the map and Clean up again without Apple's developer tools, then
 # with a stand-in for them (tools.expected.txt); the page's plain functions (page-cases.js, run
@@ -77,9 +78,20 @@ make() { mkdir -p "$(dirname "$H/$1")" && dd if=/dev/zero of="$H/$1" bs=1000000 
 make Desktop/kept.bin 2
 make Library/Caches/tool/blob 3
 make Library/Developer/CoreSimulator/Devices/sim.img 4
-make movies/film.mov 5
-ln "$H/movies/film.mov" "$H/movies/film-again.mov"
-for i in 1 2 3; do echo small > "$H/movies/note$i.txt"; done
+make clips/film.mov 5
+ln "$H/clips/film.mov" "$H/clips/film-again.mov"
+for i in 1 2 3; do echo small > "$H/clips/note$i.txt"; done
+# Folders macOS guards, which the map never opens without Full Disk Access (and must not: on a Mac, opening one makes
+# macOS ask you): Apple Music's and TV's libraries, a Photos library where Photos keeps it and one moved elsewhere,
+# Apple's own folders in Library and another app's data. Each is shut, so one the map opened would say it was refused;
+# Clean up's stores beside them (Yarn's cache, Xcode's built files) are measured as ever.
+guarded=("Music/Music" "Movies/TV" "Pictures/Photos Library.photoslibrary" "Library/Caches/com.apple.Music"
+         "Library/Application Support/Some App" "Library/Photos" "media/Old Library.photoslibrary")
+for folder in "${guarded[@]}"; do make "$folder/inside.bin" 1; done
+make Library/Caches/Yarn/blob 2
+make Library/Developer/Xcode/DerivedData/App/build.bin 2
+make Library/Developer/Xcode/Archives/App.xcarchive 1  # beside a store, so Xcode holds Other folders
+for folder in "${guarded[@]}"; do chmod 000 "$H/$folder"; done
 # Made without git's template (its sample hooks), so a checkout's .git is about the same size whichever git made it.
 mkdir -p "$T/no-template"
 for repo in busy dirty ahead; do
@@ -133,8 +145,35 @@ for part in parts.values():
         part["small"] = "%s, %s" % (count, mb(size))
 print(json.dumps(parts, indent=2, sort_keys=True, ensure_ascii=False))'
 )
-chmod 755 "$H/notes/kept/shut"  # so the clean-up can take it away
 compare "The map" "$HERE/map.expected.txt" "$out" "${1:-}" || status=1
+
+# The same home with Full Disk Access (macOS's own record readable, as FullDiskAccess() checks: the Mac's, which a
+# print run reads from the sample home): the map opens every folder, so each guarded one, shut here, says it was
+# refused.
+mkdir -p "$H/Library/Application Support/com.apple.TCC"
+touch "$H/Library/Application Support/com.apple.TCC/TCC.db"
+out=$(
+echo "== With Full Disk Access: the map opens every guarded folder (each, shut here, refused)"
+HOME="$H" "$APP" --print-map "$T/busy.json" | python3 -I -c '
+import json, sys
+parts = json.load(sys.stdin)
+for folder in sys.argv[1:]:
+    part = parts.get(folder)
+    print("  %s: %s" % (folder, part.get("lock", "nothing keeps it") if part else "not on the map"))' "${guarded[@]}"
+)
+rm -rf "$H/Library/Application Support/com.apple.TCC"
+out+=$'\n'"$(
+echo "== Without it, with HOME given with a slash at its end: still none of them opened"
+HOME="$H/" "$APP" --print-map "$T/busy.json" | python3 -I -c '
+import json, sys
+parts = json.load(sys.stdin)
+for folder in sys.argv[1:]:
+    part = parts.get(folder)
+    print("  %s: %s" % (folder, part.get("lock", "nothing keeps it") if part else "not on the map"))' "${guarded[@]}"
+)"
+compare "The map with Full Disk Access, and with HOME ending in /" "$HERE/map-with-access.expected.txt" "$out" "${1:-}" || status=1
+chmod 755 "$H/notes/kept/shut"  # so the clean-up can take it away
+for folder in "${guarded[@]}"; do chmod 755 "$H/$folder"; done
 
 # A developer's home folder for Clean up, in a folder of its own: tools' caches, Xcode's built files and support files
 # for two iOS versions (the older one goes), a model, and checkouts: one not changed for long, whose built folders git
@@ -193,7 +232,8 @@ for group in json.load(sys.stdin)["groups"]:
     for item in group["items"]:
         mark = "locked" if "lock" in item else "ticked" if item["on"] else "      "
         print("  %s  %s · %.1f MB · %s" % (mark, item["name"], item["size"] / 1e6, item["where"]))
-        if "lock" in item: print("            %s" % item["lock"]["says"])
+        if "lock" in item:
+            print("            %s%s" % (item["lock"]["says"], ", with Allow Access" if item.get("allow") else ""))
         if "command" in item: print("            $ %s" % item["command"])'
 }
 out=$(
@@ -221,7 +261,11 @@ git -C "$G" init -q -b main --template="$T/no-template"
 dd if=/dev/zero of="$G/.npm/_cacache/content/blob" bs=1000000 count=2 2>/dev/null
 echo "== The first pass in a home folder that's a checkout: listed, and kept until the disk is measured"
 HOME="$G" "$APP" --print-cleanup-usual | cleanup_list
-echo "== …and once it's measured, kept for what git says of that checkout"
+echo "== …and once it's measured, without Full Disk Access, kept till git may look through it"
+HOME="$G" "$APP" --print-cleanup | cleanup_list
+echo "== …and with it, kept for what git says of that checkout"
+mkdir -p "$G/Library/Application Support/com.apple.TCC"
+touch "$G/Library/Application Support/com.apple.TCC/TCC.db"
 HOME="$G" "$APP" --print-cleanup | cleanup_list
 echo
 # Cleaning, step by step, in a copy of that home, into a folder that stands for the Trash: npm's cache goes, the
@@ -326,6 +370,30 @@ for label, said in zip(labels, json.load(sys.stdin)):
     print("%s: %s%s%s" % (label, said["judged"], last, named))' "$T/judge.json")
 compare "How Keys judges a line" "$HERE/judge.expected.txt" "$out" "${1:-}" || status=1
 
+# What kind of key file a path is, for asking before Claude reads one (--print-key-file-kinds), by name only, with a
+# made-up home folder: a project's .env and its kin, but a template; your shell's settings and history; each sign-in
+# file Keys knows; SSH keys, but a public key and ssh's settings; another AI tool's records; a tool's folder of keys;
+# a key's own kinds of file anywhere; and files that aren't. Every path found is also found by a hint the quick check
+# looks for, so the check never lets one through unasked.
+KH=/Users/you
+out=$("$APP" --print-key-file-kinds "$KH" /code/app/.env /code/app/.env.local /code/app/prod.env /code/app/.envrc \
+      /code/app/.env.example /code/app/.env.sample /code/app/.env.template /code/app/.dev.vars "$KH/.zshrc" \
+      "$KH/.bash_profile" "$KH/.config/fish/config.fish" "$KH/.zsh_history" "$KH/.aws/credentials" "$KH/.aws/config" \
+      "$KH/.npmrc" "$KH/.netrc" "$KH/.docker/config.json" "$KH/.config/gh/hosts.yml" "$KH/.kube/config" \
+      "$KH/.ssh/id_ed25519" "$KH/.ssh/deploy_key" "$KH/.ssh/id_ed25519.pub" "$KH/.ssh/config" "$KH/.ssh/known_hosts" \
+      "$KH/.codex/history.jsonl" "$KH/.gnupg/private-keys-v1.d/a.key" /code/app/certs/server.pem /code/app/id_rsa \
+      /code/app/.mcp.json /code/app/secrets.yaml /code/app/README.md /code/app/src/env.ts /code/app/.zshrc \
+      /code/app/package.json | python3 -I -c '
+import json, sys
+said = json.load(sys.stdin)
+hints = said["hints"]
+for path, kind in sorted(said["kinds"].items()):
+    unhinted = kind and not any(h.lower() in path.lower() for h in hints)
+    print("%s: %s%s" % (path, "%s (%s)" % (kind["kind"], kind["words"]) if kind else "none",
+                        " · NO HINT FINDS IT" if unhinted else ""))
+print("hints: " + " ".join(hints))')
+compare "What kind of key file a path is" "$HERE/key-file-kinds.expected.txt" "$out" "${1:-}" || status=1
+
 # Apple's developer tools, as xcode-select names them (DEVELOPER_DIR): missing (an empty folder), then a stand-in whose
 # git notes each run and hands it to the real one. Without them, Storage runs no git: the map's checkouts keep all they
 # hold, saying why, and Clean up offers no worktree; with them, every git it runs is theirs (RunGit), never
@@ -355,6 +423,97 @@ echo "  the map asked: $(sed -E 's/.* -C [^ ]+ ([a-z-]+).*/\1/' "$T/git.log" | s
 rm -f "$T/git.log"
 DEVELOPER_DIR="$T/tools" HOME="$D" "$APP" --print-cleanup "$T/dev-busy.json" "$D/code/proj" | worktrees
 echo "  Clean up asked: $(sed -E 's/.* -C [^ ]+ ([a-z-]+).*/\1/' "$T/git.log" | sort -u | tr '\n' ' ')"
+# A home folder that is itself a checkout, with files git doesn't ignore in Apple Music's library. Without Full Disk
+# Access git is asked nothing there (git status would look through the library, and macOS would ask you), and what's
+# in it says why, with Allow Access; with it, git is asked as anywhere.
+HC="$T/home-checkout"
+mkdir -p "$HC/Music/Music" "$HC/notes"
+git -C "$HC" init -q -b main --template="$T/no-template"
+echo song > "$HC/Music/Music/song.txt"
+dd if=/dev/zero of="$HC/notes/big.bin" bs=1000000 count=2 2>/dev/null
+echo '{}' > "$T/nobody.json"
+waiting() { python3 -I -c '
+import json, sys
+for path, part in sorted(json.load(sys.stdin).items()):
+    lock = part.get("lock") or "nothing keeps it"
+    if "Git" in lock or "git looks" in lock or part.get("allow"):
+        print("  %s: %s%s" % (path, lock.split(": ", 1)[-1], ", with Allow Access" if part.get("allow") else ""))'; }
+asked() { [ -s "$T/git.log" ] && sed -E 's/.* -C [^ ]+ ([a-z-]+).*/\1/' "$T/git.log" | sort -u | tr '\n' ' ' ||
+  echo nothing; }
+echo "== A home folder that is a checkout, without Full Disk Access"
+rm -f "$T/git.log"
+DEVELOPER_DIR="$T/tools" HOME="$HC" "$APP" --print-map "$T/nobody.json" | waiting
+echo "  git was asked: $(asked)"
+echo "== The same, with Full Disk Access"
+mkdir -p "$HC/Library/Application Support/com.apple.TCC"
+touch "$HC/Library/Application Support/com.apple.TCC/TCC.db"
+rm -f "$T/git.log"
+DEVELOPER_DIR="$T/tools" HOME="$HC" "$APP" --print-map "$T/nobody.json" | waiting
+echo "  git was asked: $(asked)"
+# Checkouts git waits on for other reasons, each saying its own: one holding a Photos library, and one that is a folder
+# on the way to Clean up's stores in Library.
+HL="$T/home-libraries"
+mkdir -p "$HL/code/album/Trip.photoslibrary" "$HL/Library/Caches/Yarn"
+git -C "$HL/code/album" init -q -b main --template="$T/no-template"
+git -C "$HL/Library/Caches" init -q -b main --template="$T/no-template"
+dd if=/dev/zero of="$HL/code/album/big.bin" bs=1000000 count=2 2>/dev/null
+dd if=/dev/zero of="$HL/Library/Caches/Yarn/big.bin" bs=1000000 count=2 2>/dev/null
+echo "== Checkouts holding a library, or in a folder macOS guards, without Full Disk Access"
+rm -f "$T/git.log"
+DEVELOPER_DIR="$T/tools" HOME="$HL" "$APP" --print-map "$T/nobody.json" | waiting
+echo "  git was asked: $(asked)"
+# What keeps git from each checkout, by the one rule the map and Keys ask: a checkout holding the home folder (a git
+# root above it, as a session's can be) is the home folder's; a path given by its real spelling, through a home folder
+# reached by a link, is still in macOS's folders, as is a checkout in your folders reached through a link into one;
+# and on a disk that never says what kind each thing is, a library is still found, deep down, while a link to one is
+# never followed.
+mkdir -p "$HL/code/plain/src" "$HL/code/deep/a/b/Old.photoslibrary" "$HL/code/linked" "$HL/Documents/kept"
+ln -s "$HL/code/album" "$HL/code/linked/album"
+ln -s "$HL/Documents/kept" "$HL/code/via-link"
+# A checkout whose .git is a link into Documents, and a worktree whose .git file names a folder that, by its words, is
+# in ~/code, but is a link into Documents: git follows both, so both are judged where they lead.
+mkdir -p "$HL/code/dot-link" "$HL/Documents/stash/.git" "$HL/Documents/shadow-real/.git/worktrees/w" "$HL/code/w"
+ln -s "$HL/Documents/stash/.git" "$HL/code/dot-link/.git"
+ln -s "$HL/Documents/shadow-real" "$HL/code/shadow"
+echo "gitdir: $HL/code/shadow/.git/worktrees/w" > "$HL/code/w/.git"
+R=$(cd "$HL" && pwd -P)
+ln -s "$R" "$T/home-link"
+git_waits() { python3 -I -c '
+import json, sys
+for path, why in sorted(json.load(sys.stdin).items()):
+    print("  %s: %s" % (path.replace(sys.argv[1], "~").replace(sys.argv[2], "$T"), why))' "$1" "$2"; }
+echo "== What keeps git from each checkout without Full Disk Access"
+HOME="$HL" "$APP" --print-git-waits "$T" / "$HL" "$HL/code/album" "$HL/code/plain" "$HL/Library/Caches" \
+  "$HL/code/deep" "$HL/code/linked" "$HL/code/via-link" "$HL/code/dot-link" "$HL/code/w" | git_waits "$HL" "$T"
+echo "== …given by their real paths, the home folder reached by a link"
+HOME="$T/home-link" "$APP" --print-git-waits "$R" "$R/Documents/proj" "$R/code/plain" | git_waits "$R" "$T"
+echo "== …on a disk that never says what kind each thing in a folder is"
+HOME="$HL" "$APP" --print-git-waits --kinds-unsaid "$HL/code/album" "$HL/code/plain" "$HL/code/deep" \
+  "$HL/code/linked" | git_waits "$HL" "$T"
+# Worktrees and folders macOS guards: a session's project with a worktree in Documents, and a worktree whose repo is
+# in Documents (its .git file points there). Without Full Disk Access, Clean up runs no git in either folder there,
+# and says its worktrees wait; the rule names the second's reason, from its .git file alone.
+W="$T/home-worktrees"
+mkdir -p "$W/code/app" "$W/Documents/notes"
+for repo in "$W/code/app" "$W/Documents/notes"; do
+  git -C "$repo" init -q -b main --template="$T/no-template"
+  dcommit "$repo" --allow-empty -m init
+done
+git -C "$W/code/app" worktree add -q -b done "$W/Documents/app-done"
+git -C "$W/Documents/notes" worktree add -q -b side "$W/code/notes-side"
+RW=$(cd "$W" && pwd -P)
+echo "== A worktree in a folder macOS guards, and one of a repo in one, without Full Disk Access"
+rm -f "$T/git.log"
+DEVELOPER_DIR="$T/tools" HOME="$W" "$APP" --print-cleanup "$T/nobody.json" "$W/code/app" "$W/code/notes-side" |
+  python3 -I -c '
+import json, sys
+list = json.load(sys.stdin)
+offered = any(g["id"] == "worktrees" for g in list["groups"])
+print("  Clean up: %s; waiting for Full Disk Access: %s" % ("a worktree offered" if offered else "no worktree offered",
+                                                         list.get("access")))'
+echo "  git ran in: $(sed -E 's/.* -C ([^ ]+) .*/\1/' "$T/git.log" | sed -e "s|$RW|~|" -e "s|$W|~|" | sort -u |
+  tr '\n' ' ')"
+HOME="$W" "$APP" --print-git-waits "$W/code/notes-side" "$W/code/app" | git_waits "$W" "$T"
 )
 compare "Without the developer tools" "$HERE/tools.expected.txt" "$out" "${1:-}" || status=1
 

@@ -9,22 +9,32 @@ NSString *HomebrewReceipt(NSString *prefix, NSString *cask) {
     return [NSString pathWithComponents:@[prefix, @"Caskroom", cask, @".metadata", @"INSTALL_RECEIPT.json"]];
 }
 
-// "owner/name" is the repo owner/homebrew-name, which Homebrew keeps in Library/Taps.
+// "owner/name" is the repo owner/homebrew-name, which Homebrew keeps in Library/Taps. Each part is plain letters,
+// digits, `_` and `-`, never starting with `-`, as it goes into a path, a web address and a command.
 static NSArray<NSString *> *TapParts(NSString *tap) {
     NSArray *parts = [tap componentsSeparatedByString:@"/"];
-    if (parts.count != 2 || ![parts[0] length] || ![parts[1] length]) return nil;
+    if (parts.count != 2) return nil;
+    NSMutableCharacterSet *plain = [NSMutableCharacterSet characterSetWithCharactersInString:@"_-"];
+    [plain addCharactersInRange:NSMakeRange('a', 26)];
+    [plain addCharactersInRange:NSMakeRange('A', 26)];
+    [plain addCharactersInRange:NSMakeRange('0', 10)];
     for (NSString *part in parts)
-        if ([part rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"./ "]].location
-            != NSNotFound) return nil;
+        if (!part.length || [part hasPrefix:@"-"]
+            || [part rangeOfCharacterFromSet:plain.invertedSet].location != NSNotFound) return nil;
     return @[parts[0], [@"homebrew-" stringByAppendingString:parts[1]]];
 }
 
 NSString *BrewReinstallCommand(NSString *tap, NSString *cask) {
-    return [NSString stringWithFormat:@"brew reinstall --cask %@/%@", tap, cask];
+    return TapParts(tap) ? [NSString stringWithFormat:@"brew reinstall --cask %@/%@", tap, cask] : nil;
 }
 
 NSString *BrewUpgradeCommand(NSString *tap, NSString *cask) {
-    return [NSString stringWithFormat:@"brew upgrade --cask %@/%@", tap, cask];
+    return TapParts(tap) ? [NSString stringWithFormat:@"brew upgrade --cask %@/%@", tap, cask] : nil;
+}
+
+NSString *CaskroomApp(NSString *prefix, NSString *cask, NSString *version, NSString *appName) {
+    if (!version.length || [version containsString:@"/"] || [version hasPrefix:@"."] || !appName.length) return nil;
+    return [NSString pathWithComponents:@[prefix, @"Caskroom", cask, version, appName]];
 }
 
 NSString *TapCaskFile(NSString *prefix, NSString *tap, NSString *cask) {

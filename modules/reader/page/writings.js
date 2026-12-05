@@ -865,9 +865,11 @@ function askActOf(s, want) {
   return { w, icon: PLAN_ICON, tip: onlyRead ? 'Read the plan, beside the list: answer it in its session'
     : 'Read the plan, beside the list' };
 }
-// That button, at the ask's end; its press waits to be seen each time what it opens changes (`wr-act:<session>`).
+// That button, at the ask's end; its press waits to be seen each time what it opens changes (`wr-act:<session>`). On a
+// row that speaks for a session (a team's area's, `row.for`), it's that session's plan or looks, opened as its own.
 core.slots.askAct.push((row) => {
-  const sid = row.s.sessionId, a = askActOf(row.s, row.askWant), key = a ? `${a.w.id}@${a.w.at}` : '';
+  const s = (row.for && state.last.sessions?.find((x) => x.sessionId === row.for)) || row.s;
+  const sid = s.sessionId, a = askActOf(s, row.askWant), key = a ? `${a.w.id}@${a.w.at}` : '';
   if ((state.wrActs[sid] || '') !== key) {
     if (key) {
       state.wrActs[sid] = key;

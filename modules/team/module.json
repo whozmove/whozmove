@@ -1,5 +1,5 @@
 {
   "order": 25,
-  "scripts": ["page/team.js"],
+  "scripts": ["page/team.js", "page/areas.js", "page/areas-view.js"],
   "styles": ["page/team.css"]
 }

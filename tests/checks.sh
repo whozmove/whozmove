@@ -28,6 +28,8 @@
 #   - every file the panel's page and the modules' own pages load is in the page tools/page.sh writes;
 #   - the page's styles take their colours, text sizes and corners from panel/styles/tokens.css: one written out in a
 #     style is one that tests/styles-by-hand.txt lists, as often as it lists it, and that list only gets shorter;
+#   - the seal on what you've allowed never asks for its key, makes a new one at most once a launch, uses the real
+#     Keychain only as the app starts, and only the sealed files' owners write one (tests/checks/sealed.py);
 #   - every focus() a page script makes passes { preventScroll: true }: WebKit centres a box focused without it that
 #     isn't wholly in view, scrolling the list under you, and a box is given the keys only where it's already shown;
 #   - each colour in tokens.css has its light value too, in the block the light panel takes, and nothing is there that
@@ -86,7 +88,8 @@ import os, runpy, sys, traceback
 # tests/checks/common.py made (runpy, as each is a program, not a module to import). part-crossings goes last, once
 # every rule that lets a crossing through has said which it did.
 RULES = ["one-scope", "focus", "calls-and-messages", "imports", "talks-to", "part-calls", "styled-alone", "mode-menu",
-         "notice-gathering", "services", "module-readmes", "part-readmes", "page-files", "tokens", "styles-by-hand",
+         "sealed", "notice-gathering", "services", "module-readmes", "part-readmes", "page-files", "tokens",
+         "styles-by-hand",
          "real-home", "test-sandbox", "helper-copies", "facts", "other-apps", "docs-links", "rows-fields",
          "permissions", "trackers", "approve-plan", "plan-tool", "part-crossings"]
 # The rules that let a crossing through. One that stopped hasn't said which it let through, so its crossings would read

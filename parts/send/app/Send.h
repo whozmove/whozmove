@@ -57,7 +57,7 @@
 - (SessionReach *)reachOf:(Row *)row;
 // The agent that runs a session, if words can be put into its prompt; the terminal it runs in, if it's one the panel
 // can type into; the app that keeps it as a conversation of its own (Claude Desktop), or nil; and the terminals the
-// panel can type into, by name ("Ghostty or iTerm2").
+// panel can type into, by name ("Ghostty, iTerm2 or Terminal").
 - (id<AgentPrompt>)agentOf:(Row *)row;
 - (id<TypingHost>)terminalOf:(Row *)row;
 - (id<ConversationHost>)conversationHostOf:(Row *)row;

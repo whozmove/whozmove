@@ -143,6 +143,10 @@ you, and the turn isn't stopped.
 - A plan never goes: it waits for you, as always.
 - It types nothing into the session, so it can be ticked whatever the session is doing; the line under it says what
   it does, or why it can't be turned on now.
+- What you ticked is sealed with a key in your Keychain, as Deploy's command is (see
+  [Deploy](deploy.md#setting-it-up)): ticked by another program, it's off, the row says "Its switches were changed by
+  another app, so they're off", with **Open the Menu**, and its line "Changed by another app, so it's off". After the update that brings the
+  seal, or once Whozmove has had to make a new key, it's offered back under **Turn Back On**, one press.
 
 ## Plans sent back for you
 
@@ -248,7 +252,7 @@ another folder) doesn't keep them for good.
 The three switches are kept only while Whozmove runs, so an update of Whozmove (or Whozmove starting again after a
 crash) turns them off, and so does quitting it. Nothing comes back by itself: at the foot of the mode menu of a session
 leading the team in that folder, above the switches, **Turn Back On** names each one you had ticked, and the folder ("Turn
-Back On May Answer Questions and May Approve Plans for shop"), with the line "They went off as Whozmove restarted". One press turns all of
+Back On May Answer Questions and May Approve Plans for shop"), with the line "They went off as Whozmove restarted, or couldn't check them". One press turns all of
 those back on. A line under the header says the same, naming the session and the folder, until you press it; its ×
 puts it away.
 

@@ -60,18 +60,24 @@
 // A compaction from the panel certainly couldn't go in now, as far as can be told without asking its terminal: it runs
 // in no terminal the panel can type into, or it's open twice. The page doesn't suggest compacting it then.
 @property (assign) BOOL noCompact;
+// Why the switches at the foot of its mode menu are off when another app changed what allowed them, in plain words for
+// its row, or nil: the commands module's words (SwitchesChangedLine), from Allowed's changedByAnotherApp:.
+@property (copy) NSString *switchesChanged;
 // Whether now is a natural break to compact it, and why, {why, kind}, or nil (the commands module's CompactTime): its
 // ring says "Compact now" then, and Compact at Breaks compacts it by itself at a `saved` or `full` break.
 @property (copy) NSDictionary *compactTime;
 // What Compact at Breaks did for it, until its next message (the compact-at-breaks module): {at, why, before, after}
 // once it compacted it, {at, stopped} once it stopped part-way, {at, failed} once it didn't go through.
 @property (copy) NSDictionary *compactedFor;
+// A message of yours its agent's guard held back for a key in it, for as long as its agent lets it be sent anyway (the
+// agent's module, through Keys' Hold back messages with keys): {note, at}, the row's words for it and when, or nil.
+@property (copy) NSDictionary *keysHeld;
 // Why a compaction from the panel can't go in, as a module says it, {text, way}: its words in full, and the words of
 // the Compact card's button past it, or null. The ring's tip says it, and its card opens saying it.
 @property (copy) NSDictionary *compactNote;
 // Worked out from the fields above as they're read, so the page and the app go by one rule, sent as `onItAt`: when you
-// were last on the session, in ms since 1970 (on it in Claude, Ghostty or iTerm2, `seenAt` and Claude Desktop's
-// `lastFocusedAt`, or writing to it, not another session writing to it, `promptFrom`).
+// were last on the session, in ms since 1970 (on it in Claude or in a terminal that says which tab it shows, `seenAt`
+// and Claude Desktop's `lastFocusedAt`, or writing to it, not another session writing to it, `promptFrom`).
 @property (readonly) double onItAt;
 // When it last edited files where its edits last landed (`workRoot`), in ms since 1970, or 0, as its agent's module
 // works it out from what the agent's hooks recorded, so the page and the app go by one rule: sent as `workEditedAt`,

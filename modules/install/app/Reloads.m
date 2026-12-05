@@ -189,6 +189,8 @@ static NSString *NameOf(Row *row) {
                    done:^(NSString *result, NSString *why) {
         typeof(self) me = weakSelf;
         if (!me) return;
+        // How it went shows on its row at the next second, while nothing works too.
+        [me.core.rows readSoon];
         me.current = nil;
         if (result && [me.agent reloaded:result]) {
             me.reloaded[sid] = NowMs();

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>Whozmove Helper</string>
+  <key>CFBundleDisplayName</key>
+  <string>Whozmove Helper</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.whozmove.app.helper</string>
+  <key>CFBundleExecutable</key>
+  <string>Whozmove Helper</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>LSBackgroundOnly</key>
+  <true/>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Whozmove runs git, your Deploy command and the other programs it starts for a project through Whozmove Helper, so they can read your projects in this folder.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Whozmove runs git, your Deploy command and the other programs it starts for a project through Whozmove Helper, so they can read your projects in this folder.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Whozmove runs git, your Deploy command and the other programs it starts for a project through Whozmove Helper, so they can read your projects in this folder.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Whozmove runs git, your Deploy command and the other programs it starts for a project through Whozmove Helper, so they can read your projects on this drive.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Whozmove runs git, your Deploy command and the other programs it starts for a project through Whozmove Helper, so they can read your projects on this drive.</string>
+</dict>
+</plist>

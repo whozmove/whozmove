@@ -566,6 +566,89 @@
       "tokens": 0,
       "window": 200000
     },
+    "changes": {
+      "added": 0,
+      "all": {
+        "added": 1,
+        "files": 1,
+        "removed": 0,
+        "staged": {
+          "added": 0,
+          "files": 0,
+          "removed": 0
+        },
+        "unstaged": {
+          "added": 1,
+          "files": 1,
+          "removed": 0
+        }
+      },
+      "complete": true,
+      "files": [],
+      "known": true,
+      "parts": {
+        "short": [
+          1,
+          0
+        ]
+      },
+      "removed": 0,
+      "v": "v"
+    },
+    "checkout": {
+      "ahead": 0,
+      "aheadOfBase": 0,
+      "base": "main",
+      "baseRef": "main",
+      "behind": 0,
+      "changes": 1,
+      "checkedAt": "now-0m",
+      "filesPartly": 0,
+      "filesStaged": 0,
+      "filesUnstaged": 1,
+      "headAt": "headAt",
+      "newFiles": 0,
+      "remotes": 0,
+      "upstream": false,
+      "visited": {
+        "editedAt": "now-50m"
+      }
+    },
+    "cwd": "T",
+    "editedAt": "now-50m",
+    "entrypoint": "cli",
+    "lastPrompt": "note what we found",
+    "lastPromptAt": "now-51m",
+    "lastReply": "Noted.",
+    "lastReplyAt": "now-50m",
+    "messageAt": "now-50m",
+    "name": "the k-visits one",
+    "noCompact": true,
+    "onItAt": "now-51m",
+    "opensIn": "Ghostty",
+    "pid": 0,
+    "prs": [],
+    "sessionId": "k-visits",
+    "stageAt": "now-50m",
+    "status": "closed",
+    "statusUpdatedAt": "now-50m",
+    "workEditedAt": "now-50m",
+    "workGit": {
+      "branch": "main",
+      "root": "T/visited"
+    },
+    "workRoot": "T/visited"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
     "cwd": "T/ended",
     "entrypoint": "cli",
     "messageAt": "now-400m",
@@ -1440,6 +1523,108 @@
     "status": "idle",
     "statusUpdatedAt": "now-25m",
     "team": {
+      "areas": [
+        {
+          "id": "paint",
+          "name": "Paint and colour",
+          "project": "T/repo"
+        },
+        {
+          "id": "long",
+          "name": "An area whose name runs on far past fort",
+          "project": "T/repo"
+        },
+        {
+          "id": "a0",
+          "name": "Area 0",
+          "project": "T/repo"
+        },
+        {
+          "id": "a1",
+          "name": "Area 1",
+          "project": "T/repo"
+        },
+        {
+          "id": "a2",
+          "name": "Area 2",
+          "project": "T/repo"
+        },
+        {
+          "id": "a3",
+          "name": "Area 3",
+          "project": "T/repo"
+        },
+        {
+          "id": "a4",
+          "name": "Area 4",
+          "project": "T/repo"
+        },
+        {
+          "id": "a5",
+          "name": "Area 5",
+          "project": "T/repo"
+        },
+        {
+          "id": "a6",
+          "name": "Area 6",
+          "project": "T/repo"
+        },
+        {
+          "id": "a7",
+          "name": "Area 7",
+          "project": "T/repo"
+        },
+        {
+          "id": "a8",
+          "name": "Area 8",
+          "project": "T/repo"
+        },
+        {
+          "id": "a9",
+          "name": "Area 9",
+          "project": "T/repo"
+        },
+        {
+          "id": "a10",
+          "name": "Area 10",
+          "project": "T/repo"
+        },
+        {
+          "id": "a11",
+          "name": "Area 11",
+          "project": "T/repo"
+        },
+        {
+          "id": "a12",
+          "name": "Area 12",
+          "project": "T/repo"
+        },
+        {
+          "id": "a13",
+          "name": "Area 13",
+          "project": "T/repo"
+        },
+        {
+          "id": "a14",
+          "name": "Area 14",
+          "project": "T/repo"
+        },
+        {
+          "id": "a15",
+          "name": "Area 15",
+          "project": "T/repo"
+        },
+        {
+          "id": "a16",
+          "name": "Area 16",
+          "project": "T/repo"
+        },
+        {
+          "id": "a17",
+          "name": "Area 17",
+          "project": "T/repo"
+        }
+      ],
       "chief": true,
       "counts": {
         "waiting": {
@@ -1512,8 +1697,13 @@
     "status": "idle",
     "statusUpdatedAt": "now-7m",
     "team": {
+      "area": {
+        "id": "paint",
+        "name": "Paint and colour"
+      },
       "name": "Pim",
       "part": "sounds",
+      "project": "T/repo",
       "role": "member"
     }
   },
@@ -2205,7 +2395,7 @@ requests left in asks: aaaa1111.json bbbb2222.json dddd4444.json
     "s-closed"
   ]
 }
-files kept in the sample home after the runs: broken.json k-alone.json k-behind.json k-cleared.json k-desk-own.json k-desk.json k-fern.json k-folder-gone.json k-ghostty.json k-iterm.json k-ivy.json k-lo.json k-misnamed.json k-next-ask.json k-next-low.json k-next-odd.json k-next-same.json k-no-transcript.json k-old.json k-sage.json k-terminal.json k-unseated.json k-vscode.json s-closed.json s-term.json 
+files kept in the sample home after the runs: broken.json k-alone.json k-behind.json k-cleared.json k-desk-own.json k-desk.json k-fern.json k-folder-gone.json k-ghostty.json k-iterm.json k-ivy.json k-lo.json k-misnamed.json k-next-ask.json k-next-low.json k-next-odd.json k-next-same.json k-no-transcript.json k-old.json k-sage.json k-terminal.json k-unseated.json k-visits.json k-vscode.json s-closed.json s-term.json 
 == Each terminal session: why keys can't go into it now (null: they can), and the Shift+Tabs its mode menu
    would type (null: not offered)
 {
@@ -2630,6 +2820,34 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     }
   },
   "k-unseated" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : "session not found",
+    "whyNotType" : {
+      "card" : "This session isn't running",
+      "log" : "session not found"
+    }
+  },
+  "k-visits" : {
     "mode" : "default",
     "possibleCycles" : [
       [
@@ -3405,6 +3623,13 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "pick mode" : "It isn't running: press its row to open it again",
       "pick model" : "It isn't running: press its row to open it again"
     },
+    "k-visits" : {
+      "ask" : "It isn't running: press its row to open it again",
+      "compact" : "It isn't running: press its row to open it again",
+      "pick effort" : "It isn't running: press its row to open it again",
+      "pick mode" : "It isn't running: press its row to open it again",
+      "pick model" : "It isn't running: press its row to open it again"
+    },
     "k-vscode" : {
       "ask" : "It isn't running: press its row to open it again",
       "compact" : "It isn't running: press its row to open it again",
@@ -3598,6 +3823,7 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "k-sage" : "Can be turned on while the session runs",
     "k-terminal" : "Can be turned on while the session runs",
     "k-unseated" : "Can be turned on while the session runs",
+    "k-visits" : "Can be turned on while the session runs",
     "k-vscode" : "Can be turned on while the session runs",
     "m-auto" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "m-bypass" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
@@ -3639,6 +3865,7 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "k-sage" : "Can be turned on while the session runs · Set Up Deploy…",
     "k-terminal" : "Can be turned on while the session runs · Set Up Deploy…",
     "k-unseated" : "Can be turned on while the session runs · Set Up Deploy…",
+    "k-visits" : "Can be turned on while the session runs · Set Up Deploy…",
     "k-vscode" : "Can be turned on while the session runs · Set Up Deploy…",
     "m-auto" : "Set up Deploy for this project first · Set Up Deploy…",
     "m-bypass" : "Set up Deploy for this project first · Set Up Deploy…",
@@ -3747,11 +3974,11 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "way past" : "Turn On the Terminal's Way Past…"
   },
   "s-clone, no terminal the panel can type into" : {
-    "ask" : "Only sessions running in Ghostty or iTerm2 can be asked from here",
-    "compact" : "Only sessions running in Ghostty or iTerm2 can be compacted from here",
-    "pick effort" : "Only sessions running in Ghostty or iTerm2 can be changed here",
-    "pick mode" : "Only sessions running in Ghostty or iTerm2 can be changed here",
-    "pick model" : "Only sessions running in Ghostty or iTerm2 can be changed here"
+    "ask" : "Only sessions running in Ghostty, iTerm2 or Terminal can be asked from here",
+    "compact" : "Only sessions running in Ghostty, iTerm2 or Terminal can be compacted from here",
+    "pick effort" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here",
+    "pick mode" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here",
+    "pick model" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here"
   },
   "s-clone, open in another terminal too" : {
     "ask" : "It's open more than once: close all but one first",
@@ -3761,11 +3988,11 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "pick model" : "It's open more than once: close all but one first"
   },
   "s-clone, open in another terminal too, with no terminal the panel can type into" : {
-    "ask" : "Only sessions running in Ghostty or iTerm2 can be asked from here",
-    "compact" : "Only sessions running in Ghostty or iTerm2 can be compacted from here",
-    "pick effort" : "Only sessions running in Ghostty or iTerm2 can be changed here",
-    "pick mode" : "Only sessions running in Ghostty or iTerm2 can be changed here",
-    "pick model" : "Only sessions running in Ghostty or iTerm2 can be changed here"
+    "ask" : "Only sessions running in Ghostty, iTerm2 or Terminal can be asked from here",
+    "compact" : "Only sessions running in Ghostty, iTerm2 or Terminal can be compacted from here",
+    "pick effort" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here",
+    "pick mode" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here",
+    "pick model" : "Only sessions running in Ghostty, iTerm2 or Terminal can be changed here"
   },
   "s-clone, open in Claude Desktop too" : {
     "ask" : null,
@@ -3917,6 +4144,96 @@ text: ref: refs/heads/main
 text rewritten: ref: refs/heads/topic
 its date: 1700000006
 a missing file's date: 0
+== Each program the app starts, and anything it starts in turn, runs as Whozmove Helper's in macOS's eyes, asking
+   for a folder in the helper's name; only the one started keeping the panel's permissions is the panel's
+RunTool: Whozmove Helper's
+RunBriefly: Whozmove Helper's
+RunConversation: Whozmove Helper's
+RunFeeding: Whozmove Helper's
+RunFeeding, keeping the panel's permissions: the panel's
+SpawnDetached: Whozmove Helper's
+started by /bin/sh: Whozmove Helper's
+a checkout's filter, as git status runs it: Whozmove Helper's
+== The helper's copy in Whozmove's folder, changed by another program, is put back before it runs one
+RunTool: Whozmove Helper's
+its copy checks out again
+== A link to another program in its place is never followed: a copy goes there instead
+RunTool: Whozmove Helper's
+a copy again
+== Started by anything but Whozmove, the copy runs nothing: a shell with its descriptor 3 open, and a program
+   with a socket of its own there
+from a shell: 64
+from a program of its own: 64, told 0 bytes
+and nothing ran
+== Started by Whozmove itself, the copy runs a program only with the socket pair Whozmove makes on descriptor 3:
+   never a connection to a socket Whozmove listens on, nor one its listener accepted
+a connection to a socket Whozmove listens on: 64, and nothing ran
+the end Whozmove's listener accepted: 64, and nothing ran
+a socket pair Whozmove made: 0, and it ran it
+== A tool run as git is, which never stops writing, is still stopped at its time
+a tool that never stops writing, given a twentieth of a second: stopped in time
+== The git folder a .git file names, by its words alone: absolute, relative to the folder it's in, on a line not
+   the first with spaces round it; and none, for a file that names none, or is empty
+absolute: /repo/.git/worktrees/side
+relative: /home/code/side/../repo/.git/worktrees/side
+second-line: /repo/.git/modules/lib
+none: names none
+empty: names none
+== Whether the rows are read at a second's beat: when something says they may have changed, while a session
+   works or you use a terminal, or a folder can't be watched; otherwise every few seconds, the clocks moved on
+   between
+Read again after 5s at most while nothing calls for it.
+nothing, 1s after the last read: clocks only
+nothing, 4s after: clocks only
+nothing, 4.6s after (the beat's give): read
+nothing, 5s after: read
+nothing, a minute after (the Mac woke): read
+nothing, the clock set back: read
+a folder changed, or a module asked, 1s after: read
+a session working: read
+one waiting on you (not working): clocks only
+a key or click with a terminal in front: read
+a key or click with another app in front: clocks only
+a folder that can't be watched: read
+moments, none kept, 100 asked for: 100, not read at 70
+moments, 100 kept, 60 asked for: 60 and 100, read at 70
+moments, 60 kept, 100 asked for: 60 and 100, read at 70
+moments, 60 kept, 60 asked for again: 60, read at 70
+moments, 60 and 100 kept, a read begun at 65: 100, not read at 70
+moments, 60 kept, a read begun at 60: none, not read at 70
+moments, 100 kept, a read begun at 65, 50 asked for: 100, not read at 70
+moments, none: none, not read at 70
+== A press whose result shows only on its row reads the rows at once, so with nothing at work it doesn't wait
+   for the next few seconds' read; what the page sends by itself reads nothing
+Use It or Not Now on a ticket's card: the rows read at once
+Move It or Not Now on a ticket's move card: the rows read at once
+Create Ticket or Not Yet on a new ticket's card: the rows read at once
+Reload on a row: the rows read at once
+Reload Them: the rows read at once
+the menu bar's count, which the page sends by itself: not read for it
+== Which folders a change macOS tells reaches, and a folder that isn't there is read once it's made (a file
+   written in a watched one is counted, where the sandbox lets macOS tell it: only a failure is printed here)
+a file in the registry: /sample/registry
+a folder inside the registry: /sample/registry
+a folder beside it, its name starting the same: none
+the records, by their real path: /sample/link/records
+the folder above both, as a whole: /sample/link/records, /sample/registry
+the folder above both, a file in it: none
+the registry moved away: /sample/registry
+events macOS dropped: /sample/link/records, /sample/registry
+a folder that isn't there: watched, nothing in it to read
+…made after the watch began, and asked for again: counted, so it's read
+== A listed session's process paused (Ctrl+Z), carried on or ended is told by the kernel, so the rows are read
+   at the next second rather than on a clock; one already ended is counted once
+watched, nothing done to it: not counted
+paused, as Ctrl+Z in its terminal pauses a session: counted
+carried on, as fg does: counted
+ended: counted
+asked for again once ended: not counted again
+asked for first after it ended: counted once
+== …and it's sent nothing for a sleep its own shell didn't start (another's, waiting out a deploy, say)
+--print-process-watch takes the pid of a sleep its own shell started for it
+still sleeping, as it was: yes
 == From a home that isn't your own, Whozmove presses, types and sends nothing in other apps, whichever way it
    would, and panel.log says so once
 RunAppleScript: nothing
@@ -4022,6 +4339,7 @@ panel.log says "Whozmove pressed, typed, opened and sent nothing in other apps: 
   "k-sage" : null,
   "k-terminal" : null,
   "k-unseated" : null,
+  "k-visits" : null,
   "k-vscode" : null,
   "m-auto" : null,
   "m-bypass" : null,

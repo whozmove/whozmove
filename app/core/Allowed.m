@@ -1,6 +1,8 @@
 // Allowed: a file for each session with a switch turned on, allowed/<session>.json, {key: {at, pid, processStart,
 // bound}}: when it was turned on (ms), and, for a switch that lasts for the process, which process that was (its pid and
-// when it started, so a later process given the same pid isn't taken for it), and what it was given for. A switch that
+// when it started, so a later process given the same pid isn't taken for it), and what it was given for. The file may
+// also hold, beside them or alone, what's offered back after Whozmove couldn't check it (`offeredBack`, the same shape),
+// or say that another app changed it (`changedByAnotherApp`), both sealed, both turning nothing on. A switch that
 // lasts only while Whozmove runs keeps the same record in memory instead, never in the file: one the file names is
 // ignored. Those in memory are also written to ticked.json (the user's ticks, kept for the next copy to offer, never
 // to turn on), as {session id: {key: record}}; a copy that starts reads it into `waiting`, never into memory. A switch
@@ -16,6 +18,7 @@
 #import "Text.h"
 #import "Processes.h"
 #import "Log.h"
+#import "Sealed.h"
 
 // How long a session's file stays at least, listed or not, and how often the ended ones are looked for.
 static const NSTimeInterval kKeptAfterGone = 24 * 3600, kPruneEvery = 3600;
@@ -61,24 +64,124 @@ static NSString *FileOf(NSString *sessionId) {
     return [AppDir(@"allowed") stringByAppendingPathComponent:[sessionId stringByAppendingPathExtension:@"json"]];
 }
 
-static NSDictionary<NSString *, NSDictionary *> *RecordsOf(NSString *sessionId) {
-    NSString *path = FileOf(sessionId);
-    NSDictionary *records = path ? AsRecord(ReadJSON(path)) : nil;
-    return records ?: @{};
+// What each session's file was found to be the last time it was read, while its seal didn't hold (changed by another
+// app, or the key not in hand): session id -> SealedState, so the mode menu and an ask say why its switches are off.
+// Read and written from any thread, under its own lock.
+static NSMutableDictionary<NSString *, NSNumber *> *gUnsealed;
+
+// What a session's file holds beside its records once Whozmove couldn't check it, as it started afresh: the switches it
+// held then, {"offeredBack": {key: record}}, sealed, which turn nothing on, and are offered back in the session's mode
+// menu for one press (waitingFor:). Ticking one by hand takes it off the list.
+static NSString *const kOfferedBack = @"offeredBack";
+// What a session's file holds in place of a file another app changed, sealed at once, {"changedByAnotherApp": true}:
+// it turns nothing on, and its row and mode menu say so, after a restart too, until a tick writes its records again.
+static NSString *const kChangedByAnotherApp = @"changedByAnotherApp";
+
+static void NoteSeal(NSString *sessionId, SealedState seal) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ gUnsealed = [NSMutableDictionary dictionary]; });
+    @synchronized (gUnsealed) {
+        BOOL off = seal == SealedChanged || seal == SealedUnchecked || seal == SealedWaiting;
+        if (off) gUnsealed[sessionId] = @(seal);
+        else [gUnsealed removeObjectForKey:sessionId];
+    }
 }
 
-// Writes a session's records, only you able to read them; with none left, its file goes.
-static BOOL WriteRecords(NSString *sessionId, NSDictionary *records) {
+// How a session's file was last found, SealedOK for one that counts or isn't there.
+static SealedState SealOf(NSString *sessionId) {
+    if (!sessionId || !gUnsealed) return SealedOK;
+    @synchronized (gUnsealed) {
+        NSNumber *seal = gUnsealed[sessionId];
+        return seal ? (SealedState)seal.integerValue : SealedOK;
+    }
+}
+
+static BOOL WriteFile(NSString *sessionId, NSDictionary *records, NSDictionary *offered, BOOL changed);
+
+// Tells each module whose switch a session's file can hold that it's off there, on the main thread: once the file
+// turned into what's offered back, or into another app's change, so what a module keeps for a switch that was on (Don't
+// Wait on Me's file for the hook) goes as its menu shows it off. Set by Allowed as it starts.
+static void (^gWentOff)(NSString *sessionId);
+
+// Only the records in a file's part: each a record, under its switch's key.
+static NSDictionary *OnlyRecords(NSDictionary *part) {
+    NSMutableDictionary *records = [NSMutableDictionary dictionary];
+    for (NSString *key in part)
+        if (![key isEqual:kOfferedBack] && AsRecord(part[key])) records[key] = part[key];
+    return records;
+}
+
+// A session's file, only as Whozmove sealed it (app/shared/Sealed.h), whole: its records and what's offered back. A
+// file another program wrote or changed, copied over from another session's, or put back from an older copy, gives
+// none, nor does one while the key that checks it isn't in hand: the file is left as it is, and why is noted for the
+// menu (SealOf). One Whozmove couldn't check, as it started afresh, is written again at once, sealed, with everything it
+// held offered back and nothing on, so it's offered after a restart too.
+static NSDictionary *SessionFile(NSString *sessionId) {
+    NSString *path = FileOf(sessionId);
+    if (!path) return @{};
+    SealedState seal = SealedNone;
+    NSData *bytes = SealedRead(path, &seal);
+    NSDictionary *file = bytes ? AsRecord([NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil]) : nil;
+    if (seal == SealedUnchecked) {
+        NSMutableDictionary *offered = [OnlyRecords(AsRecord(file[kOfferedBack])) mutableCopy];
+        [offered addEntriesFromDictionary:OnlyRecords(file)];
+        if (WriteFile(sessionId, @{}, offered, NO)) {
+            PanelLog(@"%@ -> %lu offered back, as Whozmove couldn't check them", sessionId,
+                     (unsigned long)offered.count);
+            if (gWentOff) gWentOff(sessionId);
+            file = offered.count ? @{kOfferedBack: offered} : nil;
+            seal = offered.count ? SealedOK : SealedNone;
+        } else {
+            file = nil;
+        }
+    }
+    // Another app's change is said in its place, sealed, so it's said after a restart too; and a file so marked is one.
+    if (seal == SealedChanged && WriteFile(sessionId, @{}, @{}, YES)) {
+        PanelLog(@"%@ -> its switches are off, as another app changed them", sessionId);
+        if (gWentOff) gWentOff(sessionId);
+    }
+    if (seal == SealedOK && [file[kChangedByAnotherApp] isEqual:@YES]) seal = SealedChanged;
+    NoteSeal(sessionId, seal);
+    return seal == SealedOK ? file ?: @{} : @{};
+}
+
+// A session's records, those that count.
+static NSDictionary<NSString *, NSDictionary *> *RecordsOf(NSString *sessionId) {
+    return OnlyRecords(SessionFile(sessionId));
+}
+
+// The switches a session's file offers back, by key, each with its record as it was.
+static NSDictionary<NSString *, NSDictionary *> *OfferedOf(NSString *sessionId) {
+    return OnlyRecords(AsRecord(SessionFile(sessionId)[kOfferedBack]));
+}
+
+// Writes a session's file, sealed, only you able to read it: its records, and what it offers back; with neither, it
+// goes, which can only turn things off, so it's done whatever the key, and taken off the key's entry too, so a copy of
+// it put back counts for nothing. Refused while the key isn't in hand.
+static BOOL WriteFile(NSString *sessionId, NSDictionary *records, NSDictionary *offered, BOOL changed) {
     NSString *path = FileOf(sessionId);
     if (!path) return NO;
-    NSFileManager *files = NSFileManager.defaultManager;
-    if (!records.count) return [files removeItemAtPath:path error:nil] || ![files fileExistsAtPath:path];
-    [files createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES
-                      attributes:@{NSFilePosixPermissions: @0700} error:nil];
-    NSData *json = [NSJSONSerialization dataWithJSONObject:records options:NSJSONWritingSortedKeys error:nil];
-    if (![json writeToFile:path options:NSDataWritingAtomic error:nil]) return NO;
-    [files setAttributes:@{NSFilePosixPermissions: @0600} ofItemAtPath:path error:nil];
+    if (!records.count && !offered.count && !changed) {
+        BOOL gone = SealedRemove(path);
+        if (gone) NoteSeal(sessionId, SealedNone);
+        return gone;
+    }
+    NSMutableDictionary *file = [records mutableCopy];
+    if (offered.count) file[kOfferedBack] = offered;
+    if (changed) file[kChangedByAnotherApp] = @YES;
+    NSData *json = [NSJSONSerialization dataWithJSONObject:file options:NSJSONWritingSortedKeys error:nil];
+    NSString *refused = SealedWrite(path, json);
+    if (refused) {
+        PanelLog(@"%@ -> switches not saved: %@", sessionId, refused);
+        return NO;
+    }
+    NoteSeal(sessionId, changed ? SealedChanged : SealedOK);
     return YES;
+}
+
+// Writes a session's records, keeping what it offers back.
+static BOOL WriteRecords(NSString *sessionId, NSDictionary *records) {
+    return WriteFile(sessionId, records, OfferedOf(sessionId), NO);
 }
 
 @implementation Allowed
@@ -93,7 +196,72 @@ static BOOL WriteRecords(NSString *sessionId, NSDictionary *records) {
     self.counts = [NSMutableDictionary dictionary];
     // The first look an hour after launch, once the ended sessions kept are surely among the rows.
     self.prunedAt = NSDate.timeIntervalSinceReferenceDate;
+    // Once the key that checks the sessions' files is in hand after it waited, the switches they hold count again, and
+    // their modules are told, as they were told they'd gone off; once a new key is made, what they held is offered back.
+    __weak typeof(self) weakSelf = self;
+    gWentOff = ^(NSString *sessionId) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            for (SessionSwitch *each in weakSelf.switches)
+                if ((each.lasts == SwitchLastsConversation || each.lasts == SwitchLastsProcess) && each.changed)
+                    each.changed(sessionId, NO);
+        });
+    };
+    [NSNotificationCenter.defaultCenter addObserverForName:SealedKeyCameNotification object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) { [weakSelf keyCame]; }];
     return self;
+}
+
+- (void)keyCame {
+    for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:AppDir(@"allowed") error:nil]) {
+        if (![name.pathExtension isEqualToString:@"json"]) continue;
+        NSString *sessionId = name.stringByDeletingPathExtension;
+        NSDictionary *records = RecordsOf(sessionId);
+        for (NSString *key in records) {
+            SessionSwitch *each = [self switchWithKey:key];
+            if (each && each.lasts != SwitchLastsWhileRunning && each.changed) each.changed(sessionId, YES);
+        }
+    }
+}
+
+- (NSString *)sealLineFor:(Row *)row key:(NSString *)key greyed:(BOOL *)greyed {
+    BOOL none;
+    if (!greyed) greyed = &none;
+    *greyed = NO;
+    SessionSwitch *each = [self switchWithKey:key];
+    if (!row.sessionId || !each || each.lasts == SwitchLastsWhileRunning || each.lasts == SwitchLastsWorkspace)
+        return nil;
+    if ([self recordOf:each session:row.sessionId]) return nil;
+    if (SealOf(row.sessionId) == SealedChanged) return @"Changed by another app, so it's off";
+    // Can't be checked just now, so it couldn't be saved either: greyed, with why, until Whozmove looks again.
+    if (SealedKeyNow() == SealedKeyWaiting) {
+        *greyed = YES;
+        return SealOf(row.sessionId) == SealedWaiting ? @"Off for now: Whozmove can't check it just now, and tries "
+                                                        @"again by itself"
+                                                      : SealedSays();
+    }
+    if (SealOf(row.sessionId) == SealedWaiting) return @"Off for now: its file couldn't be read just now";
+    return nil;
+}
+
+- (BOOL)changedByAnotherApp:(Row *)row {
+    if (!FileOf(row.sessionId)) return NO;
+    SessionFile(row.sessionId);
+    return SealOf(row.sessionId) == SealedChanged;
+}
+
+- (BOOL)leaveOff:(Row *)row {
+    if (!FileOf(row.sessionId)) return NO;
+    SessionFile(row.sessionId);
+    if (SealOf(row.sessionId) != SealedChanged) return NO;
+    BOOL done = WriteFile(row.sessionId, @{}, OfferedOf(row.sessionId), NO);
+    PanelLog(@"%@ -> its switches left off%@", row.sessionId, done ? @"" : @" (couldn't be saved)");
+    return done;
+}
+
+- (BOOL)writeRecordsForPrinting:(NSDictionary *)records session:(NSString *)sessionId {
+    if (!self.core.printing || HomeIsYourOwn()) return NO;
+    return WriteRecords(sessionId, records);
 }
 
 - (NSArray<SessionSwitch *> *)switches {
@@ -154,6 +322,16 @@ static NSString *Ended(SessionSwitch *each, NSDictionary *record, Row *row) {
     if (!each) return @"Whozmove has no such switch";
     if (each.lasts == SwitchLastsWorkspace) return [self whyKeptOff:each for:row from:process];
     NSDictionary *record = [self recordOf:each session:row.sessionId];
+    SealedState seal = SealOf(row.sessionId);
+    if (!record && each.lasts != SwitchLastsWhileRunning && seal == SealedChanged)
+        return [NSString stringWithFormat:@"%@ is off: another app changed what allowed it, so the user turns it on "
+                                          @"again in this session's mode menu", each.title];
+    if (!record && each.lasts != SwitchLastsWhileRunning && seal == SealedWaiting)
+        return [NSString stringWithFormat:@"%@ is off until Whozmove can check what the user allowed, which it tries "
+                                          @"again by itself", each.title];
+    if (!record && each.lasts != SwitchLastsWhileRunning && OfferedOf(row.sessionId)[each.key])
+        return [NSString stringWithFormat:@"%@ is off, as Whozmove couldn't check it: the user turns it back on with "
+                                          @"one press in this session's mode menu", each.title];
     if (!record && [[self waitingFor:row] containsObject:each])
         return [NSString stringWithFormat:@"%@ is off since Whozmove restarted: the user turns it back on with one "
                                           @"press in this session's mode menu", each.title];
@@ -270,7 +448,21 @@ static NSString *FolderFor(SessionSwitch *each, Row *row) {
         // file itself may still be written.
         if (![self writeTicked] && !on && ![self removeTicked]) [self emptyTicked];
     } else {
-        done = WriteRecords(sessionId, records);
+        // Ticked or unticked by hand, it is no longer one to offer back.
+        NSMutableDictionary *offered = [OfferedOf(sessionId) mutableCopy];
+        [offered removeObjectForKey:key];
+        done = WriteFile(sessionId, records, offered, NO);
+        // An untick holds even when what's left can't be sealed again (the Keychain refusing as it saves): the whole
+        // file goes, which can only turn things off, and each other switch it held is turned off with it, its module
+        // told.
+        if (!done && !on && WriteFile(sessionId, @{}, @{}, NO)) {
+            for (NSString *other in records) {
+                SessionSwitch *also = [self switchWithKey:other];
+                PanelLog(@"%@ -> %@ off, as the file it was kept in had to go", sessionId, also.title ?: other);
+                if (also.changed) also.changed(sessionId, NO);
+            }
+            done = YES;
+        }
     }
     PanelLog(@"%@ -> %@ %@%@", sessionId, each.title, on ? @"on" : @"off", done ? @"" : @" (couldn't be saved)");
     if (done && each.changed) each.changed(sessionId, on);
@@ -571,10 +763,22 @@ static BOOL Lapsed(NSNumber *held) {
 }
 
 - (NSArray<SessionSwitch *> *)waitingFor:(Row *)row {
+    if (row.pid <= 0) return @[];
     NSDictionary *records = row.sessionId ? self.waiting[row.sessionId] : nil;
-    if (row.pid <= 0 || (!records.count && !self.keptWaiting.count)) return @[];
+    NSDictionary *back = row.sessionId ? OfferedOf(row.sessionId) : nil;
+    if (!records.count && !self.keptWaiting.count && !back.count) return @[];
     NSMutableArray *offered = [NSMutableArray array];
     for (SessionSwitch *each in self.switches) {
+        // One kept in the session's file that Whozmove couldn't check: offered while it's shown for the row, not on
+        // already, and what it was given for (and, for one that lasts for the process, the process) unchanged.
+        if (each.lasts == SwitchLastsConversation || each.lasts == SwitchLastsProcess) {
+            NSDictionary *record = AsRecord(back[each.key]);
+            if (!record || (each.shown && !each.shown(row)) || Ended(each, record, row)
+                || [self recordOf:each session:row.sessionId])
+                continue;
+            [offered addObject:each];
+            continue;
+        }
         // One kept for a folder is offered to any session working there it's shown for, as it isn't one session's.
         if (each.lasts == SwitchLastsWorkspace) {
             NSString *folder = FolderFor(each, row);
@@ -607,6 +811,12 @@ static BOOL Lapsed(NSNumber *held) {
         if (!*waits) return nil;
         NSString *no = hidden ?: each.whyNot ? each.whyNot(row) : nil;
         return no ?: ProcessStartedAt(row.pid) ? nil : @"This session's process has ended";
+    }
+    if (each.lasts == SwitchLastsConversation || each.lasts == SwitchLastsProcess) {
+        NSDictionary *record = FileOf(sessionId) ? AsRecord(OfferedOf(sessionId)[each.key]) : nil;
+        *waits = record != nil && ![self recordOf:each session:sessionId];
+        if (!*waits) return nil;
+        return hidden ?: Ended(each, record, row) ?: (each.whyNot ? each.whyNot(row) : nil);
     }
     NSDictionary *record = FileOf(sessionId) ? AsRecord(self.waiting[sessionId][each.key]) : nil;
     *waits = record != nil;
@@ -646,7 +856,18 @@ static BOOL Lapsed(NSNumber *held) {
     NSArray<SessionSwitch *> *brought = [self bringableFor:row among:nil why:why];
     if (!brought.count) return @[];
     long long now = (long long)(NSDate.date.timeIntervalSince1970 * 1000);
+    NSMutableArray<SessionSwitch *> *on = [NSMutableArray array], *told = [NSMutableArray array];
     for (SessionSwitch *each in brought) {
+        // One kept in the session's file is turned on as a tick turns it on, from now, in the row's process, which
+        // takes it off what's offered back and tells its module.
+        if (each.lasts == SwitchLastsConversation || each.lasts == SwitchLastsProcess) {
+            if (![self set:each.key for:row on:YES]) continue;
+            PanelLog(@"%@ -> %@ on, offered back as Whozmove couldn't check it", sessionId, each.title);
+            [on addObject:each];
+            continue;
+        }
+        [on addObject:each];
+        [told addObject:each];
         if (each.lasts == SwitchLastsWorkspace) {
             // Given in the row you pressed on, whatever the file said, so the next session to hold it is told.
             NSString *folder = FolderFor(each, row);
@@ -670,12 +891,13 @@ static BOOL Lapsed(NSNumber *held) {
         [records removeObjectForKey:each.key];
         if (records && !records.count) [self.waiting removeObjectForKey:sessionId];
     }
-    [self writeTicked];
-    for (SessionSwitch *each in brought) {
+    if (told.count) [self writeTicked];
+    for (SessionSwitch *each in told) {
         PanelLog(@"%@ -> %@ on, brought back after Whozmove restarted", sessionId, each.title);
         if (each.changed) each.changed(sessionId, YES);
     }
-    return brought;
+    if (!on.count && why) *why = @"It couldn't be saved just now: try again";
+    return on;
 }
 
 - (void)endRun:(BOOL)restarting {
@@ -731,11 +953,17 @@ static BOOL Lapsed(NSNumber *held) {
     for (NSString *name in [files contentsOfDirectoryAtPath:folder error:nil]) {
         if (![name.pathExtension isEqualToString:@"json"]) continue;
         NSString *sessionId = name.stringByDeletingPathExtension;
-        NSDictionary *records = RecordsOf(sessionId);
+        NSDictionary *records = RecordsOf(sessionId), *offered = OfferedOf(sessionId);
         Row *row = listed[sessionId];
         NSDate *changed = [files attributesOfItemAtPath:[folder stringByAppendingPathComponent:name]
                                                   error:nil].fileModificationDate;
         BOOL gone = !row && changed && -changed.timeIntervalSinceNow > kKeptAfterGone;
+        // A file that gives nothing, as another app changed it, goes with its session.
+        if (gone && SealOf(sessionId) == SealedChanged) {
+            SealedRemove([folder stringByAppendingPathComponent:name]);
+            NoteSeal(sessionId, SealedNone);
+            continue;
+        }
         NSMutableDictionary *kept = [records mutableCopy];
         NSMutableArray<SessionSwitch *> *ended = [NSMutableArray array];
         for (NSString *key in records) {
@@ -745,7 +973,17 @@ static BOOL Lapsed(NSNumber *held) {
             [kept removeObjectForKey:key];
             if (each) [ended addObject:each];
         }
-        if (kept.count == records.count || !WriteRecords(sessionId, kept)) continue;
+        // What's offered back goes once it couldn't come back: its session gone, or the process it was given to ended.
+        // Not for what it was given for alone, which may come back (Let It Deploy's command, once confirmed again).
+        NSMutableDictionary *stillOffered = [offered mutableCopy];
+        for (NSString *key in offered) {
+            SessionSwitch *each = [self switchWithKey:key];
+            if (each && !gone && !Ended(each, AsRecord(offered[key]), nil)) continue;
+            [stillOffered removeObjectForKey:key];
+        }
+        if ((kept.count == records.count && stillOffered.count == offered.count)
+            || !WriteFile(sessionId, kept, stillOffered, NO))
+            continue;
         for (SessionSwitch *each in ended) {
             PanelLog(@"%@ -> %@ ended", sessionId, each.title);
             if (each.changed) each.changed(sessionId, NO);

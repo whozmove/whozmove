@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "Files.h"
 #import "Links.h"
+#import "PermissionsFacts.h"
 #import <dirent.h>
 #import <fcntl.h>
 #import <pwd.h>
@@ -51,23 +52,26 @@ NSString *AppDir(NSString *sub) {
 }
 
 // macOS's own record of what each app may do is readable only with Full Disk Access, and trying to read it never asks
-// you anything: refused (or missing, in a sample home) is not allowed.
+// you anything: refused (or missing, in a sample home) is not allowed. It's the Mac's record that's read: every
+// version keeps it, while macOS 27 keeps none in your home folder, where any program could put a file by that name.
 BOOL FullDiskAccess(void) {
-    NSString *record = [Home() stringByAppendingPathComponent:@"Library/Application Support/com.apple.TCC/TCC.db"];
+    NSString *record = MachineFile(kMacPermissionsRecord);
     int fd = open(record.fileSystemRepresentation, O_RDONLY);
     if (fd < 0) return NO;
     close(fd);
     return YES;
 }
 
-// Full Disk Access's list in System Settings shows an app only once macOS has refused it a folder that permission
-// guards, and its own record above isn't one that counts. Safari's and Mail's folders are, and macOS refuses them
-// without asking anything; a Mac may lack one, never both. So one of them is tried first.
+// Full Disk Access's list in System Settings shows an app once macOS has refused it a file or folder that permission
+// guards: refused without a word, the app is listed, switched off, with nothing on screen. FullDiskAccess() above does
+// that wherever it's asked; this makes sure of it before the list opens, with the folders macOS keeps those records
+// in (your own on macOS 26, the Mac's on 27, which keeps none in your home folder). Other apps' folders aren't tried:
+// on macOS 27, Safari's counts as another app's data, and macOS says it blocked Whozmove.
 void ShowFullDiskAccessSettings(void) {
-    for (NSString *folder in @[@"Library/Safari", @"Library/Mail"]) {
-        DIR *dir = opendir([Home() stringByAppendingPathComponent:folder].fileSystemRepresentation);
+    for (NSString *folder in @[[Home() stringByAppendingPathComponent:kPermissionsFolder],
+                               [@"/" stringByAppendingPathComponent:kPermissionsFolder]]) {
+        DIR *dir = opendir(folder.fileSystemRepresentation);
         if (dir) closedir(dir);
-        if (dir || errno != ENOENT) break;
     }
     OpenLink(@"x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles");
 }

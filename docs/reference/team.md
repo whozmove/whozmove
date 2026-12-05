@@ -40,6 +40,7 @@ whole and move it into place, so it's never read half-written. Anything else in 
         "Moss": {"session": "…", "worktree": "/Users/you/project-worktrees/fonts", "part": "fonts"}
       },
       "groups": ["Reviewers"],
+      "areas": [{"id": "checkout", "name": "Checkout"}, {"id": "help", "name": "Help pages"}],
       "followed": {
         "dark mode": {"session": "…", "worktree": "/Users/you/project-worktrees/dark"}
       },
@@ -106,13 +107,14 @@ whole and move it into place, so it's never read half-written. Anything else in 
     - `job`: the id of the job it's for, if any. Pointing at the row shows the job's title.
     - `priority`: as a job's, below. Without one, the job's.
     - Either `short` or `ask` is enough: without a short, the row says the ask. Without either, there's no second
-      line. A task for you goes to One Task with `ask-panel.sh task --pick-for`, named in `queue`.
-  - `queue`: the picks it has for you, 100 at most, each `{id, job}`, in its order: the id it gave
-    a pick it sent One Task with `ask-panel.sh task --pick-for` ([task.md](task.md)), and the id of the job it's for,
-    if any. One Task shows each pick it sent once the queue names it, in its own line: by its member's ticket's
-    priority, or, when the member has no ticket, by its job's priority here (none counts as P1), counted from when the
-    queue first named it. One taken off the queue keeps waiting, by its member's ticket's priority, else with the
-    tasks that have none, until it's answered or the chief takes it back with
+      line. A task for you goes to One Task with `ask-panel.sh task`, or `--pick-for` for a member, named in `queue`.
+  - `queue`: the tasks it has for you, 100 at most, each `{id, job}`, in its order: the id it gave a task it sent One
+    Task, its own (`ask-panel.sh task`) or a pick for a member (`--pick-for`, [task.md](task.md)), and the id of the job
+    it's for, if any. One Task places each task the queue names by its job's priority here (none counts as P1), while
+    its ticket doesn't place it (for a pick, its member's ticket). A pick shows once the queue names it, counted from
+    when the queue first named it; the lead's own task shows at once. One taken off the queue keeps waiting, by its
+    ticket's priority, else for a pick its member's job's, else with the tasks that have none, until it's answered or
+    the chief takes it back with
     `ask-panel.sh task-withdraw <id> answered|parked|dropped`. The task and the member it's for are what was checked
     as it was sent, never read from here. An id with other than letters, digits, `.`, `_` or `-`, one named twice and
     any past the 100th are left out.
@@ -130,6 +132,19 @@ whole and move it into place, so it's never read half-written. Anything else in 
   - `status` and `doing`: what it's busy with apart from its jobs, if anything ("Wren's search box"), and the word for
     it ("Reviewing"). Its row says it in place of where its job stands: "Reviewing: Wren's search box", or "Moving:
     …" without a word.
+- **`areas`**: the project's areas, in order, 20 at most, each `{id, name}`: an id as a pick's is (letters, digits,
+  `.`, `_` or `-`) and a name of 40 characters at most, never one that hides what it says. One without a plain id or a
+  name, or with an id named before, is left out. Each area is one row in the project's own group in the list: with one
+  member's session in it, that session's row, named for the area; with several, a row of the area's own ("Checkout · 3
+  sessions"), its track filled to how far they are together, and the ask of the one that needs you most, its sessions
+  coming in under it as you rest on its count or its track, or press the count. One with nobody in it now is a quiet
+  line at the project's foot.
+- A member's **`area`**: the id of one of its project's areas, which it's shown in, in its project, its `group` not
+  used. Any other word is no area. Moss, in the project's Checkout area:
+
+  ```json
+  "Moss": {"session": "…", "part": "fonts", "area": "checkout"}
+  ```
 - **`groups`**: the order the groups go in, by name. Any not listed follow, A to Z. Naming `Team` among them puts the
   rest of the team there (`["Reviewers", "Team", "Writers"]`); without it, Team comes after every group.
 - **`goals`**: what the team's jobs are for, in the order to show them, 50 at most, each `{id, name, due, work}`: an id
@@ -158,7 +173,9 @@ whole and move it into place, so it's never read half-written. Anything else in 
     details show it.
   - `priority`: `critical`, `p0`, `p1` or `p2`, in any case; `p1` when it's missing, and `p2` for any other word. A wait
     that is Critical or P0 shows in the colour of something to put right, a P1 one in your move's colour, and a P2 one
-    quietly: its ask's bubble grey, and its dot in the counts on the chief an outline. Its ask names it first.
+    quietly: its ask's bubble grey, and its dot in the counts on the chief an outline. Its ask names it first. A task
+    its member's session hands you in One Task, with no ticket placing it, takes its place there by this priority, of
+    the job its row says waits on you, else the one it's on.
   - `dependsOn`: the ids of the jobs it waits for. A job shows how many jobs under way wait for it.
   - `stageAt`: when it got there, in seconds or ms since 1970 (a time under 10^11 is taken as seconds).
   - `queuedAt`: when it was queued, the same way; without it, `stageAt`.

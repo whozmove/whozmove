@@ -37,14 +37,17 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
   lead's own record as tasks of their own (`pick`), apart from that ceiling, only for a member whose own row still
   places it on the team, sent again only when the task itself changes, and waiting until answered whatever the lead
   sends next (`pickTasks` remembers each by id); shown once the `team.queue` of its row names them, from when it first
-  named each (`TaskRecordQueue`, `placePicks`, `shownAt`). And for the talk, told with each task (`talkOf:`): the words
+  named each (`TaskRecordQueue`, `placePicks`, `shownAt`), with nothing of the queue's place kept on any task, which
+  the page reads from the lead's row. And for the talk, told with each task (`talkOf:`): the words
   that open yours there (`lead`, and for the lead's pick, the member's own, `leadForMember`) and the terminal each
   session it may be with runs in (`terminals`); the talk itself is Side Chat's.
 - `page/order.js`: its rules, as plain functions: what waits and in what order (the tasks, by the priority of the
   ticket their session works on, its place in its tracker's own list (`taskPlace`, from the row's `ticket.bound`:
-  `priorityAt` of `priorities`), the most pressing first, two trackers compared from the top; a lead's pick whose
-  member has no ticket by its job's priority in the queue (`pickPriority`, which the app keeps from the queue, placed
-  by the team module, `core.teamJob.priorityPlace`); then those with no place; within each, first come first served,
+  `priorityAt` of `priorities`), the most pressing first, two trackers compared from the top; with no ticket placing
+  it, a task the lead sent, its own or its pick, by its job's priority in the queue on the lead's row (`taskQueued`,
+  `team.queue`), else a task from a session with a job on the team by that job's (`core.teamJob.askingJob`: the one
+  its row says waits on you, else the one it's on), each placed by the team module (`core.teamJob.priorityPlace`,
+  `by` `queue` or `job`); then those with no place; within each, first come first served,
   a lead's pick from when its queue first named it; Can't Now at the back), which are to do now (`taskDoNow`: a place
   above the middle of its list) and how each is coloured (`taskLook`), whom a task is from
   and its answer goes to ("Atlas's pick, for Wren", or "Atlas" alone for a pick about the lead's own work, told

@@ -183,6 +183,10 @@ claude · npm npm_…j37H · replace replaced ignore · it has left the Mac · n
 claude · npm npm_…rMRb · replace replaced ignore · it has left the Mac · now, shape
     fix: Replace at npm ↗ · menu: Open keys.md at Line 2 / Mark Replaced / Not a Key
     claude: ~/notes/keys.md:2 · what Claude Code reads as its instructions · named {"as": "NPM_TOKEN"} · open · keeps it: Claude Code reads it into its sessions: take the key out of this file
+claude · npm npm_…vMoi · replace replaced ignore · it has left the Mac · now, shape
+    fix: Replace at npm ↗ · menu: Open the Conversation in shop / Copy Clear-Up Command for shop / Mark Replaced / Not a Key
+    claude: Your message in a Claude Code conversation in ~/code/shop · conversation clear · keeps it: Claude Code keeps it: its clear-up command takes it out · session 9a9b9c9d · claude purge '~/code/shop'
+    held: Your message held back in a Claude Code conversation in ~/code/shop · conversation clear · keeps it: Never sent, but Claude Code keeps it: its clear-up command takes it out · session 9a9b9c9d · claude purge '~/code/shop'
 claude · npm npm_…wXFf · replace replaced ignore · it has left the Mac · now, shape
     fix: Replace at npm ↗ · menu: Open shop/config/app.env at Line 3 / Open the Conversation in shop / Copy Clear-Up Command for shop / Mark Replaced / Not a Key
     claude: Claude Code's copy of ~/code/shop/config/app.env · named {"as": "NPM_TOKEN"} · open conversation clear · keeps it: Claude Code keeps it: its clear-up command takes it out · session 0f0e0d0c · claude purge '~/code/shop'
@@ -240,30 +244,34 @@ files · Sign-in token (JWT) eyJ…9s-u · replaced ignore · soon, ended · its
 files · Sign-in token (JWT) eyJ…UWlm · replaced ignore · soon, ended · its end date kept
     fix: Open at the Line · menu: Mark Replaced / Not a Key
     files: ~/Downloads/diagnostics.txt:1 · open · keeps it: It holds more than the key: take the key out of it
-as it read: 1 of 5, 15 found, 13 counted · 2 of 5, 17 found, 15 counted · 3 of 5, 27 found, 25 counted · 4 of 5, 71 found, 61 counted
+held · GitHub ghp_…OqHt · replace replaced ignore · held, shape
+    fix: Open the Conversation · menu: Copy Clear-Up Command for shop / Replace at GitHub ↗ / Mark Replaced / Not a Key
+    held: Whozmove's record of your message held back (now masked) · keeps it: Masked in Whozmove's record already
+    held: Your message held back in a Claude Code conversation in ~/code/shop · conversation clear · keeps it: Never sent, but Claude Code keeps it: its clear-up command takes it out · session 9a9b9c9d · claude purge '~/code/shop'
+as it read: 1 of 5, 15 found, 13 counted · 2 of 5, 17 found, 15 counted · 3 of 5, 27 found, 25 counted · 4 of 5, 73 found, 63 counted
 
 Whozmove's record: pay with sk-ant-…fcAA please
-panel.log: Keys looked for (its time), with Betterleaks (its version): 71 keys, 61 counted, 0 put away
+panel.log: Keys looked for (its time), with Betterleaks (its version): 73 keys, 63 counted, 0 put away
 how Betterleaks ran: GOMAXPROCS=1, in the background
 records kept in an older shape: read again, 0 of its old finds listed
 
-private: why None · 70 left · 600
-trash, an agent at work: why An agent is at work in Downloads: try again once it's done. · 70 left
-trash, another file now: why The file isn't there any more, or it's another file now: look again. · 70 left
-trash, a file that holds more: why Only a file that's nothing but the key goes to the Trash: open this one at the line instead. · 70 left
-trash, a file that can't go: why Only a file that's nothing but the key goes to the Trash: open this one at the line instead. · 70 left
-ignore: why None · 69 left
-ignore again: why It's no longer listed: look again. · 69 left
-replaced: why None · 68 left
-undo: why None · 69 left
-replaced again: why None · 68 left
-looked again: 67 keys · AWS credentials gone · the ignored key gone · still sent to Claude: sk-ant-…fcAA sk-ant-…RkAA sk-ant-…xyAA …bApe …0133 …0ab5 …4998 …5usU …6pUl …766d …76d5 …BwBY …JBl2 …NTD2 …PSIA …QAL5 …S0wg …UkAU …Uukq …Y0mG …aSGc …b807 …cqhk …fygq …wPkc …y7o8 …yX4C …479. …6001 …Kagk …ator …n2!7 gho_…fa5K ghp_…5JpH ghp_…BOdO ghp_…Ttzo ghp_…dEZ9 ghp_…vsDW ghr_…JwSf …x8Su …yyWq glpat-…HUtu glpat-…cRuB hf_…elgL hf_…tUGA …k19a npm_…j37H npm_…rMRb npm_…wXFf
+private: why None · 72 left · 600
+trash, an agent at work: why An agent is at work in Downloads: try again once it's done. · 72 left
+trash, another file now: why The file isn't there any more, or it's another file now: look again. · 72 left
+trash, a file that holds more: why Only a file that's nothing but the key goes to the Trash: open this one at the line instead. · 72 left
+trash, a file that can't go: why Only a file that's nothing but the key goes to the Trash: open this one at the line instead. · 72 left
+ignore: why None · 71 left
+ignore again: why It's no longer listed: look again. · 71 left
+replaced: why None · 70 left
+undo: why None · 71 left
+replaced again: why None · 70 left
+looked again: 69 keys · AWS credentials gone · the ignored key gone · still sent to Claude: sk-ant-…fcAA sk-ant-…RkAA sk-ant-…xyAA …bApe …0133 …0ab5 …4998 …5usU …6pUl …766d …76d5 …BwBY …JBl2 …NTD2 …PSIA …QAL5 …S0wg …UkAU …Uukq …Y0mG …aSGc …b807 …cqhk …fygq …wPkc …y7o8 …yX4C …479. …6001 …Kagk …ator …n2!7 gho_…fa5K ghp_…5JpH ghp_…BOdO ghp_…Ttzo ghp_…dEZ9 ghp_…vsDW ghr_…JwSf …x8Su …yyWq glpat-…HUtu glpat-…cRuB hf_…elgL hf_…tUGA …k19a npm_…j37H npm_…rMRb npm_…vMoi npm_…wXFf
 the token in Codex’s record, not read again: its end date kept, named {"as": "SESSION"}
 put away: GitHub ghp_…1Q1J (replaced), Curl auth user …2ELt (ignored)
 copies, not read again: Claude Code's copy of ~/code/shop/config/app.env / Claude Code's earlier copy of ~/code/shop/notes/hf.env
 a look an older build kept: why It's no longer listed: look again. · 0 left
-without Full Disk Access: 66 keys · skipped {'downloads': True, 'protected': 1} · access False
-a look stopped after 2 records, then another: 23 read in all, of 23: each once
+without Full Disk Access: 68 keys · skipped {'downloads': True, 'protected': 4} · access False
+a look stopped after 2 records, then another: 24 read in all, of 24: each once
 a look keeping after every record, and one keeping at its end: the same keys
 
 records in a run that stopped · problem: Couldn't finish looking in Claude Code · keys: GitHub ghp_…8xpZ in record 1, GitHub ghp_…Ex3o in record 4, GitHub ghp_…Ixq4 in record 2

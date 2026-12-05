@@ -14,10 +14,11 @@ OTHER_APP_WAYS = re.compile(r"\b(NSAppleScript|OSAScript|NSUserAppleScriptTask|N
 GUARDED = ("app/shared/AppleEvents.m", "app/shared/AppleScript.m", "app/shared/Accessibility.m",
            "app/shared/Links.m")
 # macOS's open is the same opening by another door: run as a program (its path, or "open" given to one of
-# Processes.h's runners), it's let through only where the app opens itself again after an update.
+# Processes.h's runners), it's let through only where the app opens itself again: after an update, and after a build
+# went in (swap-in.sh, in your own home only, so launchd starts it as it starts the login item).
 OPEN_RUN = re.compile(r"/usr/bin/op(?:en)\b|\b(?:RunTool|SpawnDetached|RunBriefly|RunConversation|RunFeeding|"
                       r"RunInCheckout)\(\s*@\"op(?:en)\"")
-OPEN_RUN_WHERE = ("modules/install/app/InstallModule.m",)
+OPEN_RUN_WHERE = ("modules/install/app/InstallModule.m", "app/swap-in.sh")
 for top in ("app", "parts", "modules"):
     for folder, folders, files in os.walk(top):
         folders[:] = sorted(f for f in folders if f not in ("tests", "page", "plugin"))

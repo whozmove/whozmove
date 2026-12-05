@@ -6,9 +6,9 @@
 // whether one took), AgentPrompt (a command put into a session's prompt while keeping your draft), AgentUsage (your
 // plan's usage), AgentStarts (a new session, an ended one carried on, and whether it may work in a folder),
 // AgentInstall (Whozmove's hooks in it, added and kept up to date), AgentVoice (its sessions' own voice input),
-// AgentRecords (where it keeps what its sessions were told and read, for Keys) and AgentConversations (every
-// conversation it keeps, for Sessions on the panel's back). The core finds the agent that runs a row's session (Core's
-// agentOf:).
+// AgentRecords (where it keeps what its sessions were told and read, for Keys), AgentGuard (what Keys has it guard as
+// a session works) and AgentConversations (every conversation it keeps, for Sessions on the panel's back). The core
+// finds the agent that runs a row's session (Core's agentOf:).
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
 
@@ -257,15 +257,36 @@
 // depth; and `within`, for a deep folder, the name of the folder its files must be under.
 @property (readonly) NSArray<NSDictionary *> *records;
 // What part of a record is about, as far as it says: {session, folder, how, summary, toAgent, picture, copyOf}, each
-// left out when it doesn't say: its session's id, its project's folder, how it got there, sent (you sent it), read (a
-// tool read or returned it) or wrote (the agent wrote it, its prompt to a sub-agent among it, `toAgent`), whether it's
-// a summary of what came before, which is never where anything was first said, whether it holds a picture or a
-// document (one you pasted, or a tool returned), which what the agent writes after it may have been read off, and, for
-// a copy of a file it edited, the file it's a copy of (`copyOf`). `line` is one record of a jsonl file, or nil for the
-// whole file.
+// left out when it doesn't say: its session's id, its project's folder, how it got there, sent (you sent it), held
+// (you went to send it, and it was held back, never sent), read (a tool read or returned it) or wrote (the agent wrote
+// it, its prompt to a sub-agent among it, `toAgent`), whether it's a summary of what came before, which is never where
+// anything was first said, whether it holds a picture or a document (one you pasted, or a tool returned), which what
+// the agent writes after it may have been read off, and, for a copy of a file it edited, the file it's a copy of
+// (`copyOf`). `line` is one record of a jsonl file, or nil for the whole file.
 - (NSDictionary *)about:(NSString *)path line:(NSDictionary *)line;
 // The command that clears what it keeps of a project's folder, for you to run in a terminal, or nil.
 - (NSString *)clearCommandFor:(NSString *)folder;
+@end
+
+// What Keys (the storage module) has it guard while a session works, as Storage's switches say: a request for your OK
+// that reads a file that usually holds keys says so, and a message you send with a key in it is held back. Storage sets
+// these as it launches and each time you move a switch; it finds the agent with agentsThat:. Nil while its switch is
+// off, and then nothing is said or held.
+@protocol AgentGuard <Agent>
+// What kind of key file a path is, given whole and as it really is: {kind, words}, as KeyFacts' KeyFileKind says, or
+// nil for one that isn't. Called on any thread, as it only reads names.
+@property (copy) NSDictionary<NSString *, NSString *> *(^keyFileKind)(NSString *path);
+// The parts of key files' names a quick check looks for in a call, ignoring case, before anything else is asked.
+@property (copy) NSArray<NSString *> *keyFileHints;
+// While Hold back messages with keys is on, the keys in a message you're sending, given to `done` from any thread, each
+// {kind, masked} as Keys shows one, an empty list for none, nil when it couldn't tell in time or another message's check
+// was running; nil while it's off, and nothing is held. It never blocks: Keys checks on a queue of its own, one message
+// at a time, 2 seconds at most.
+@property (copy) void (^keysIn)(NSString *text, void (^done)(NSArray<NSDictionary<NSString *, NSString *> *> *keys));
+// Told a session's id, from any thread, when a message held back in it goes after all: sent again unchanged in its
+// window, or holding turned off while it could still be. What Keys found only in that session's held messages is then
+// no longer said never sent. Set whatever the switch says.
+@property (copy) void (^sentAnyway)(NSString *sessionId);
 @end
 
 // Every conversation it keeps on this Mac, for Sessions on the panel's back (the sessions module), which lists them

@@ -38,6 +38,9 @@ tracker, by their ids.
     that has gone said so, then the groups other modules add for that project (contracts/Module.h's
     `ProjectSettings`: the tickets module's Reading your tickets through Whozmove), whose projects are listed too, way set or not; a
     project whose folder isn't there any more is said too, with Forget It, its way written back as it was until then.
+- Where a ticket starts in a project, for a module that starts tickets itself rather than through the card
+  (contracts/Module.h's `TicketRoutes`, the pulling module's): the place its project's way gives it, `{kind, folder,
+  why, set}`, its own options read from its tracker first for a way by a field.
 - `app/TicketRoutingPrints.m`: `--print-ticket-routing`, for the tests.
 - `page/routing.js`: its card part (`core.startCardParts`): `where`, `waits` (Start waits while a field's option is
   read), `under` (the guide, or the line), `warn` (another ticket's conversation where it would start), its presses,

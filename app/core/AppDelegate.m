@@ -3,6 +3,7 @@
 #import "AppDelegate.h"
 #import "Log.h"
 #import "Files.h"
+#import "Sealed.h"
 #import "Page.h"
 #import "PanelWindow.h"
 #import "MenuBar.h"
@@ -38,6 +39,9 @@
     // The permission hook asks here only while the panel runs; this tells it the panel does.
     [[NSString stringWithFormat:@"%d", getpid()] writeToFile:AppDir(@"panel.pid") atomically:YES
                                                  encoding:NSUTF8StringEncoding error:nil];
+    // What you've allowed is checked against the key in your login keychain, read once here, quietly: only the app's
+    // own run uses it (app/shared/Sealed.h).
+    SealedUseTheKeychain();
     self.page = [Page new];
     self.window = [[PanelWindow alloc] initWithPage:self.page];
     self.settings = [[Settings alloc] initWithWindow:self.window page:self.page];
@@ -89,6 +93,7 @@
     [self.menuBar applySavedSwitches];
     [self.page setRunningBuild:RunningBuild()];
     [self.core.modules pageLoaded];
+    [self.core.rows pageLoaded];
     [self.core.rows refresh];
 }
 

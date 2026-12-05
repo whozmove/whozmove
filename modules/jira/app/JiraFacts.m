@@ -42,8 +42,15 @@ const NSInteger kJiraFieldsMost = 200;
 NSString *const kJiraExecuteRead = @"executeRead";
 NSString *const kJiraExecuteWrite = @"executeWrite";
 
+NSString *const kJiraToolProjects = @"getVisibleJiraProjects";
+NSString *const kJiraToolStatuses = @"getJiraProjectStatuses";
+NSString *const kJiraToolMe = @"atlassianUserInfo";
+NSString *const kJiraToolEdit = @"editJiraIssue";
+const NSInteger kJiraProjectsMost = 50, kJiraProjectsPages = 4;
+
 BOOL JiraToolWrites(NSString *tool) {
-    return [@[kJiraToolTransition, kJiraToolComment, kJiraToolCreate, kJiraExecuteWrite] containsObject:tool];
+    return [@[kJiraToolTransition, kJiraToolComment, kJiraToolCreate, kJiraToolEdit, kJiraExecuteWrite]
+            containsObject:tool];
 }
 
 NSString *JiraCloudId(NSString *site) {
@@ -150,6 +157,26 @@ NSString *JiraSearchFor(NSString *words) {
     if (!trimmed.length) return @"assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC";
     return [NSString stringWithFormat:@"text ~ %@ ORDER BY statusCategory ASC, updated DESC",
             Quoted(Clip(trimmed, 200))];
+}
+
+NSString *JiraYoursJQL(NSString *project, NSString *label, NSString *statusId) {
+    NSRegularExpression *key = [NSRegularExpression regularExpressionWithPattern:@"^[A-Z][A-Z0-9_]{0,49}$" options:0
+                                                                           error:nil];
+    NSCharacterSet *digits = NSCharacterSet.decimalDigitCharacterSet.invertedSet;
+    if (![project isKindOfClass:NSString.class] || ![key firstMatchInString:project options:0
+                                                                      range:NSMakeRange(0, project.length)])
+        return nil;
+    // A label is one word to Jira: none with a space in it, or longer than Jira takes.
+    if (![label isKindOfClass:NSString.class] || !label.length || label.length > 255
+        || [label rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location != NSNotFound)
+        return nil;
+    NSMutableString *jql = [NSMutableString stringWithFormat:@"project = %@ AND assignee = currentUser() AND labels = %@ "
+                                                            @"AND statusCategory != Done", Quoted(project), Quoted(label)];
+    if ([statusId isKindOfClass:NSString.class] && statusId.length && statusId.length <= 20
+        && [statusId rangeOfCharacterFromSet:digits].location == NSNotFound)
+        [jql appendFormat:@" AND status = %@", statusId];
+    [jql appendString:@" ORDER BY priority DESC, Rank ASC"];
+    return jql;
 }
 
 NSString *JiraBlockedWords(void) {

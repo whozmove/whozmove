@@ -12,13 +12,14 @@
 #import <sys/stat.h>
 #import "KeyFacts.h"
 #import "StorageFacts.h"
+#import "Reach.h"
 #import "Files.h"
 #import "Git.h"
 #import "Links.h"
 #import "Log.h"
 #import "Processes.h"
 
-NSArray<NSString *> *const kKeyGroups = @[@"commit", @"pushed", @"claude", @"ai", @"readable", @"files"];
+NSArray<NSString *> *const kKeyGroups = @[@"commit", @"pushed", @"claude", @"ai", @"readable", @"files", @"held"];
 
 // How long one run of Betterleaks may take, in seconds (runFor's start); how much one run reads, fed as text or in
 // files; how many files one run is given; and how many files of one checkout are looked at, at most.
@@ -32,11 +33,11 @@ static NSArray<NSString *> *const kOwnFields = @[@"lastPrompt", @"lastReply", @"
 // The shape of what a look keeps (found.json), written with it: a look kept by a build that kept another shape isn't
 // shown, as the tab draws only this one (each key's ways, band and places as Settled makes them, and what it takes for
 // a key), and a new look starts as soon as one may.
-static const NSInteger kFoundShape = 5;
+static const NSInteger kFoundShape = 6;
 // The shape of what's kept of AI tools' records read before (records.json): what was found in them by a build that
 // told keys apart another way is found again, by reading them again from their start. It goes up with every change to
 // how a line is judged (WithLineFacts and what it asks), or what was found before by the old rules stays listed.
-static const NSInteger kRecordsShape = 5;
+static const NSInteger kRecordsShape = 6;
 // The places a look reads, one after the other: your projects, your credential files, your shell's history and
 // settings and your Downloads, AI tools' records, and Whozmove's own.
 static const NSUInteger kPlacesRead = 5;
@@ -694,6 +695,8 @@ static BOOL SaysMadeUp(NSString *text) {
 }
 @end
 
+static NSDictionary *FoundSentAnyway(NSDictionary *found, NSSet<NSString *> *sessions);
+
 @interface KeyScan ()
 @property (copy) NSString *folder;
 @property (strong) dispatch_queue_t queue;
@@ -708,7 +711,17 @@ static BOOL SaysMadeUp(NSString *text) {
 @property (copy) NSString *why;                          // why it didn't run, when it didn't
 @property (strong) NSMutableDictionary *skipped;         // what one look left out, and why
 @property (copy) NSDictionary *soFar;                    // what the look under way has found, as each place is read
+// A message's keys are looked for on a queue of their own, with Betterleaks' version asked once there and kept.
+@property (strong) dispatch_queue_t textQueue;
+@property (assign) NSInteger textMajor;
+@property (copy) NSString *textSaid;
+@property (assign) BOOL textBusy;  // a text's check, or the version's ask, is on its queue: another isn't queued
 @property (strong) NSMutableDictionary *recordsNow;      // each agent's records, as asked once this look
+// The sessions a held message went in after all, each with when (ms since 1970), until a look that started after it
+// has ended; and when the look under way started.
+@property (strong) NSMutableDictionary<NSString *, NSNumber *> *sentAnyway;
+@property (readwrite) BOOL heldBefore;
+@property (assign) double lookStarted;
 @end
 
 @implementation KeyScan
@@ -722,8 +735,16 @@ static BOOL SaysMadeUp(NSString *text) {
     // cores, however long that makes it.
     self.queue = dispatch_queue_create("whozmove.keys", dispatch_queue_attr_make_with_qos_class(
         DISPATCH_QUEUE_SERIAL, QOS_CLASS_BACKGROUND, 0));
+    // A message waits on its check, so that runs at the priority of what you're waiting on, never behind a look.
+    self.textQueue = dispatch_queue_create("whozmove.keys.text", dispatch_queue_attr_make_with_qos_class(
+        DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
     NSDictionary *kept = AsRecord(ReadJSON([folder stringByAppendingPathComponent:@"found.json"]));
-    self.found = [AsNumber(kept[@"shape"]) integerValue] == kFoundShape ? kept : nil;
+    kept = [AsNumber(kept[@"shape"]) integerValue] == kFoundShape ? kept : nil;
+    // A key said held back before this launch may have been sent since, unseen: the guard lets every message through
+    // while Whozmove isn't running, and forgets its holds as it quits. So until a look of this launch says otherwise,
+    // it's taken as sent.
+    self.found = FoundSentAnyway(kept, nil);
+    self.heldBefore = self.found != kept;
     return self;
 }
 
@@ -807,10 +828,10 @@ static NSString *WhyItEnded(NSDictionary *ran, NSString *path, NSTimeInterval se
 
 // Version 1's own rules, which it's always given: written once for each version, as it shows them run in an empty
 // folder (where no project's settings file is), into Keys' own, readable by you only. Nil if they couldn't be.
-- (NSString *)versionOneRules {
+- (NSString *)versionOneRulesFor:(NSString *)said {
     NSCharacterSet *plain = [NSCharacterSet characterSetWithCharactersInString:
                              @"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-"];
-    NSString *version = [[self.said componentsSeparatedByCharactersInSet:plain.invertedSet] componentsJoinedByString:@""];
+    NSString *version = [[said componentsSeparatedByCharactersInSet:plain.invertedSet] componentsJoinedByString:@""];
     NSString *path = [self file:[NSString stringWithFormat:@"home/rules-%@.toml", version.length ? version : @"1"]];
     if ([NSFileManager.defaultManager fileExistsAtPath:path]) return path;
     NSString *empty = [self file:@"home/empty"];
@@ -842,11 +863,18 @@ static NSString *WhyItEnded(NSDictionary *ran, NSString *path, NSTimeInterval se
 // which the look says.
 - (BOOL)run:(NSString *)mode targets:(NSArray<NSString *> *)targets range:(NSString *)range feed:(KeyFeed *)feed
      secret:(NSString *)secret each:(void (^)(NSDictionary *finding))each {
-    NSInteger major = self.major;
+    return [self run:mode targets:targets range:range feed:feed secret:secret major:self.major said:self.said
+              within:self.runFor each:each];
+}
+
+// The same, with the version it says it is and how long it may run given: a message's check asks its own.
+- (BOOL)run:(NSString *)mode targets:(NSArray<NSString *> *)targets range:(NSString *)range feed:(KeyFeed *)feed
+     secret:(NSString *)secret major:(NSInteger)major said:(NSString *)said within:(NSTimeInterval)seconds
+       each:(void (^)(NSDictionary *finding))each {
     NSMutableDictionary *with = [@{@"empty": [self file:@"home/empty"]} mutableCopy];
     if (range) with[@"range"] = range;
     if (major == 1) {
-        NSString *rules = [self versionOneRules];
+        NSString *rules = [self versionOneRulesFor:said];
         if (!rules) return NO;
         with[@"rules"] = rules;
     }
@@ -881,7 +909,7 @@ static NSString *WhyItEnded(NSDictionary *ran, NSString *path, NSTimeInterval se
         NSDictionary *finding = record ? BetterleaksFinding(major, record, fingerprint) : nil;
         if (finding) each(finding);
         else if (BetterleaksFinished(record)) complete = YES;
-    }, self.runFor, YES);
+    }, seconds, YES, BetterleaksReadsFiles(mode));
     if (!lines) {
         NSArray *all = AsList([NSJSONSerialization JSONObjectWithData:report options:0 error:nil]);
         complete = all != nil;
@@ -895,7 +923,7 @@ static NSString *WhyItEnded(NSDictionary *ran, NSString *path, NSTimeInterval se
     if (!finished)
         LogProblem([NSString stringWithFormat:@"Keys: Betterleaks didn't finish looking (%@): %@", mode,
                     ran && [ran[@"status"] intValue] == 0 && ![ran[@"timedOut"] boolValue]
-                        ? @"its report was cut short" : WhyItEnded(ran, self.scanner, self.runFor)]);
+                        ? @"its report was cut short" : WhyItEnded(ran, self.scanner, seconds)]);
     return finished;
 }
 
@@ -1055,6 +1083,16 @@ static const NSUInteger kSpanRounds = 8;
 
 #pragma mark What's found, put together
 
+// Whether a place is in an agent's records: what was said in its sessions, or a message held back before it was sent.
+static BOOL InAgentRecord(NSDictionary *place) {
+    return [@[@"claude", @"held"] containsObject:place[@"group"]];
+}
+
+// Said in a conversation: an agent's records, sent or held, or another AI tool's.
+static BOOL SaidInConversation(NSDictionary *place) {
+    return [@[@"claude", @"held", @"ai"] containsObject:place[@"group"]];
+}
+
 // A key found in a place: its item, made the first time it's seen, with the place added once. Found by a generic
 // rule in one place and by its own kind's in another, it's named as its kind.
 static void AddPlace(NSMutableDictionary *keys, NSDictionary *finding, NSString *last, NSDictionary *place) {
@@ -1073,7 +1111,7 @@ static void AddPlace(NSMutableDictionary *keys, NSDictionary *finding, NSString 
         if (otherFirst) item[@"otherFirst"] = @YES;
     }
     // Called made up where it was said, in a conversation.
-    if ([finding[@"madeUp"] boolValue] && [@[@"claude", @"ai"] containsObject:place[@"group"]]) item[@"madeUp"] = @YES;
+    if ([finding[@"madeUp"] boolValue] && SaidInConversation(place)) item[@"madeUp"] = @YES;
     // Who first said it in each record it's in: the agent, in its own words, or anyone else, anywhere.
     if ([finding[@"firstBy"] isEqual:@"agent"]) item[@"agentFirst"] = @YES;
     else if (finding[@"firstBy"]) item[@"otherFirst"] = @YES;
@@ -1132,6 +1170,10 @@ static NSString *KeepsIt(NSDictionary *place) {
     if ([place[@"kind"] isEqual:@"instructions"])
         return [NSString stringWithFormat:@"%@ reads it into its sessions: take the key out of this file",
                 place[@"app"]];
+    if ([group isEqual:@"held"])
+        return [NSString stringWithFormat:place[@"clear"] ? @"Never sent, but %@ keeps it: its clear-up command takes "
+                                                            @"it out" : @"Never sent, but %@ keeps it on this Mac",
+                place[@"app"]];
     if ([group isEqual:@"claude"])
         return [NSString stringWithFormat:place[@"clear"] ? @"%@ keeps it: its clear-up command takes it out"
                                                           : @"%@ keeps it: replace the key", place[@"app"]];
@@ -1151,8 +1193,38 @@ static NSString *KeepsIt(NSDictionary *place) {
 
 static BOOL ReadableByOthers(NSString *path, NSString *home);
 
+// Whozmove's own record of your last message in a session copies what you pressed Enter on, held back or not: where
+// that session's conversation has the key only in a message held back, never in one sent, the record's copy was held
+// too. Which session a place is in is only for this, and goes once it's settled.
+static NSArray<NSDictionary *> *HeldCopies(NSArray<NSDictionary *> *places) {
+    NSMutableSet *held = [NSMutableSet set], *sent = [NSMutableSet set];
+    for (NSDictionary *place in places) {
+        if (!place[@"session"] || ![place[@"app"] length] || [place[@"app"] isEqual:@"Whozmove"]) continue;
+        if ([place[@"group"] isEqual:@"held"]) [held addObject:place[@"session"]];
+        else if ([place[@"how"] isEqual:@"sent"]) [sent addObject:place[@"session"]];
+    }
+    NSMutableArray *settled = [NSMutableArray array];
+    for (NSDictionary *each in places) {
+        NSString *session = each[@"ofSession"];
+        if (!session) {
+            [settled addObject:each];
+            continue;
+        }
+        NSMutableDictionary *place = [each mutableCopy];
+        [place removeObjectForKey:@"ofSession"];
+        if ([held containsObject:session] && ![sent containsObject:session]) {
+            place[@"group"] = @"held";
+            place[@"how"] = @"held";
+            place[@"where"] = @"Whozmove's record of your message held back (now masked)";
+        }
+        [settled addObject:place];
+    }
+    return settled;
+}
+
 static NSDictionary *Settled(NSMutableDictionary *item) {
-    NSArray *sorted = [item[@"places"] sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+    NSArray *sorted = [HeldCopies(item[@"places"]) sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a,
+                                                                                                 NSDictionary *b) {
         NSUInteger x = [kKeyGroups indexOfObject:a[@"group"]], y = [kKeyGroups indexOfObject:b[@"group"]];
         return x < y ? NSOrderedAscending : x > y ? NSOrderedDescending : [a[@"where"] compare:b[@"where"]];
     }];
@@ -1182,7 +1254,7 @@ static NSDictionary *Settled(NSMutableDictionary *item) {
         if (place[@"clear"]) [can addObject:@"clear"];
         // A file with no line to open at (a credential file, an SSH key), but not an agent's record, which opens as
         // its conversation.
-        if (place[@"file"] && !place[@"line"] && ![place[@"group"] isEqual:@"claude"]) [can addObject:@"reveal"];
+        if (place[@"file"] && !place[@"line"] && !InAgentRecord(place)) [can addObject:@"reveal"];
         place[@"can"] = can;
         NSString *keep = KeepsIt(place);
         if (keep) place[@"keep"] = keep;
@@ -1199,12 +1271,13 @@ static NSDictionary *Settled(NSMutableDictionary *item) {
     // as no name. And how likely it is to be real (`real`), from what's known of it without asking anyone: an id
     // (`id`), made up for a test (`sample`), said to be made up (`said`), its own end date passed (`ended`), a
     // provider's own shape but only in tests' files (`test`), a provider's own shape (`shape`), in a credential file
-    // (`kept`), typed in your shell (`typed`), sent in a message (`sent`), or a likely key in a file (`file`). And how
-    // soon it needs you (`band`): now when it has left this Mac or is about to, unless it's ended; soon when it's only
-    // on this Mac; never for a sample or an id.
+    // (`kept`), typed in your shell (`typed`), sent in a message (`sent`), in a message held back (`held`), or a likely
+    // key in a file (`file`). And how soon it needs you (`band`): now when it has left this Mac or is about to, unless
+    // it's ended; soon when it's only on this Mac; held when it's only in messages held back, never sent; never for a
+    // sample or an id.
     BOOL tests = NO, others = NO, elsewhere = NO;
     for (NSDictionary *place in places) {
-        BOOL said = [@[@"claude", @"ai"] containsObject:place[@"group"]];
+        BOOL said = SaidInConversation(place);
         if (place[@"inProject"] && !place[@"remote"]) {
             if (KeyInTestOrExample(place[@"inProject"])) tests = YES;
             else others = elsewhere = YES;
@@ -1230,10 +1303,11 @@ static NSDictionary *Settled(NSMutableDictionary *item) {
             made = NO;
     BOOL sample = forTests || onlyId || said || made;
     BOOL ended = item[@"ends"] && [item[@"ends"] doubleValue] < NSDate.date.timeIntervalSince1970 * 1000;
-    BOOL typed = NO, sent = NO;
+    BOOL typed = NO, sent = NO, held = NO;
     for (NSDictionary *place in places) {
         if ([place[@"history"] boolValue]) typed = YES;
         if ([place[@"how"] isEqual:@"sent"]) sent = YES;
+        if ([place[@"how"] isEqual:@"held"]) held = YES;
     }
     item[@"sample"] = @(sample);
     [item removeObjectForKey:@"onlyId"];
@@ -1242,9 +1316,10 @@ static NSDictionary *Settled(NSMutableDictionary *item) {
     [item removeObjectForKey:@"otherFirst"];
     item[@"real"] = onlyId ? @"id" : said ? @"said" : made ? @"made" : sample ? @"sample" : ended ? @"ended"
                   : [rule isEqualToString:@"readable"] ? @"kept" : tests && provider ? @"test" : provider ? @"shape"
-                  : typed ? @"typed" : sent ? @"sent" : @"file";
+                  : typed ? @"typed" : sent ? @"sent" : held ? @"held" : @"file";
     BOOL gone = [@[@"commit", @"pushed", @"claude", @"ai"] containsObject:group];
-    item[@"band"] = sample ? @"sample" : ended ? @"soon" : gone ? @"now" : @"soon";
+    // Only in messages held back, never sent: listed apart, as there's no need to replace it.
+    item[@"band"] = sample ? @"sample" : ended ? @"soon" : gone ? @"now" : [group isEqual:@"held"] ? @"held" : @"soon";
     NSMutableArray *actions = [NSMutableArray array];
     if (page && ![group isEqualToString:@"readable"]) [actions addObject:@"replace"];
     // Marked replaced: any key but a credential file others can read, which is about who can read it.
@@ -1301,9 +1376,9 @@ static NSArray<NSDictionary *> *Ways(NSDictionary *item) {
     BOOL (^opens)(NSDictionary *, NSUInteger) = ^BOOL(NSDictionary *place, NSUInteger i) {
         if (![place[@"can"] containsObject:@"open"]) return NO;
         // An agent's copy of a file opens the file itself: not again where the file is a place of its own.
-        if ([place[@"group"] isEqual:@"claude"])
+        if (InAgentRecord(place))
             for (NSDictionary *other in places)
-                if (![other[@"group"] isEqual:@"claude"] && [other[@"file"] isEqual:place[@"file"]]
+                if (!InAgentRecord(other) && [other[@"file"] isEqual:place[@"file"]]
                     && [other[@"can"] containsObject:@"open"])
                     return NO;
         NSNumber *only = place[@"inProject"] ? first[fileOf(place)] : nil;
@@ -1323,7 +1398,9 @@ static NSArray<NSDictionary *> *Ways(NSDictionary *item) {
             add(@"open", i, @"Open at the Line", [NSString stringWithFormat:@"Open %@ at Line %@", name(place),
                                                   place[@"line"]]);
     }];
-    if (!left && [item[@"actions"] containsObject:@"replace"]) add(@"replace", -1, replace, replace);
+    // A key only in messages held back was never sent: replacing it comes after taking it out of the agent's records.
+    BOOL heldOnly = [item[@"group"] isEqual:@"held"];
+    if (!left && !heldOnly && [item[@"actions"] containsObject:@"replace"]) add(@"replace", -1, replace, replace);
     // An agent's records: each conversation opened, and each folder's clear-up command copied, once.
     NSMutableSet *sessions = [NSMutableSet set], *folders = [NSMutableSet set];
     [places enumerateObjectsUsingBlock:^(NSDictionary *place, NSUInteger i, BOOL *stop) {
@@ -1340,6 +1417,7 @@ static NSArray<NSDictionary *> *Ways(NSDictionary *item) {
                               @"menu": [NSString stringWithFormat:@"Copy Clear-Up Command for %@", in]}];
         }
     }];
+    if (heldOnly && [item[@"actions"] containsObject:@"replace"]) add(@"replace", -1, replace, replace);
     [places enumerateObjectsUsingBlock:^(NSDictionary *place, NSUInteger i, BOOL *stop) {
         if ([place[@"can"] containsObject:@"trash"] && ways.count)
             add(@"trash", i, @"Move to Trash…", [NSString stringWithFormat:@"Move %@ to the Trash…", name(place)]);
@@ -1353,6 +1431,62 @@ static NSArray<NSDictionary *> *Ways(NSDictionary *item) {
         [ways insertObject:notAKey atIndex:0];
     }
     return ways;
+}
+
+static NSString *RecordWhere(NSDictionary *place);
+
+// A key found only in messages held back, with its places in `sessions` (where a held message went after all; nil for
+// every session) taken as sent there, and settled again as a look would find it; the item as it was when none of its
+// places is in them. Whozmove's own masked copy of a held message goes with them once no held place is left.
+static NSDictionary *SentAnyway(NSDictionary *item, NSSet<NSString *> *sessions) {
+    if (![item[@"group"] isEqual:@"held"]) return item;
+    NSMutableArray *places = [NSMutableArray array];
+    BOOL any = NO, left = NO;
+    for (NSDictionary *each in item[@"places"]) {
+        NSMutableDictionary *place = [each mutableCopy];
+        if ([place[@"group"] isEqual:@"held"] && ![place[@"app"] isEqual:@"Whozmove"]
+            && (!sessions || [sessions containsObject:AsText(place[@"session"]) ?: @""])) {
+            place[@"group"] = @"claude";
+            place[@"how"] = @"sent";
+            place[@"where"] = RecordWhere(place);
+            any = YES;
+        } else if ([place[@"group"] isEqual:@"held"] && ![place[@"app"] isEqual:@"Whozmove"]) left = YES;
+        [places addObject:place];
+    }
+    if (!any) return item;
+    if (!left)
+        for (NSMutableDictionary *place in places)
+            if ([place[@"group"] isEqual:@"held"]) {
+                place[@"group"] = @"claude";
+                place[@"how"] = @"sent";
+                place[@"where"] = @"Whozmove's record of your last message (now masked)";
+            }
+    NSMutableDictionary *again = [item mutableCopy];
+    again[@"places"] = places;
+    return Settled(again);
+}
+
+// What was found, each key's places in `sessions` (nil for every one) taken as sent (SentAnyway), each list sorted
+// again; `found` itself when that changes nothing.
+static NSDictionary *FoundSentAnyway(NSDictionary *found, NSSet<NSString *> *sessions) {
+    if (!found) return found;
+    NSMutableDictionary *changed = [found mutableCopy];
+    BOOL any = NO;
+    for (NSString *list in @[@"keys", @"putAway"]) {
+        NSMutableArray *items = [NSMutableArray array];
+        for (NSDictionary *item in AsList(found[list])) {
+            NSDictionary *now = SentAnyway(item, sessions);
+            if (now != item) {
+                NSMutableDictionary *kept = [now mutableCopy];
+                if (item[@"put"]) kept[@"put"] = item[@"put"];
+                now = kept;
+                any = YES;
+            }
+            [items addObject:now];
+        }
+        changed[list] = SortedKeys(items);
+    }
+    return any ? changed : found;
 }
 
 #pragma mark The places
@@ -1387,11 +1521,13 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
 }
 
 // A checkout's files that git has or would add, its commits not pushed yet, its AI tools' files and its remotes'
-// addresses.
+// addresses. git only reads there (GitReading): without optional locks, and never running a program the checkout's
+// own settings name to watch its files (core.fsmonitor), as the map's git doesn't.
 - (void)lookInCheckout:(NSString *)root secret:(NSString *)secret into:(NSMutableDictionary *)keys {
     NSString *name = root.lastPathComponent;
     NSArray<NSString *> *(^files)(NSArray *) = ^NSArray<NSString *> *(NSArray *which) {
-        NSMutableArray *arguments = [@[@"--no-optional-locks", @"-C", root, @"ls-files", @"-z"] mutableCopy];
+        NSMutableArray *arguments = [[GitReading(root) arrayByAddingObjectsFromArray:@[@"ls-files", @"-z"]]
+                                     mutableCopy];
         [arguments addObjectsFromArray:which];
         NSDictionary *run = RunGit(arguments);
         if ([run[@"status"] intValue] != 0) return nil;
@@ -1407,7 +1543,7 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
     NSDictionary *state = FetchCheckoutState(root, nil);
     BOOL remote = [state[@"remotes"] integerValue] > 0;
     NSString *(^git)(NSArray *) = ^NSString *(NSArray *arguments) {
-        NSMutableArray *all = [@[@"--no-optional-locks", @"-C", root] mutableCopy];
+        NSMutableArray *all = [GitReading(root) mutableCopy];
         [all addObjectsFromArray:arguments];
         NSDictionary *run = RunGit(all);
         if ([run[@"status"] intValue] != 0) return nil;
@@ -1511,7 +1647,8 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
                 // The file as that commit left it: by its blob where the report names it (version 2), else by the
                 // commit and its path.
                 NSString *object = blob ?: [NSString stringWithFormat:@"%@:%@", commit, path];
-                NSDictionary *read = RunGit(@[@"--no-optional-locks", @"-C", root, @"cat-file", @"blob", object]);
+                NSDictionary *read = RunGit([GitReading(root) arrayByAddingObjectsFromArray:@[@"cat-file", @"blob",
+                                                                                              object]]);
                 NSData *found = LineOf(read[@"out"], AsNumber(at[@"end_line"]).integerValue);
                 NSString *last = LastFour(found, AsNumber(at[@"end_column"]).integerValue);
                 NSDictionary *key = WithLineFacts(finding, found);
@@ -1696,7 +1833,8 @@ static NSString *RecordWhere(NSDictionary *place) {
     if ([kind isEqual:@"instructions"])
         return [NSString stringWithFormat:@"%@:%@ · what %@ reads as its instructions", Tilde(place[@"file"]),
                 place[@"line"] ?: @"", app];
-    NSString *what = [how isEqual:@"sent"] ? @"Your message" : [how isEqual:@"read"] ? @"What a tool read"
+    NSString *what = [how isEqual:@"sent"] ? @"Your message" : [how isEqual:@"held"] ? @"Your message held back"
+                   : [how isEqual:@"read"] ? @"What a tool read"
                    : [how isEqual:@"wrote"] ? ([place[@"toAgent"] boolValue] ? @"A task given to one of its agents"
                                                                              : @"A reply")
                    : @"Something said";
@@ -1726,8 +1864,10 @@ static NSString *RecordWhere(NSDictionary *place) {
             NSString *path = origin[@"file"];
             NSMutableDictionary *place;
             if ([origin[@"group"] isEqual:@"claude"]) {
-                // Never to the Trash: an agent's records are its own, cleared by its own command.
-                place = [@{@"group": @"claude", @"app": origin[@"app"], @"kind": origin[@"kind"], @"file": path}
+                // Never to the Trash: an agent's records are its own, cleared by its own command. A message held back
+                // is filed apart, as it never left this Mac.
+                NSString *group = [origin[@"how"] isEqual:@"held"] ? @"held" : @"claude";
+                place = [@{@"group": group, @"app": origin[@"app"], @"kind": origin[@"kind"], @"file": path}
                          mutableCopy];
                 for (NSString *field in @[@"how", @"session", @"folder", @"summary", @"toAgent", @"copyOf"])
                     if (origin[field]) place[field] = origin[field];
@@ -1964,7 +2104,7 @@ static NSString *RecordWhere(NSDictionary *place) {
                 }
             }
             [place removeObjectForKey:@"copyAt"];
-            if ([place[@"group"] isEqual:@"claude"]) {
+            if (InAgentRecord(place)) {
                 NSString *session = AsText(place[@"session"]);
                 if (session && folders[session]) place[@"folder"] = folders[session];
                 place[@"where"] = RecordWhere(place);
@@ -2077,9 +2217,13 @@ static NSString *RecordWhere(NSDictionary *place) {
         NSString *masked = Masked(AsText(finding[@"rule_id"]), last);
         NSString *what = [origin[@"field"] isEqualToString:@"lastReply"] ? @"Claude's last reply"
                        : [origin[@"field"] isEqualToString:@"lastPrompt"] ? @"your last message" : @"a notice";
-        AddPlace(keys, finding, last, @{@"group": @"claude", @"how": @"sent", @"app": @"Whozmove",
+        NSMutableDictionary *place = [@{@"group": @"claude", @"how": @"sent", @"app": @"Whozmove",
                                         @"where": [NSString stringWithFormat:@"Whozmove's record of %@ (now masked)",
-                                                   what]});
+                                                   what]} mutableCopy];
+        // Its session, by the record's name, to tell a message held back there (HeldCopies).
+        if ([origin[@"field"] isEqualToString:@"lastPrompt"])
+            place[@"ofSession"] = [origin[@"file"] lastPathComponent].stringByDeletingPathExtension;
+        AddPlace(keys, finding, last, place);
         if (text && AsNumber(at[@"start_line"]).integerValue == AsNumber(at[@"end_line"]).integerValue) {
             NSData *bytes = [fed line:line];
             NSUInteger end = KeyEnd(bytes, AsNumber(at[@"end_column"]).integerValue);
@@ -2158,6 +2302,7 @@ static NSString *RecordWhere(NSDictionary *place) {
         return;
     }
     self.looking = YES;
+    self.lookStarted = NSDate.date.timeIntervalSince1970 * 1000;
     self.soFar = @{@"keys": @[], @"putAway": @[], @"read": @0, @"of": @(kPlacesRead), @"found": @0};
     [self tell];
     dispatch_async(self.queue, ^{
@@ -2171,7 +2316,14 @@ static NSString *RecordWhere(NSDictionary *place) {
         dispatch_async(dispatch_get_main_queue(), ^{
             self.looking = NO;
             self.soFar = nil;
-            self.found = found;
+            // A message that went after all while this look ran, which may have read its record from before: still
+            // taken as sent, and kept so. One that went before it started is in what it read, and forgotten.
+            double started = [found[@"lookedAt"] doubleValue];
+            NSDictionary *settled = [self withSentAnyway:found since:started];
+            if (settled != found && [self ready]) KeepJSON(settled, [self file:@"found.json"]);
+            self.found = settled;
+            for (NSString *session in self.sentAnyway.allKeys)
+                if (self.sentAnyway[session].doubleValue < started) [self.sentAnyway removeObjectForKey:session];
             [self tell];
             if (self.again) {
                 self.again = NO;
@@ -2241,14 +2393,15 @@ static NSString *RecordWhere(NSDictionary *place) {
         NSString *root = RealPath(checkout) ?: checkout;
         if ([seen containsObject:root]) continue;
         [seen addObject:root];
-        BOOL kept = NO, cloud = NO;
-        for (NSString *folder in kProtectedFolders)
-            if ([root hasPrefix:[[home stringByAppendingPathComponent:folder] stringByAppendingString:@"/"]]) kept = YES;
+        BOOL cloud = NO;
         for (NSString *folder in kCloudFolders)
             if ([root hasPrefix:[[home stringByAppendingPathComponent:folder] stringByAppendingString:@"/"]]) cloud = YES;
         // A checkout kept in the cloud is never looked through, as the map never opens one: it could fetch it.
         if (cloud) continue;
-        if (kept && !self.fullDiskAccess) {
+        // Without Full Disk Access, git looks through a checkout only where the map's git would
+        // (GitMayLookWithoutAccess): never your home folder, one in a folder the map leaves closed, or one holding a
+        // Photos, Music or TV library, as macOS would ask you about what it guards there.
+        if (!self.fullDiskAccess && !GitMayLookWithoutAccess(root, nil)) {
             self.skipped[@"protected"] = @([self.skipped[@"protected"] integerValue] + 1);
             continue;
         }
@@ -2310,7 +2463,7 @@ static NSString *RecordWhere(NSDictionary *place) {
     NSMutableDictionary *told = [self.found mutableCopy] ?: [NSMutableDictionary dictionary];
     told[@"looking"] = @(self.looking);
     if (self.looking && self.soFar) {
-        NSDictionary *now = [self withLastLook:self.soFar];
+        NSDictionary *now = [self shown];
         told[@"keys"] = now[@"keys"];
         told[@"putAway"] = now[@"putAway"];
         told[@"soFar"] = @{@"read": self.soFar[@"read"], @"of": self.soFar[@"of"], @"found": self.soFar[@"found"]};
@@ -2325,7 +2478,31 @@ static NSString *RecordWhere(NSDictionary *place) {
 // The keys as they're told: while a look is under way, what it has found so far with the last look's it hasn't come
 // to yet; else what the last look found.
 - (NSDictionary *)shown {
-    return self.looking && self.soFar ? [self withLastLook:self.soFar] : self.found;
+    return self.looking && self.soFar ? [self withSentAnyway:[self withLastLook:self.soFar] since:self.lookStarted]
+                                      : self.found;
+}
+
+// What was found, with what was found only in held messages of a session one went in after all, since `since` (a
+// look's start), taken as sent there (SentAnyway); `found` itself when that changes nothing.
+- (NSDictionary *)withSentAnyway:(NSDictionary *)found since:(double)since {
+    NSMutableSet *sessions = [NSMutableSet set];
+    for (NSString *session in self.sentAnyway)
+        if (self.sentAnyway[session].doubleValue >= since) [sessions addObject:session];
+    return sessions.count ? FoundSentAnyway(found, sessions) : found;
+}
+
+- (void)sentAnywayIn:(NSString *)sessionId {
+    [self sentAnywayIn:sessionId at:NSDate.date.timeIntervalSince1970 * 1000];
+}
+
+- (void)sentAnywayIn:(NSString *)sessionId at:(double)at {
+    if (!sessionId.length) return;
+    if (!self.sentAnyway) self.sentAnyway = [NSMutableDictionary dictionary];
+    self.sentAnyway[sessionId] = @(at);
+    NSDictionary *was = self.found, *now = [self withSentAnyway:was since:[was[@"lookedAt"] doubleValue]];
+    if (now != was && [self ready]) KeepJSON(now, [self file:@"found.json"]);
+    self.found = now;
+    [self tell];
 }
 
 // What a look has found so far, with the last look's keys it hasn't found yet (they're in places it hasn't read, or
@@ -2510,6 +2687,93 @@ static NSDictionary *Changed(NSDictionary *found, NSDictionary *item, NSString *
     if ([self ready] && self.found) KeepJSON(self.found, [self file:@"found.json"]);
     [self tell];
     return nil;
+}
+
+#pragma mark A message's keys
+
+// One on the text queue at a time: one that comes while another is there is told at once that it couldn't tell, as
+// waiting behind it would hold up the message past its own time.
+- (BOOL)takeTextQueue {
+    @synchronized (self) {
+        if (self.textBusy) return NO;
+        self.textBusy = YES;
+        return YES;
+    }
+}
+
+- (void)keysInText:(NSString *)text within:(NSTimeInterval)seconds done:(void (^)(NSArray<NSDictionary *> *))done {
+    if (![self takeTextQueue]) return done(nil);
+    dispatch_async(self.textQueue, ^{
+        NSArray *keys = [self keysInTextNow:text within:seconds];
+        @synchronized (self) { self.textBusy = NO; }
+        done(keys);
+    });
+}
+
+- (NSArray<NSDictionary *> *)keysInText:(NSString *)text within:(NSTimeInterval)seconds {
+    dispatch_semaphore_t told = dispatch_semaphore_create(0);
+    __block NSArray *keys = nil;
+    [self keysInText:text within:seconds done:^(NSArray *found) {
+        keys = found;
+        dispatch_semaphore_signal(told);
+    }];
+    dispatch_semaphore_wait(told, DISPATCH_TIME_FOREVER);
+    return keys;
+}
+
+- (void)readyForText {
+    if (![self takeTextQueue]) return;
+    dispatch_async(self.textQueue, ^{
+        [self askTextVersionWithin:20];
+        @synchronized (self) { self.textBusy = NO; }
+    });
+}
+
+// On the text queue: Betterleaks' version, asked once and kept; NO while it can't be told (asked again next time).
+- (BOOL)askTextVersionWithin:(NSTimeInterval)seconds {
+    if (self.textSaid) return YES;
+    NSDictionary *said = RunBriefly(self.scanner, @[@"version"], self.environment, seconds, 4096, NO);
+    if (!said || [said[@"status"] intValue] != 0) return NO;
+    self.textSaid = [[[NSString alloc] initWithData:said[@"out"] encoding:NSUTF8StringEncoding]
+                     stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
+    self.textMajor = BetterleaksMajor(self.textSaid);
+    return YES;
+}
+
+- (NSArray<NSDictionary *> *)keysInTextNow:(NSString *)text within:(NSTimeInterval)seconds {
+    if (!text.length) return @[];
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    if (![self askTextVersionWithin:seconds]) return nil;
+    NSTimeInterval left = until.timeIntervalSinceNow;
+    if (self.textMajor < 1 || left <= 0 || ![self ready]) return nil;
+    // A secret of this run's own: version 2 makes its fingerprints with it, and nothing keeps them.
+    uint8_t random[32];
+    arc4random_buf(random, sizeof random);
+    NSMutableString *secret = [NSMutableString string];
+    for (size_t i = 0; i < sizeof random; i++) [secret appendFormat:@"%02x", random[i]];
+    KeyFeed *feed = [[KeyFeed alloc] init];
+    [feed add:text from:[feed origin:@{}]];
+    NSMutableArray<NSDictionary *> *findings = [NSMutableArray array];
+    BOOL ran = [self run:@"stdin" targets:@[] range:nil feed:feed secret:secret major:self.textMajor
+                    said:self.textSaid within:left each:^(NSDictionary *finding) { [findings addObject:finding]; }];
+    if (!ran) return nil;
+    NSMutableArray<NSDictionary *> *keys = [NSMutableArray array];
+    for (NSDictionary *finding in findings) {
+        NSDictionary *at = AsRecord(finding[@"location"]);
+        NSInteger start = AsNumber(at[@"start_line"]).integerValue, end = AsNumber(at[@"end_line"]).integerValue;
+        NSData *line = [feed line:end];
+        NSDictionary *key = WithLineFacts(finding, line);
+        if (!key || [key[@"isId"] boolValue]) continue;
+        // One the message itself calls made up (a sample, a placeholder) is let through, as a look leaves it out.
+        if (SaysMadeUp([feed around:start at:AsNumber(at[@"start_column"]).integerValue to:end
+                                 at:AsNumber(at[@"end_column"]).integerValue before:240 after:80]))
+            continue;
+        NSString *rule = AsText(finding[@"rule_id"]) ?: @"";
+        NSDictionary *said = @{@"kind": KindName(rule),
+                               @"masked": Masked(rule, LastFour(line, AsNumber(at[@"end_column"]).integerValue))};
+        if (![keys containsObject:said]) [keys addObject:said];
+    }
+    return keys;
 }
 
 @end

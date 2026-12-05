@@ -189,6 +189,9 @@ static int PrintRouting(Core *core, NSArray<NSString *> *steps) {
         else if ([verb isEqual:@"ask"])  // ask KEY [folder]
             [module route:@{@"asked": @(++asked), @"folder": two ?: repo, @"tracker": @"Sample",
                             @"site": @"acme.example", @"key": one}];
+        else if ([verb isEqual:@"place"])  // place KEY [folder]: where a module starting it itself would (TicketRoutes)
+            [module placeOf:one tracker:@"Sample" site:@"acme.example" inProject:two ?: repo
+                       done:^(NSDictionary *place) { Line([@"  place: " stringByAppendingString:JSONOf(place)], repo); }];
         else if ([verb isEqual:@"set"])  // set own|folder|field [folder]
             [module setRoute:@{@"folder": two ?: repo, @"way": @{@"kind": one}}];
         else if ([verb isEqual:@"pick"]) {  // pick way <kind>, or pick option <id> <folder or own>

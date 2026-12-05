@@ -59,9 +59,9 @@ with what needs you as one line that opens One Task, which answers it
     (`boardPlaceLine`), its rows coming and going (`boardMove`) and a press on the usage card's seats (`boardGearMove`),
     what the gear has let in, kept whether Up next shows or not (`boardTrackLetIn`, on each `core.gear.changed` and
     setBoard: `boardWatchGear`), and a job's card at the foot (`boardCardHTML`), in the kit's card parts
-    (`detailsTitleHTML`) with the row's step track (`stepTrackHTML`, the job turned into it by the team module's
-    `core.teamJob.track`); and every job it lists with its priority's chip (`boardPrioHTML`: on its line, the job a
-    member is on, Up next's rows and its card);
+    (`detailsTitleHTML`), a job under way with its pipeline (the pipeline part's `pipelineHTML`, from the team module's
+    `core.teamJob.pipeline`); and every job it lists with its priority's chip
+    (`boardPrioHTML`: on its line, the job a member is on, Up next's rows and its card);
   - Up next, or Team Board while Show Team Board is ticked, at the end of the chief's line, a short row as every row is
     (`core.slots.brief`), after the team module's own parts (module order 30). The chief is the team module's to say
     (`chief` in TeamFacts): the session you talk to when the file names one apart from the lead, else the lead. Its
@@ -73,7 +73,8 @@ with what needs you as one line that opens One Task, which answers it
 ## Rules
 
 - **It reads, and only through the team module.** The team file has one reader, the team module; the board gets its
-  teams through `TeamFacts`, and a job's track, its stage's words and its priority's through `core.teamJob`. It never writes the file,
+  teams through `TeamFacts`, and a job's track, its pipeline, its stage's words and its priority's through
+  `core.teamJob`. It never writes the file,
   nor sends the lead
   anything.
 - **Neutral words.** A job is where it is in the board's own plain words (Needs you, Moving, Waiting, Up next, On hold,

@@ -47,6 +47,14 @@ NSString *JiraNextPageIn(id answer);
 BOOL JiraIsLastPage(id answer);
 // The names of the types in an answer to listJiraProjectIssueTypesMetadata, each once.
 NSArray<NSString *> *JiraIssueTypesIn(id answer);
+// The projects in an answer to the projects you can see (JiraFacts), as groups {groupId: its key, name, kind
+// "project"}, each once, in the order given.
+NSArray<TicketGroup *> *JiraProjectsIn(id answer);
+// The statuses in an answer to a project's statuses (JiraFacts), each once by its id, in the order first given,
+// leaving out those in Done's category: {id, name}.
+NSArray<NSDictionary *> *JiraOpenStatusesIn(id answer);
+// The account's id in an answer to the account signed in (JiraFacts), or nil.
+NSString *JiraAccountIdIn(id answer);
 // The Jira sites in an answer to getAccessibleAtlassianResources, as hosts, each once, in the order given.
 NSArray<NSString *> *JiraSitesIn(id answer);
 // An error a tool answered with, in its result rather than as a failure ({error: true, message, statusCode}, or as v2

@@ -22,6 +22,9 @@
 - (void)call:(NSString *)function with:(NSArray *)arguments;
 // The functions the page core offers the app, and those of the pieces not moved into a module yet.
 - (void)update:(NSData *)rows;
+// Time has moved on, and the rows haven't changed: the page's clocks, and what changes with time, go on from the rows
+// it has, as an update with those again would.
+- (void)tick;
 - (void)setRoom:(CGFloat)room limit:(CGFloat)limit;
 - (void)hoverAt:(NSPoint)point;
 // The pointer is off the panel; `still` while it hasn't moved there yet (the panel's edge moved past it), and `held`

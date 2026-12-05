@@ -3,6 +3,10 @@
     "UserPromptSubmit": [{ "hooks": [{
       "type": "command", "command": "python3", "async": true,
       "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/hooks/whozmove-claude.py"]
+    }, {
+      "type": "command", "command": "/bin/sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/whozmove-claude-guard.sh"],
+      "timeout": 10
     }] }],
     "PreToolUse": [{ "hooks": [{
       "type": "command", "command": "python3", "async": true,

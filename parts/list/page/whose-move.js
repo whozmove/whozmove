@@ -79,8 +79,9 @@ function stillToRead(s, kept, view) {
   return kept > read ? kept : 0;
 }
 
-// When the app and Claude last saw you on a session: on it in Claude, Ghostty or iTerm2, or writing to it (not another
-// session writing to it), as the app works it out for the row (`onItAt`, Row.m), which Compact at Breaks goes by too.
+// When the app and Claude last saw you on a session: on it in Claude or in a terminal that says which tab it shows, or
+// writing to it (not another session writing to it), as the app works it out for the row (`onItAt`, Row.m), which
+// Compact at Breaks goes by too.
 function onItAt(s) {
   return s.onItAt || 0;
 }
@@ -110,7 +111,9 @@ function turnSince(s, kind) {
 // The list's one view, for everyone: the groups the modules put on top (core.topGroups: a team's chief, its groups and
 // its team), each module given what the one before left, then every project, A to Z, with the rows left for them.
 // Inside each group the rows keep the order they were placed in (placeRows), newest message first: nothing is lifted,
-// as what waits on you says so on its row. A row a module leaves in neither of its lists isn't shown.
+// as what waits on you says so on its row (a module's row that stands for several sessions puts the one that needs you
+// most first under it while it's open, as its row showed that one's ask). A row a module leaves in neither of its lists
+// isn't shown.
 function listGroups(placed) {
   const groups = [];
   let rest = placed;
@@ -124,11 +127,12 @@ function listGroups(placed) {
 }
 
 // Projects in the order of their names, A to Z, so a project never moves as its conversations do; inside each, its rows
-// as they're placed, newest message first.
+// as they're placed, newest message first. A module may say which project a row goes under (`project`, { key, name }:
+// a module's row that stands for several sessions goes under their project, whichever checkout each is in).
 function projectGroups(placed) {
   const projects = new Map();
   for (const p of placed) {
-    const of = projectOf(p.s);
+    const of = p.project || projectOf(p.s);
     if (!projects.has(of.key)) projects.set(of.key, { ...of, project: true, rows: [] });
     projects.get(of.key).rows.push(p);
   }

@@ -50,8 +50,10 @@ NSString *InboxWhyNotWords(NSString *text, NSString *about) {
         return [NSString stringWithFormat:@"a message may be %@ characters at most: put the rest in a file and give "
                                           @"its path", [NSNumberFormatter localizedStringFromNumber:@(InboxMostText)
                                                                                          numberStyle:NSNumberFormatterDecimalStyle]];
-    if (LooksLikeSecret(text) || (about && LooksLikeSecret(about)))
-        return @"it has something shaped like a key in it: take it out, and say where it's kept";
+    NSString *key = SecretShape(text) ?: SecretShape(about);
+    if (key)
+        return [NSString stringWithFormat:@"it has something shaped like a key, token or password in it (%@): take it "
+                                          @"out, and say where it's kept instead (as ${NAME}, or the file it's in)", key];
     return nil;
 }
 

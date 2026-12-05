@@ -42,8 +42,9 @@ function statusView(s) {
 // switch, a choice of one among a few (its choices, each with its line and New where it's new, the one picked, and a
 // row above them that can't be pressed, and what picking each would change, for one that says so first; or, drawn as
 // one row, the picked one on a button opening the Mac's menu of them, `menu`), a part of the day (its two ends, as the
-// app words them), or a row opening a page of its own (`page`: its title, what it's set to, and its page's groups, as
-// the app sends them), with `off` while it can't be pressed now, its own say or its group's. A row of another kind, or
+// app words them), a row opening a page of its own (`page`: its title, what it's set to, and its page's groups, as
+// the app sends them), or how something stands (`status`: its title, what it says, and its button, which waits while
+// what a press set going is under way), with `off` while it can't be pressed now, its own say or its group's. A row of another kind, or
 // with no key, is left out.
 function groupsView(app) {
   return groupsFrom(app?.groups);
@@ -77,6 +78,9 @@ function groupsFrom(groups) {
                                         groups: Array.isArray(r.groups) ? r.groups : [], off };
         if (r.kind === 'time') return { kind: 'time', key: r.key, title: words(r.title), help: words(r.help),
                                         from: words(r.fromSaid), to: words(r.toSaid), off };
+        if (r.kind === 'status') return { kind: 'status', key: r.key, title: words(r.title), said: words(r.said),
+                                          note: words(r.note), ok: !!r.ok, button: words(r.button) || null,
+                                          busy: !!r.busy, opens: r.opens === 'settings' ? 'settings' : null, off };
         return null;
       }).filter(Boolean);
     return { title: words(g.title), foot: words(g.foot), important: g.important === true, rows };

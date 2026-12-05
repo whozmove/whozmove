@@ -22,8 +22,8 @@ function followClaude() {
   state.claudeShowed = sid;
 }
 // When you were last on each session while it was yours (stillOnIt in whose-move.js): you opened it here, the app saw
-// you on it in Claude, Ghostty or iTerm2 (its seenAt, which it forgets when it restarts), or you wrote to it. What it
-// replied before then is read (classify).
+// you on it in Claude or in a terminal that says which tab it shows (its seenAt, which it forgets when it restarts), or
+// you wrote to it. What it replied before then is read (classify).
 // Kept across launches: written down at once when it moves past something new (a reply, or your message), and otherwise
 // at most once a minute while you stay on it, so a restart loses no more than that.
 function noteOnIt(s, at, now) {
@@ -303,6 +303,9 @@ function forgetGone(sessions) {
     state.listedAt[s.sessionId] = now;
     if (s.ask) state.listedAt[s.ask.id] = now;
   }
+  // So is every row the list drew, a module's own among them (one that stands for several sessions), so what's kept for
+  // it (when its action was first shown) isn't forgotten while it shows.
+  for (const row of document.querySelectorAll('#list .row[data-id]')) state.listedAt[row.dataset.id] = now;
   const gone = (id) => now - (state.listedAt[id] ?? state.loadedAt) > FORGET_MS;
   for (const key of ['answering', 'answeredAt', 'stepNotes', 'placed', 'briefEnds', ...core.forgotten.keys])
     for (const id of Object.keys(state[key])) if (gone(id)) delete state[key][id];

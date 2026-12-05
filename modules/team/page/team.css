@@ -18,3 +18,23 @@
 .tmini.normal { background: var(--turn); }
 .tmini.low { box-shadow: inset 0 0 0 1.2px var(--turn); }
 .tmini.busy { background: var(--working-dot); }
+/* A team's areas (areas-view.js). After an area's name, how many sessions it has: quiet, in your move's colour while
+   another of them waits on you too, in a request's while one is a request. */
+.area-more { flex: none; margin-left: 5px; color: var(--muted); font-size: var(--size-small); white-space: nowrap; }
+.area-more::before { content: '· '; color: var(--faint); }
+.area-more.waits { color: var(--turn-text); }
+.area-more.asks { color: var(--needs-text); }
+.area-more.is-hover { color: var(--text); }
+/* An open area's sessions: the list's own rows, a little in from the area's row (the row's own room on the left, and
+   the indent), so the pointer resting there is still on the row. */
+.row.tsub { padding-left: 22px; }
+/* An area with nobody in it now: its name, quiet, and nothing to fold or press. */
+.area-empty { display: flex; align-items: center; gap: 6px; padding: 6px 8px 4px 25px; color: var(--faint);
+              font-size: var(--size-small); }
+.area-empty-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.area-empty-says { flex: none; margin-left: auto; white-space: nowrap; }
+/* A file another session in its area is changing too, on a session's card. */
+.card-clash { margin-top: 6px; color: var(--turn-text); font-size: var(--size-small); }
+.card-clash code { font: var(--size-tag) ui-monospace, SFMono-Regular, Menlo, monospace; }
+/* A job's id as the work's key, where a ticket's would be (core.slots.key, .tag-key): its words in the key's weight. */
+.tjid { font-weight: 600; }

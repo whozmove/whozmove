@@ -147,6 +147,12 @@ static int PrintDesktopLogs(void) {
 
 #pragma mark The rows
 
+// Claude Desktop's own file for each conversation, while its sessions are tracked: one changes as a conversation does,
+// or as you pick it there.
+- (NSArray<NSString *> *)foldersReadFrom {
+    return self.tracked ? @[[Home() stringByAppendingPathComponent:kClaudeDesktopConversations]] : @[];
+}
+
 // What Claude Desktop's own record of a conversation adds to its row: when it last did something and was last looked at
 // (the registry's statusUpdatedAt moves whenever a process merely starts), and the record itself, for its model, effort
 // and mode. Running sessions are read here, as rows, on the sessions' queue.

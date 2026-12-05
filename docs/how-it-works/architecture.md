@@ -13,7 +13,7 @@ Claude Code ──hooks──▶ AppDir/sessions/<id>.json   (last prompt/reply,
 a session ──ask-panel.sh──▶ AppDir/ask.sock ──▶ app/ (a task for you; what you allowed it: AppDir/allowed/<id>.json)
 ~/.claude/sessions/<pid>.json, transcripts, Claude Desktop's files, git, gh
         │
-app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the whole UI, in a WKWebView)
+app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now) ──▶ panel/ (the whole UI, in a WKWebView)
         ◀── webkit.messageHandlers.panel.postMessage({type, …}) ──
 ```
 
@@ -55,6 +55,15 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
   session's (`words`), and hands them to Claude as the event's additional context, which Claude reads before its next
   move; at Stop, the turn carries on. The panel hands them only to a process that session itself started (its hook, or a command it runs), each once
   (the Claude Code module's `BetweenSteps`). Skips a sub-agent's tool calls, and says nothing with no panel.
+- **`whozmove-claude-guard.sh`** and **`whozmove-claude-guard.py`**: synchronous UserPromptSubmit hook (timeout 10),
+  a message you send with a key in it held back while Keys' Hold back messages with keys is on. The shell part ends at
+  once unless the app's flag (`AppDir/guard/hold`) is there; then the Python part asks the panel over the same line
+  whether the message holds a key (`keys`), which the panel checks off the line's queue, for 3 seconds at most, with
+  Keys' own look (the Claude Code module's `GuardHold`, through AgentGuard), one message at a time, and one that comes
+  while another is checked for the common shapes alone (what tasks and the inbox refuse), not Keys' whole list. With
+  one, Claude Code is told to block it, in the panel's words for it (`reason`, with only each key's kind and masked
+  form), which the hook prints as they come; the same message sent again within 2 minutes goes. No panel, no words
+  from it, no answer in time, or anything unexpected, and the message goes as usual.
 - **`modules/claude-code/plugin/`** (`hooks/hooks.json` and `.claude-plugin/`): the hooks as a Claude Code plugin,
   `whozmove` (in a marketplace of the same name), which is all Claude Code needs to run them. Every build carries a
   copy (`Contents/Resources/plugin`), and each time the app opens, the install module has the agent copy it into
@@ -68,10 +77,14 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
   hooks as the plugin, in `Contents/Resources/plugin`, and Betterleaks, which Keys looks with, in `Contents/Helpers`,
   for the Mac the program is built for, with its licence in `Contents/Resources/Betterleaks-LICENSE`: the version
   `tools/betterleaks.txt` names, which `tools/betterleaks.sh` fetches once from its GitHub release into
-  `~/Library/Caches/Whozmove-build` and checks against its SHA-256 each time it's used), records where the build came
+  `~/Library/Caches/Whozmove-build` and checks against its SHA-256 each time it's used, and Whozmove Helper
+  (`Contents/Helpers/Whozmove Helper.app`, from `app/helper/`), the small program every other program Whozmove starts
+  goes through, never run from there: `app/shared/Helper.m` keeps a copy of it in `AppDir`, and
+  `app/shared/Processes.m` starts programs through that), records where the build came
   from in its `build.json` (checkout, branch, commit, and `agent` when an agent built it), and signs it last
-  (`sign_bundle`: Betterleaks on its own first, then the whole bundle, which takes in what's nested only once it's
-  signed, each with the hardened runtime and Whozmove with `tools/Whozmove.entitlements`), so its hooks are sealed in
+  (`sign_bundle`: Betterleaks and Whozmove Helper on their own first, then the whole bundle, which takes in what's
+  nested only once it's signed, each with the hardened runtime and Whozmove with `tools/Whozmove.entitlements`, Whozmove
+  Helper under its own bundle id and asking for nothing), so its hooks are sealed in
   its signature with the rest. Who signs is `tools/signing.sh`'s to say: your Developer ID, from Whozmove's signing
   keychain, asking its password, once you've set it up ([Signing your own builds](../guides/signing.md)), with
   macOS's own rule for it; otherwise, and always for an agent's build, ad hoc, with the bundle id as its requirement.
@@ -122,8 +135,9 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
     asks the panel, and which session that is, from the process that asks).
   - The panel's parts with one job each, beside the core, each in its own folder under `parts/` (its `app/` on the
     include path): `Page` (loading the page; every call into it) and `Modules` (every module, found at launch, and the
-    page's messages routed to the one that answers each), in `parts/bridge`; `Rows` (the rows read once a second, each
-    module adding its part), in `parts/list`; `CatShape` (the folded panel's shapes, for the menu bar's mark and
+    page's messages routed to the one that answers each), in `parts/bridge`; `Rows` (the rows read when something they
+    show may have changed, each second while a session works, every few seconds otherwise, each module adding its
+    part), in `parts/list`; `CatShape` (the folded panel's shapes, for the menu bar's mark and
     `SideCat`), in `parts/cat`; the reader's window and `Browser` (web pages that aren't the panel's own, each in a web
     view of its own, for a module to show in the panel's window: what it may load, whether what it's signed in to is
     kept, where a link that goes somewhere else opens, how it introduces itself, and what a page asks, passed to the
@@ -149,8 +163,9 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
     while it's alone in its window, which tab it shows, and a command in a new tab; its sessions can outlive the app,
     under a server of its own, so it says which processes it runs), `claude-desktop` (its conversations, its message
     box, new conversations, "Switch model?", and Claude's page on the panel's back, on every Mac, for Claude as a
-    whole, where its sessions are tracked or not) and `terminal-app` (macOS's Terminal, which only runs a command: Sign in,
-    on a Mac without Ghostty or iTerm2). A session in any other terminal app opens by bringing that app forward. Another
+    whole, where its sessions are tracked or not) and `terminal-app` (macOS's Terminal: finding a session's tab by its
+    terminal device, which tab it shows, typing into it by keys posted to it once its tab has Terminal's keyboard, and a
+    command in a new window). A session in any other terminal app opens by bringing that app forward. Another
     terminal is one new module that fills in the host contract.
   - Each feature is a module: `git` (`Checkouts`: git status, each checkout's base branch and new files, and which of
     its files are staged; `NextSteps`: the steps a checkout has to take, Commit and its ways, Push, Publish and Create
@@ -178,7 +193,8 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
     looked at every minute, how fast it's filling, and the line above the list when it's running low; `Scanner`: the
     map of your disk, measured once Storage is on, what can't go to the Trash and why, and moving what you collected
     there; `CleanUp`: what comes back on its own, found on the map, and cleaning it, folders to the Trash and each
-    tool's own command; `StorageFacts` and `CleanUpFacts`; Keys, Storage's third part, `KeyScan`: the keys left where
+    tool's own command; `Reach`: how far the map, its git and Keys may go without Full Disk Access, one rule for all
+    three; `StorageFacts` and `CleanUpFacts`; Keys, Storage's third part, `KeyScan`: the keys left where
     they shouldn't be, found by itself from the first launch with the Betterleaks the app carries, in the checkouts
     the sessions are in, their commits not pushed yet, AI tools' records (the agent's own, `AgentRecords`, and other
     tools'), credential files others can read, shell histories, Downloads and Whozmove's own records, each kept as its
@@ -211,8 +227,11 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
     `Command` (the commands module's) is one slash command sent from the panel, with its stage (asking, going in,
     waiting, done, abandoned), `Reason` (app/contracts) names why keys can't go into a session right now, and
     `Notice` (app/contracts) is what a module has to tell you.
-  - Plain functions with a header each, in `shared/`: `Log`, `Files`, `Processes`, `Git`, `CheckoutWatch` (which
-    checkouts may have changed, from macOS's file system events, so git runs only for those), `Text`, `OtherApps`
+  - Plain functions with a header each, in `shared/`: `Log`, `Files`, `Processes`, `Helper` (Whozmove Helper's copy in
+    `AppDir`, checked before each start, and why it can't be used), `Git`, `CheckoutWatch` (which checkouts may have
+    changed, from macOS's file system events, so git runs only for those), `FolderWatch` (whether something in a
+    folder may have changed, from the same events, so the rows are read on a change), `ProcessWatch` (a process
+    ending, or paused and carried on, as the kernel tells it, so the rows are read then), `Text`, `OtherApps`
     (whether Whozmove may act on other apps now: only when this run's home is surely yours), `AppleEvents`,
     `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`, `EditKeys`, `Audio`, `UnixSockets` (a socket only
     you can connect to, and who's at its other end), `Signature` (who signed a running program, from the copy of its
@@ -230,10 +249,12 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
   Betterleaks and other AI tools' records is in Storage's `KeyFacts.h`, and how macOS puts Apple's developer tools in,
   and how its launchd opens Whozmove at login, are the install module's (`ToolsFacts.h`, `LaunchdFacts.h`), as is what
   it reads of Homebrew to tell a new version is out (`HomebrewFacts.h`). What a `Browser` relies on to introduce itself
-  as Safari is the pane part's, beside it, in `BrowserFacts.h`, and the setting of macOS's own that lets the panel show
-  the hand and the text cursor while another app is in front is in `PanelWindow.m` (`LetPointerShapesIn`). macOS draws
-  a light line round the edge of any window with its own shadow (`hasShadow`), which shows on a dark panel, so the
-  panel has none and draws its shadow in a window of its own under it (`PanelWindow.m`'s shade).
+  as Safari is the pane part's, beside it, in `BrowserFacts.h`, where macOS keeps its record of what each app may do,
+  read to tell Full Disk Access, is the shared helpers' `PermissionsFacts.h`, and the setting of macOS's own that lets
+  the panel show the hand and the text cursor while another app is in front is in `PanelWindow.m`
+  (`LetPointerShapesIn`). macOS draws a light line round the edge of any window with its own shadow (`hasShadow`),
+  which shows on a dark panel, so the panel has none and draws its shadow in a window of its own under it
+  (`PanelWindow.m`'s shade).
   The versions they were last checked with are in docs/using/install.md. When one of them changes, the fix goes there.
 - **`panel/`**: HTML, CSS and plain `<script>` files: no modules, no build step, no libraries.
   `update()` → `render()` → `morph()`.
@@ -255,7 +276,10 @@ app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the who
     function), the header part's `builds` (the header's name for the running build), the morph part's `morph` (the
     animation), the list part's `strips` (changing a strip's text, and easing, growing and folding it, for any strip
     under the list), the row part's `rows` (a row's template, with its places for the modules' parts, and the group and
-    project headers), the hover part's `hover` (what's pointed at, and telling a row's details what it's on; see its
+    project headers), the pipeline part's `pipeline-words` and `pipeline` (a task's stages as circles on a line, drawn
+    from what the module that knows the task gives, and its words: plain functions, checked by `tests/panel.sh`; see its
+    [README](../../parts/pipeline/README.md)), the hover part's `hover` (what's pointed at, and telling a row's details
+    what it's on; see its
     [README](../../parts/hover/README.md)), the details part's `details` (a row's details, opened inside the row under
     its lines: how they go, `detailsNext`, a plain function checked by `tests/panel.sh`, drawing them in their row,
     opening and folding them; see its [README](../../parts/details/README.md)), the list part's `input` (presses and typing), the keyboard part's `keyboard`

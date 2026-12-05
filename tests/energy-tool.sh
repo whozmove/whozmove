@@ -47,10 +47,11 @@ PY
 
 # A stand-in git and gh that only wait a moment, so each is seen: programs of their own, as a script's arguments would
 # start with its interpreter. And the stand-in app, which starts them over and over: git given the folder, gh started
-# in it with a made-up token among its arguments, and gh started in the app's own folder, as a PR's status is asked.
-mkdir -p "$T/bin" "$T/home" "$T/shop"
+# in it with a made-up token among its arguments, and gh started in the app's own folder, as a PR's status is asked;
+# and git given another folder through a stand-in Whozmove Helper, which is told by the program it was given.
+mkdir -p "$T/bin" "$T/home" "$T/shop" "$T/kept"
 printf '#include <unistd.h>\nint main(void) { usleep(200000); return 0; }\n' > "$T/wait.c"
-for name in git gh; do
+for name in git gh "Whozmove Helper"; do
   clang -O2 -o "$T/bin/$name" "$T/wait.c" || exit 1
 done
 (
@@ -59,6 +60,7 @@ done
     "$T/bin/git" -C "$T/shop" status --porcelain
     (cd "$T/shop" && exec "$T/bin/gh" pr view --json state --token made-up-token-1234)
     "$T/bin/gh" pr view https://example.com/pull/1 --json state
+    "$T/bin/Whozmove Helper" "$T/bin/git" -C "$T/kept" log -1
     sleep 0.1
   done
 ) &

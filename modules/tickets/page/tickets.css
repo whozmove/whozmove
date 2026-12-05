@@ -28,10 +28,7 @@
 .tk-why { color: var(--faint); font-size: var(--size-meta); }
 .tk-buttons { display: flex; gap: 8px; }
 
-/* On the row, after its name: a tag, as a pull request's number is. */
-.tk-row { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: 6px; padding: 0 5px; height: 17px;
-          border-radius: var(--radius-small); font-size: var(--size-meta); font-weight: 400; color: var(--muted);
-          box-shadow: inset 0 0 0 1px var(--edge); }
+/* On the row, after its name: the work's key, in the row part's look for one (.tag-key). */
 .tk-row.is-hover { background: var(--hover); }
 .tk-row .tk-i { flex: none; color: var(--muted); }
 .tk-rk { flex: none; font-weight: 600; }
@@ -68,3 +65,6 @@
 /* The card asking to create one: its description whole, with room before what follows it. */
 .tk-draft .tk-note + .q-help { margin-top: 6px; }
 .tk-moving { margin-top: 6px; }
+/* On a row whose title line has little room (a team's area's, .tight), the tag shows its key alone, unless there's
+   something to put right; VoiceOver still hears where the ticket stands from the tag's own words. */
+.row.tight .tk-rs:not(.tk-problem) { display: none; }

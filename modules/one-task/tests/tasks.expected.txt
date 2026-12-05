@@ -48,22 +48,144 @@ The largest task every field allows, in plain letters: fits one ask as sent
 A do about another session: {"about":"3f2a9c1e-5b7d-4e8a-9c0f-1a2b3c4d5e6f","id":"yes","kind":"do","title":"Say yes in its tab","why":"It waits for you there."}
 About a session named by a path: refused: name the session it's about by its id: letters, digits, '.', '_' or '-', 64 at most
 A link over http: {"attach":[{"kind":"link","label":"Sign in"}],"id":"a","kind":"seen","title":"Look","why":"See."}
-A token in its command: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A private key in its words: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Stripe live key: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Stripe restricted key: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Stripe test key: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Google API key: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Google client secret: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Slack app token: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A GitLab token: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-An npm token: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A Hugging Face token: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A SendGrid key: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
-A bearer token: refused: it holds something shaped like a key, token or password: never put one in a task, as the panel shows it
+A token in its command: refused: it has something shaped like a key, token or password in it (a GitHub token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A private key in its words: refused: it has something shaped like a key, token or password in it (a private key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A key's name left empty, then a setting: {"glance":"## At a glance\n\nAPI_KEY=\nREDIS_URL=redis://localhost:6379","id":"p","kind":"approve","title":"Cache","why":"The plan."}
+A password in YAML: refused: it has something shaped like a key, token or password in it (a password set as db_password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A pass on a YAML line: {"glance":"## At a glance\n\nresults:\n  pass: everything","id":"p","kind":"approve","title":"Tests","why":"The plan."}
+A Stripe live key: refused: it has something shaped like a key, token or password in it (a Stripe key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Stripe restricted key: refused: it has something shaped like a key, token or password in it (a Stripe key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Stripe test key: refused: it has something shaped like a key, token or password in it (a Stripe key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Google API key: refused: it has something shaped like a key, token or password in it (a Google API key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Google client secret: refused: it has something shaped like a key, token or password in it (a Google client secret): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Slack app token: refused: it has something shaped like a key, token or password in it (a Slack token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A GitLab token: refused: it has something shaped like a key, token or password in it (a GitLab token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+An npm token: refused: it has something shaped like a key, token or password in it (an npm token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Hugging Face token: refused: it has something shaped like a key, token or password in it (a Hugging Face token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A SendGrid key: refused: it has something shaped like a key, token or password in it (a SendGrid key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A bearer token: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
 A bearer of news, in words: kept
 npm's folder, in words: kept
 Where a password is, in words: kept
+A password set by its name: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A secret set by its name, in JSON: refused: it has something shaped like a key, token or password in it (a secret set as client_secret): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A sign-in token (a JWT): refused: it has something shaped like a key, token or password in it (a JWT sign-in token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password in a link: refused: it has something shaped like a key, token or password in it (a password in a link): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Basic sign-in: refused: it has something shaped like a key, token or password in it (a Basic sign-in): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Slack webhook: refused: it has something shaped like a key, token or password in it (a Slack webhook): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password that's only a switch: kept
+A password from where it's kept: kept
+A password left empty: kept
+A count of tokens, in JSON: kept
+A count of the last tokens: kept
+Most tokens, as a setting: kept
+A sample's key, in its place: kept
+Basic words: kept
+Credentials, in words: kept
+A link with a name only: kept
+A key read from the environment: kept
+Where a key file is: kept
+A key shown masked: kept
+A password shown as stars: kept
+A local database's own sign-in: kept
+A tunnel's password, to this Mac: refused: it has something shaped like a key, token or password in it (a password in a link): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A default password, to this Mac: kept
+An image pinned in a link: kept
+A password of words, set: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with a word of a sample's in it: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password in a link with no user: refused: it has something shaped like a key, token or password in it (a password in a link): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Basic sign-in, in small letters: refused: it has something shaped like a key, token or password in it (a Basic sign-in): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password set with =>: refused: it has something shaped like a key, token or password in it (a password set with =>): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A sample's words in its place: kept
+A token, in words: kept
+A quoted password with spaces: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A quoted password with signs: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password starting with a slash: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password starting with a dollar: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with a bracket: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password of digits: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password of digits, in a link: refused: it has something shaped like a key, token or password in it (a password in a link): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to curl: refused: it has something shaped like a key, token or password in it (a password given to curl): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to curl, quoted: refused: it has something shaped like a key, token or password in it (a password given to curl): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to mysql: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A name only, in a URL's query: refused: it has something shaped like a key, token or password in it (a token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password set as DB_PASS: refused: it has something shaped like a key, token or password in it (a password set as DB_PASS): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password set as MYSQL_PWD: refused: it has something shaped like a key, token or password in it (a password set as MYSQL_PWD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A passphrase: refused: it has something shaped like a key, token or password in it (a passphrase): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A secret key base: refused: it has something shaped like a key, token or password in it (a secret key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A token header: refused: it has something shaped like a key, token or password in it (a token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password in a link, slashes escaped: refused: it has something shaped like a key, token or password in it (a password in a link): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Slack webhook, slashes escaped: refused: it has something shaped like a key, token or password in it (a Slack webhook): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A Basic sign-in with no padding: refused: it has something shaped like a key, token or password in it (a Basic sign-in): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password asked for by mysql: kept
+A password given to mysql from where it's kept: kept
+A password given to curl from where it's kept: kept
+A password read from a setting: kept
+A password read from a config: kept
+A secret key read from settings: kept
+A key read by a call: kept
+Fetch's credentials: kept
+A password field's rules: kept
+A password from a file in the home folder: kept
+A word ending in sk-: kept
+A word ending in pass: kept
+A sentence after a password: kept
+A dotted token of letters and digits: refused: it has something shaped like a key, token or password in it (a token set as SLACK_BOT_TOKEN): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A dollar and a mix of letters and digits: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A call that's a password: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with a dot and an ending: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A secret of slashes, starting with one: refused: it has something shaped like a key, token or password in it (an access key set as aws_secret_access_key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to curl, joined on: refused: it has something shaped like a key, token or password in it (a password given to curl): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A quoted password given to mysql: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to mysql, then a command: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A key from a setting's name: kept
+A key file's relative path: kept
+A key file's name: kept
+A password field's label: kept
+A token's error words: kept
+mysql asking, then a command: kept
+A secret quoted inside a call: refused: it has something shaped like a key, token or password in it (an API key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A key read by its quoted name: kept
+A passphrase that starts as a label does: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A sentence set as a secret: kept
+A password manager's name, after a colon: kept
+mysql asking for it, in a sentence: kept
+A port after mysql's line: kept
+A port given to ssh after mysql: kept
+find's -print after mysql: kept
+A stand-in in capitals given to curl: kept
+A variable's name in capitals after a token's: kept
+An email after credentials: kept
+A stand-in in a token header: kept
+A password of capitals and digits in groups: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A key of capitals in groups: refused: it has something shaped like a key, token or password in it (an API key): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A bearer token of capitals in groups: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A token header of capitals in groups: refused: it has something shaped like a key, token or password in it (a token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password of digits given to mysql: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with one digit, after a colon: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with a digit inside, after a colon: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password on its own line, with a digit: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password with an @ and a dot: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password shaped like an email: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password of capitals alone: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A long run of capitals after a name's word: refused: it has something shaped like a key, token or password in it (a token set as API_TOKEN): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A long run of capitals before a name's word: refused: it has something shaped like a key, token or password in it (a secret): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A bearer token of capitals after a name's word: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A long run of capitals given to curl: refused: it has something shaped like a key, token or password in it (a password given to curl): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to mysql after a colon: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to mysql after a quoted comma: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password given to mysql shaped like a port: refused: it has something shaped like a key, token or password in it (a password given to mysql): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+An email-shaped password after a colon: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+Capitals in groups ending in a name's word: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A run of capitals after a colon: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A short bearer token: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A passphrase of words joined by hyphens: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A passphrase of words joined by dots: refused: it has something shaped like a key, token or password in it (a password): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A bearer token of lowercase letters: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A bearer token of letters, a capital first: refused: it has something shaped like a key, token or password in it (a bearer token): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+Two words joined by a hyphen, after a colon: kept
+A passphrase of words joined by dots, set with =: refused: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A passphrase after a secret's name: refused: it has something shaped like a key, token or password in it (a secret): the panel shows a task, so take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
 Why of 161 characters: refused: why may be 160 characters at most
 What changed, on two lines: refused: changed has a control or invisible character in it: send plain text
 == One session's record
@@ -124,8 +246,10 @@ A pick taken back: what the lead hears, what's kept until the page lets it go, w
 …let go when it wasn't taken back: it stays: j41 (pick, for s-wren) sent 6551, j40 (pick, for s-wren) sent 6580
 == The lead's own picks, and its queue
 A pick the lead sent itself: sent: p1. It shows the user once your team file's queue names it; ask for the answer with ask-panel.sh task-answer p1 --wait; p1 unshown; waiting: p1 isn't in your team file's queue yet, so the user doesn't see it
-Its queue names two of three, and one it never sent: p1 shown at 1 p1 from 7005, p2 unshown, p3 shown at 0 critical from 7005; p9 gone: your team file's queue names p9, a pick you haven't sent: send it with ask-panel.sh task --pick-for
-…a new order, its priorities, and one off the queue: it keeps waiting, shown, with no priority of the queue's, each still counted from when the queue first named it: p1 shown at 0 p0 from 7005, p2 shown at 1 from 7008, p3 shown from 7005
+Its queue names two of three, and one it never sent: p1 shown from 7005, p2 unshown, p3 shown from 7005; p9 gone: your team file's queue names p9, a task you haven't sent: send it with ask-panel.sh task, or with --pick-for for a member's pick
+…a new order, and one off the queue: it keeps waiting, shown, each still counted from when the queue first named it: p1 shown from 7005, p2 shown from 7008, p3 shown from 7005
+…a copy of its queue's place kept from before: it goes: p1 shown from 7005, p2 shown from 7008, p3 shown from 7005
+The lead's own task its queue names: left as it was, as it shows at once and the page places it: try-it (own)
 …one sent again unchanged: sent: p1 waits as it was; as it was
 …sent again with its next step: in its place, sent anew: sent: p1, in place of the step before; p1 (pick, for s-wren) sent 7011, p2 (pick, for s-moss) sent 7001, p3 (pick, for s-wren) sent 7002
 …answered, then sent again unchanged: sent: p1 was answered already: ask for it with ask-panel.sh task-answer p1

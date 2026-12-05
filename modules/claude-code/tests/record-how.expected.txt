@@ -13,3 +13,7 @@ agent-prompt: wrote
 agent-meta: nobody
 agent-result: read
 agent-reply: wrote
+held: held
+other-note: nobody
+other-system: nobody
+typed-mark: sent

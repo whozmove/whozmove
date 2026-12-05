@@ -147,17 +147,28 @@ static NSDictionary *DoneWith(NSString *path, NSString *head, NSString *main, NS
 }
 
 // The worktrees you're done with, of the repos the sessions' checkouts are in. Each repo's main checkout is never one.
-static NSArray<NSDictionary *> *DoneWorktrees(NSArray<NSString *> *checkouts, NSTimeInterval now) {
+// Without Full Disk Access (`access` NO), git runs in a checkout, a main checkout or a worktree only where
+// GitMayLookWithoutAccess lets it, asked before any git there, as git would look through what macOS guards; each left
+// out is counted in `skipped`, so Clean up can say it looks there once Full Disk Access is allowed.
+static NSArray<NSDictionary *> *DoneWorktrees(NSArray<NSString *> *checkouts, NSTimeInterval now, BOOL access,
+                                             NSInteger *skipped) {
     NSMutableArray *done = [NSMutableArray array];
-    NSMutableSet *mains = [NSMutableSet set];
+    NSMutableSet *mains = [NSMutableSet set], *left = [NSMutableSet set];
     NSSet *listed = [NSSet setWithArray:checkouts ?: @[]];
+    BOOL (^mayLook)(NSString *) = ^BOOL(NSString *folder) {
+        if (access || GitMayLookWithoutAccess(folder, nil)) return YES;
+        [left addObject:folder];
+        return NO;
+    };
     for (NSString *checkout in checkouts) {
+        if (!mayLook(checkout)) continue;
         int status = 0;
         NSString *common = GitSays(checkout, @[@"rev-parse", @"--path-format=absolute", @"--git-common-dir"], &status);
         if (status != 0 || ![common.lastPathComponent isEqualToString:@".git"]) continue;
         NSString *main = common.stringByDeletingLastPathComponent;
         if ([mains containsObject:main]) continue;
         [mains addObject:main];
+        if (!mayLook(main)) continue;
         NSString *base = GitSays(main, @[@"symbolic-ref", @"--short", @"refs/remotes/origin/HEAD"], &status);
         if (status != 0 || !base.length) {
             GitSays(main, @[@"show-ref", @"--verify", @"--quiet", @"refs/heads/main"], &status);
@@ -169,24 +180,18 @@ static NSArray<NSDictionary *> *DoneWorktrees(NSArray<NSString *> *checkouts, NS
             if ([line hasPrefix:@"worktree "]) path = [line substringFromIndex:9];
             else if ([line hasPrefix:@"HEAD "]) head = [line substringFromIndex:5];
             else if (!line.length && path) {
-                NSDictionary *one = [path isEqualToString:main] || !head ? nil
+                NSDictionary *one = [path isEqualToString:main] || !head || !mayLook(path) ? nil
                                   : DoneWith(path, head, main, base, listed, now);
                 if (one) [done addObject:one];
                 path = head = nil;
             }
         }
     }
+    if (skipped) *skipped = (NSInteger)left.count;
     return done;
 }
 
 #pragma mark The list
-
-NSArray<NSString *> *CleanUpUsualPlaces(void) {
-    NSMutableArray *places = [NSMutableArray arrayWithObjects:kDerivedData, kDeviceSupport, kSimulatorDevices,
-                                                              kBrewDownloads, nil];
-    for (NSDictionary *each in [kCaches arrayByAddingObjectsFromArray:kModels]) [places addObject:each[@"path"]];
-    return places;
-}
 
 @implementation Scanner (CleanUp)
 
@@ -250,6 +255,12 @@ static NSMutableDictionary *Item(NSString *itemId, NSString *name, NSString *whe
     item[@"parts"] = parts;
     NSDictionary *lock = [self lockOfParts:parts];
     if (lock) item[@"lock"] = @{@"says": lock[@"says"], @"kind": lock[@"kind"]};
+    // Kept for want of Full Disk Access: the row has the map's way to allow it, as the map's row has.
+    for (MapNode *n in lock ? parts : @[])
+        if ([self allows:n]) {
+            item[@"allow"] = @YES;
+            break;
+        }
     return item;
 }
 
@@ -396,8 +407,8 @@ static NSMutableDictionary *Item(NSString *itemId, NSString *name, NSString *whe
 }
 
 // What the page is sent of the list: each group with its items, without what cleaning them takes; whether worktrees
-// wait for Apple's developer tools (`tools`); and whether it's only the usual places so far (`usual`), the map still
-// being measured.
+// wait for Apple's developer tools (`tools`); how many checkouts' worktrees wait for Full Disk Access (`access`, the
+// list's `waiting`); and whether it's only the usual places so far (`usual`), the map still being measured.
 static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools, BOOL usual) {
     NSMutableArray *groups = [NSMutableArray array];
     for (NSDictionary *group in list[@"groups"]) {
@@ -411,13 +422,14 @@ static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools
                                              @"items": items}];
     }
     return @{@"groups": groups, @"scannedAt": scannedAt ? @(scannedAt) : NSNull.null, @"tools": @(tools),
-             @"usual": @(usual)};
+             @"access": list[@"waiting"] ?: @0, @"usual": @(usual)};
 }
 
 // The list, worked out on the map's queue once the tools have been asked (on their own queue, what they said taken as
 // known for a few seconds) and the worktrees looked at.
 - (void)cleanUpAskingTools:(BOOL)ask then:(void (^)(NSDictionary *list))then {
     NSArray *checkouts = self.sessionCheckouts;
+    BOOL access = self.fullDiskAccess;
     dispatch_async(self.cleaning, ^{
         NSTimeInterval now = NSDate.date.timeIntervalSince1970;
         if (ask && (!self.toolsSaid || now - self.toolsAt > kToolsFor)) {
@@ -425,10 +437,14 @@ static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools
             self.toolsAt = now;
         }
         NSDictionary *tools = ask ? self.toolsSaid : @{};
-        NSArray *worktrees = DoneWorktrees(checkouts, now);
+        NSInteger skipped = 0;
+        NSArray *worktrees = DoneWorktrees(checkouts, now, access, &skipped);
         dispatch_async(self.queue, ^{
             [self loadIfNeeded];
-            then(self.disk || self.usual ? [self cleanUpWith:tools worktrees:worktrees now:now] : nil);
+            NSMutableDictionary *list = self.disk || self.usual
+                ? [[self cleanUpWith:tools worktrees:worktrees now:now] mutableCopy] : nil;
+            list[@"waiting"] = @(skipped);
+            then(list);
         });
     });
 }
@@ -449,6 +465,7 @@ static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools
 NSString *CleanUpThen(NSString *kind, NSString *why) {
     if ([kind isEqualToString:@"agent"]) return @"Clean Up again once it's done";
     if ([kind isEqualToString:@"measuring"]) return @"Clean Up again once your disk is measured";
+    if ([kind isEqualToString:@"access"]) return @"Allow Full Disk Access, then Clean Up again";
     if ([kind isEqualToString:@"repo"])
         return [why containsString:@"developer tools"] ? @"Install them, then Clean Up again"
                                                        : @"Commit and push it, then Clean Up again";
@@ -610,7 +627,11 @@ NSDictionary *CleanUpOfHome(NSDictionary<NSString *, NSString *> *busy, NSArray<
     Scanner *scanner = ScannerOfHome(busy);
     if (!scanner) return nil;
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
-    NSDictionary *list = [scanner cleanUpWith:@{} worktrees:DoneWorktrees(checkouts, now) now:now];
+    NSInteger skipped = 0;
+    NSMutableDictionary *list = [[scanner cleanUpWith:@{} worktrees:DoneWorktrees(checkouts, now,
+                                                                                  scanner.fullDiskAccess, &skipped)
+                                                  now:now] mutableCopy];
+    list[@"waiting"] = @(skipped);
     NSMutableDictionary *shown = [ForThePage(list, 0, checkouts.count && !DeveloperToolsReady(), NO) mutableCopy];
     [shown removeObjectForKey:@"scannedAt"];
     return shown;

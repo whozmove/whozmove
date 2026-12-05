@@ -78,7 +78,7 @@ refused: this session has no ticket. The user gives it one on the new conversati
 == rows
 s1: {"offer":{"again":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 s2: {"offer":{"again":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
-s3: none
+s3: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
 s4: {"offer":{"again":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 == ask s4 ticket
 waiting: for the user to answer “Work on ABC-1 here?” on this session's row
@@ -86,7 +86,7 @@ waiting: for the user to answer “Work on ABC-1 here?” on this session's row
 == rows
 s1: {"offer":{"again":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 s2: {"offer":{"again":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
-s3: none
+s3: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
 s4: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 == fails failed
 == ask s1 ticket-use ABC-2
@@ -94,25 +94,26 @@ shown on your row: “Work on ABC-2 here?” Carry on; ask-panel.sh ticket --wai
 == rows
 s1: {"offer":{"key":"ABC-2","link":"https://one.example/t/ABC-2","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","tracker":"Sample"}}
 s2: {"offer":{"again":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
-s3: none
+s3: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
 s4: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 == ask s1 ticket-use ABC-2
 shown on your row: “Work on ABC-2 here?” Carry on; ask-panel.sh ticket --wait says once the user has answered
 == rows
 s1: {"offer":{"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
 s2: {"offer":{"again":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
-s3: none
+s3: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
 s4: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 == ask s1 ticket-use ABC-9
 shown on your row: “Work on ABC-9 here?” Carry on; ask-panel.sh ticket --wait says once the user has answered
 == rows
 s1: {"offer":{"key":"ABC-9","link":"https://one.example/t/ABC-9","problem":{"kind":"failed","why":"No such ticket"},"site":"one.example","tracker":"Sample"}}
 s2: {"offer":{"again":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
-s3: none
+s3: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
 s4: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
 == press s2 notNow
 == kept
 s1.json: Sample ABC-1, for this process, only you can read it: yes
+s3.json: Sample ABC-2, for a session that has ended, only you can read it: yes
 s4.json: Sample ABC-1, for this process, only you can read it: yes
 == log
 panel.log has none of a ticket's words
@@ -120,6 +121,48 @@ panel.log has none of a ticket's description
 Whozmove's folder has none of a ticket's description in any file
 panel.log has none of a note's, a field's or a why's words
 panel.log has none of a new ticket's words
+## a closed conversation's ticket: kept on its row through a restart while it's listed, offered once it runs
+## again, and let go once its row has gone
+== row c1
+== row c2
+== start c1 ABC-1
+== start c2 ABC-2
+== rows
+c1: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+c2: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-2","link":"https://one.example/t/ABC-2","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
+== ended c1
+== ended c2
+== rows
+c1: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+c2: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-2","link":"https://one.example/t/ABC-2","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
+== kept
+c1.json: Sample ABC-1, for a session that has ended, only you can read it: yes
+c2.json: Sample ABC-2, for a session that has ended, only you can read it: yes
+== relaunch
+== rows
+c1: {"bound":{"ended":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","tracker":"Sample"}}
+c2: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
+== kept
+c1.json: Sample ABC-1, for a session that has ended, only you can read it: yes
+c2.json: Sample ABC-2, for a session that has ended, only you can read it: yes
+== row c1
+== rows
+c1: {"offer":{"again":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+c2: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
+== press c1 use
+== rows
+c1: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+c2: {"bound":{"ended":true,"key":"ABC-2","link":"https://one.example/t/ABC-2","site":"one.example","tracker":"Sample"}}
+== gone c2
+== rows
+c1: {"bound":{"groups":[{"id":"7","kind":"board","name":"The board"}],"key":"ABC-1","link":"https://one.example/t/ABC-1","readAt":"(when read)","site":"one.example","state":{"kind":"doing","name":"Doing"},"steps":[{"id":"5","name":"Finish","needs":[],"to":{"kind":"done","name":"Done"}}],"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+== kept
+c1.json: Sample ABC-1, for this process, only you can read it: yes
+== relaunch
+== rows
+c1: {"offer":{"again":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-1","tracker":"Sample","type":"Task"}}
+== kept
+c1.json: Sample ABC-1, for this process, only you can read it: yes
 ## moves
 == row s5
 == row s6
@@ -572,17 +615,31 @@ s8: {"key":"ABC-5"}
 s9: none
 == ask s8 ticket
 created: ABC-5: https://one.example/t/ABC-5. It's this session's ticket now: ask-panel.sh ticket --wait reads it
+== row s20
+== draft s20 {"title": "Saved cards: a test for the update", "group": "ABC", "type": "Task"}
+shown on your row: “Create this ticket?”, once Sample has said ABC takes it. Carry on; ask-panel.sh ticket --wait says once the user has answered
+== fails unsent
+== press-draft s20 create
+== drafts
+s7: {"key":"ABC-4"}
+s8: {"key":"ABC-5"}
+s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
+== ask s20 ticket
+can't now: the new ticket couldn't be created: Couldn't reach it. It waits on the row for the user's Try Again. Tell the user; ask-panel.sh ticket --wait then waits for them
 == draft s9 {"title": "Saved cards: a test for the update", "group": "ABC", "type": "Task"}
 shown on your row: “Create this ticket?”, once Sample has said ABC takes it. Carry on; ask-panel.sh ticket --wait says once the user has answered
 == drafts
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 == ended s9
 == drafts
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 == ask s9 ticket
 refused: this session has no ticket. The user gives it one on the new conversation card, or ask with ask-panel.sh ticket-use <key or link>, which they answer on its row
 == row s11
@@ -593,6 +650,7 @@ shown on your row: “Create this ticket?”, once Sample has said ABC takes it.
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"creating":{"tracker":"Sample"},"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","site":"one.example","title":"A","tracker":"Sample","type":"Task"}}
 == fails refused
 == press-draft s11 create
@@ -600,6 +658,7 @@ s11: {"creating":{"tracker":"Sample"},"draft":{"at":"(when)","checked":true,"gro
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"creating":{"tracker":"Sample"}}
 == ask s11 ticket
 not yet: Turned away as it is. Ask the user what to change, then draft it again
@@ -612,12 +671,14 @@ nothing taken
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"creating":{"tracker":"Sample"},"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 == press-draft s11 notYet
 == drafts
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: none
 == draft s11 {"title": "Saved cards: a test for the update", "group": "ABC", "type": "Task"}
 shown on your row: “Create this ticket?”, once Sample has said ABC takes it. Carry on; ask-panel.sh ticket --wait says once the user has answered
@@ -629,6 +690,7 @@ made ABC-6 on one.example, from {"group":"ABC","title":"Saved cards: a test for 
 s7: {"key":"ABC-4"}
 s8: {"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"key":"ABC-6"}
 == ask s11 ticket
 created: ABC-6: https://one.example/t/ABC-6. It's this session's ticket now: ask-panel.sh ticket --wait reads it
@@ -641,6 +703,7 @@ shown on your row: “Create this ticket?”, once Sample has said ABC takes it.
 s7: {"key":"ABC-4"}
 s8: {"draft":{"at":"(when)","group":"ABC","instead":"ABC-5","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"},"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"key":"ABC-6"}
 == ask s8 ticket
 can't now: the new ticket waits until the user signs in with Sample's sign-in again, on Whozmove's panel. Tell the user; ask-panel.sh ticket --wait then waits for them
@@ -653,6 +716,7 @@ shown on your row: “Create this ticket?”, once Sample has said ABC takes it.
 s7: {"key":"ABC-4"}
 s8: {"draft":{"at":"(when)","group":"ABC","instead":"ABC-5","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"},"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"key":"ABC-6"}
 s10: {"draft":{"at":"(when)","group":"ABC","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 == ask s10 ticket
@@ -665,6 +729,7 @@ shown on your row: “Create this ticket?”, once Sample has said ABC takes it.
 s7: {"key":"ABC-4"}
 s8: {"draft":{"at":"(when)","group":"ABC","instead":"ABC-5","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"},"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"key":"ABC-6"}
 s10: {"draft":{"at":"(when)","group":"ABC","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s12: {"draft":{"at":"(when)","group":"ABC","problem":{"kind":"signIn","why":"You aren't signed in"},"site":"two.example","title":"A","tracker":"Sample","type":"Task"}}
@@ -676,6 +741,7 @@ not yet: two.example isn't a site the user is signed in to (they're on one.examp
 s7: {"key":"ABC-4"}
 s8: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","instead":"ABC-5","site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"},"key":"ABC-5"}
 s9: none
+s20: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","problem":{"kind":"failed","why":"Couldn't reach it"},"site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s11: {"key":"ABC-6"}
 s10: {"draft":{"at":"(when)","checked":true,"group":"ABC","groupKind":"board","site":"one.example","title":"Saved cards: a test for the update","tracker":"Sample","type":"Task"}}
 s12: none
@@ -734,6 +800,9 @@ s8: Try Again for checking a new ticket in ABC
 s8: Create Ticket for a new ticket in ABC
 Sample one.example: ABC-5 created
 s8 works on Sample ABC-5 now (Create Ticket)
+s20 asked ticket-draft: a new Sample ticket in ABC, shown on its row
+s20: Create Ticket for a new ticket in ABC
+Sample one.example: a new ticket in ABC not created (7)
 s9 asked ticket-draft: a new Sample ticket in ABC, shown on its row
 s11 starts a new Sample ticket
 s11 asked ticket-draft: a new Sample ticket in ABC, shown on its row
@@ -868,14 +937,14 @@ Reading your tickets through Whozmove (acme-api), its foot: Other Sample tools i
 == ask s5 ticket-use ABC-2
 shown on your row: “Work on ABC-2 here?” Carry on; ask-panel.sh ticket --wait says once the user has answered
 == rows
-s1: none
+s1: {"bound":{"ended":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","tracker":"Sample"}}
 s2: none
 s3: none
 s4: none
 s5: {"offer":{"key":"ABC-2","link":"https://one.example/t/ABC-2","reads":{"project":"acme-api","tracker":"Sample"},"site":"one.example","state":{"kind":"doing","name":"Doing"},"title":"Made-up words of ABC-2","tracker":"Sample","type":"Task"}}
 == press s5 use
 == rows
-s1: none
+s1: {"bound":{"ended":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","tracker":"Sample"}}
 s2: none
 s3: none
 s4: none
@@ -974,7 +1043,7 @@ waiting: reading your tickets: ask again in a few seconds, or with --wait
 can't now: Whozmove couldn't read them on one.example (Couldn't reach it): ask again in a minute
 == signout
 == rows
-s1: none
+s1: {"bound":{"ended":true,"key":"ABC-1","link":"https://one.example/t/ABC-1","site":"one.example","tracker":"Sample"}}
 s2: none
 s3: none
 s4: none
@@ -1139,21 +1208,22 @@ a key there's no ticket for: <div class="options under-box st-plist tk-list" dat
 
 == The row: its tag
 none: 
-started from Create a ticket, none yet: <span class="tag tk-row tk-new" data-tknew="s1" aria-label="New ticket"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">New ticket</span></span>
-…and once it has one: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
-reading: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span></span>
-read: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
-done: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, Done, done" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-done">Done</span></span>
-dropped: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, Won’t Do, dropped" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-dropped">Won’t Do</span></span>
-a kind it doesn't know counts as to do: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, Odd, to do" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-todo">Odd</span></span>
-couldn't read it: <span class="tag tk-row needs" data-tk="s1" aria-label="PAY-142, couldn’t read it now" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">couldn’t read it now</span></span>
-…read before, so it says where it stood: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
-sign in again: <span class="tag tk-row needs" data-tk="s1" aria-label="PAY-142, sign in again" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">sign in again</span></span>
-allow its sign-in: <span class="tag tk-row needs" data-tk="s1" aria-label="PAY-142, allow its sign-in" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">allow its sign-in</span></span>
-asked to slow down: <span class="tag tk-row" data-tk="s1" aria-label="PAY-142" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span></span>
+started from Create a ticket, none yet: <span class="tag tag-key tk-row tk-new" data-tknew="s1" aria-label="New ticket"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">New ticket</span></span>
+…and once it has one: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
+reading: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span></span>
+read: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
+done: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, Done, done" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-done">Done</span></span>
+dropped: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, Won’t Do, dropped" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-dropped">Won’t Do</span></span>
+a kind it doesn't know counts as to do: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, Odd, to do" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-todo">Odd</span></span>
+couldn't read it: <span class="tag tag-key tk-row needs" data-tk="s1" aria-label="PAY-142, couldn’t read it now" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">couldn’t read it now</span></span>
+…read before, so it says where it stood: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142, In Progress, under way" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-doing">In Progress</span></span>
+sign in again: <span class="tag tag-key tk-row needs" data-tk="s1" aria-label="PAY-142, sign in again" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">sign in again</span></span>
+allow its sign-in: <span class="tag tag-key tk-row needs" data-tk="s1" aria-label="PAY-142, allow its sign-in" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span><span class="tk-rs tk-problem">allow its sign-in</span></span>
+asked to slow down: <span class="tag tag-key tk-row" data-tk="s1" aria-label="PAY-142" title="Open PAY-142 in your browser"><svg class="tk-i" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"/></svg><span class="tk-rk">PAY-142</span></span>
 
 == The row: its card
 read: <div class="card-head"><span class="pill tk-pill tk-doing">In Progress</span><span class="c-ref">PAY-142 · Bug</span><span class="end">High</span></div><div class="card-title c-title">Login button does nothing on Safari</div><div class="tk-cl"><span class="tk-lab">Part of</span><span>PAY-120 Checkout works in every browser</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span>Payments · Sprint 14</span></div><div class="tk-cl"><span class="tk-lab">Board</span><span>Payments board · Sprint 14</span></div><div class="tk-cl"><span class="tk-lab">Next</span><span class="tk-steps"><span class="tag tk-step tk-doing">In Review</span><span class="tag tk-step tk-todo">To Do</span></span></div><div class="c-foot tk-foot">Press to open it in your browser, on acme.atlassian.net</div>
+kept for a conversation that had ended, not read: <div class="card-head"><span class="c-ref">PAY-142</span></div><div class="tk-cl">Its conversation has ended: it’s read again once that runs. Press its tag to open it.</div>
 one project, no parent, no steps: <div class="card-head"><span class="pill tk-pill tk-doing">In Progress</span><span class="c-ref">PAY-142 · Bug</span><span class="end">High</span></div><div class="card-title c-title">Login button does nothing on Safari</div><div class="tk-cl"><span class="tk-lab">Project</span><span>Web</span></div><div class="c-foot tk-foot">Press to open it in your browser, on acme.atlassian.net</div>
 several boards, a team: <div class="card-head"><span class="pill tk-pill tk-doing">In Progress</span><span class="c-ref">PAY-142 · Bug</span><span class="end">High</span></div><div class="card-title c-title">Login button does nothing on Safari</div><div class="tk-cl"><span class="tk-lab">Part of</span><span>PAY-120 Checkout works in every browser</span></div><div class="tk-cl"><span class="tk-lab">Boards</span><span>Payments board<br>Web board · Sprint 2</span></div><div class="tk-cl"><span class="tk-lab">Team</span><span>Checkout</span></div><div class="tk-cl"><span class="tk-lab">Next</span><span class="tk-steps"><span class="tag tk-step tk-doing">In Review</span><span class="tag tk-step tk-todo">To Do</span></span></div><div class="c-foot tk-foot">Press to open it in your browser, on acme.atlassian.net</div>
 a group of a kind it has no word for: <div class="card-head"><span class="pill tk-pill tk-doing">In Progress</span><span class="c-ref">PAY-142 · Bug</span><span class="end">High</span></div><div class="card-title c-title">Login button does nothing on Safari</div><div class="tk-cl"><span class="tk-lab">Part of</span><span>PAY-120 Checkout works in every browser</span></div><div class="tk-cl"><span class="tk-lab">Group</span><span>Odd</span></div><div class="tk-cl"><span class="tk-lab">Next</span><span class="tk-steps"><span class="tag tk-step tk-doing">In Review</span><span class="tag tk-step tk-todo">To Do</span></span></div><div class="c-foot tk-foot">Press to open it in your browser, on acme.atlassian.net</div>
@@ -1246,6 +1316,10 @@ The website keeps them.</div><div class="q-help">To change anything, say so in t
 in a project that reads none of your tickets yet: <div class="perm tk-draft" data-tkdraft="s1" data-tracker="Jira" data-at="1999999940000" data-state="checked:ready"><div class="q-top"><span class="card-title">Create this ticket?</span></div><div class="tk-cl"><span class="tk-lab">Title</span><span class="tk-val">Saved cards vanish after an update</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span class="tk-val">PAY</span></div><div class="tk-cl"><span class="tk-lab">Type</span><span class="tk-val">Bug</span></div><div class="tk-cl"><span class="tk-lab">Priority</span><span class="tk-val">High</span></div><div class="tk-cl"><span class="tk-lab">Part of</span><span class="tk-val">PAY-120</span></div><div class="q-help">Its description:</div><div class="tk-note">Since 3.2, every saved card is gone from the iOS app.
 The website keeps them.</div><div class="q-help">To change anything, say so in the conversation, and it shows here again.</div><div class="q-help">Also lets conversations in acme-shop read your Jira tickets through Whozmove.</div><div class="perm-actions"><button data-act="notYet">Not Yet</button><button class="perm-allow" data-act="create">Create Ticket</button></div></div>
 …while it's created, which says no more of it: <div class="perm tk-draft" data-tkdraft="s1" data-tracker="Jira" data-at="1999999940000" data-state="checked:creating"><div class="q-top"><span class="card-title">Create this ticket?</span></div><div class="tk-cl"><span class="tk-lab">Title</span><span class="tk-val">Saved cards vanish after an update</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span class="tk-val">PAY</span></div><div class="tk-cl"><span class="tk-lab">Type</span><span class="tk-val">Bug</span></div><div class="tk-cl"><span class="tk-lab">Priority</span><span class="tk-val">High</span></div><div class="tk-cl"><span class="tk-lab">Part of</span><span class="tk-val">PAY-120</span></div><div class="q-help">Its description:</div><div class="tk-note">Since 3.2, every saved card is gone from the iOS app.
+The website keeps them.</div><div class="q-help tk-moving">Creating it…</div></div>
+in a project that starts tickets by themselves: what it's given as it's made: <div class="perm tk-draft" data-tkdraft="s1" data-tracker="Jira" data-at="1999999940000" data-state="checked:ready"><div class="q-top"><span class="card-title">Create this ticket?</span></div><div class="tk-cl"><span class="tk-lab">Title</span><span class="tk-val">Saved cards vanish after an update</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span class="tk-val">PAY</span></div><div class="tk-cl"><span class="tk-lab">Type</span><span class="tk-val">Bug</span></div><div class="tk-cl"><span class="tk-lab">Priority</span><span class="tk-val">High</span></div><div class="tk-cl"><span class="tk-lab">Part of</span><span class="tk-val">PAY-120</span></div><div class="q-help">Its description:</div><div class="tk-note">Since 3.2, every saved card is gone from the iOS app.
+The website keeps them.</div><div class="q-help">To change anything, say so in the conversation, and it shows here again.</div><div class="q-help">Assigned to you and labelled whozmove: Whozmove starts it when a folder is free</div><div class="perm-actions"><button data-act="notYet">Not Yet</button><button class="perm-allow" data-act="create">Create Ticket</button></div></div>
+…while it's created, which says it no more: <div class="perm tk-draft" data-tkdraft="s1" data-tracker="Jira" data-at="1999999940000" data-state="checked:creating"><div class="q-top"><span class="card-title">Create this ticket?</span></div><div class="tk-cl"><span class="tk-lab">Title</span><span class="tk-val">Saved cards vanish after an update</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span class="tk-val">PAY</span></div><div class="tk-cl"><span class="tk-lab">Type</span><span class="tk-val">Bug</span></div><div class="tk-cl"><span class="tk-lab">Priority</span><span class="tk-val">High</span></div><div class="tk-cl"><span class="tk-lab">Part of</span><span class="tk-val">PAY-120</span></div><div class="q-help">Its description:</div><div class="tk-note">Since 3.2, every saved card is gone from the iOS app.
 The website keeps them.</div><div class="q-help tk-moving">Creating it…</div></div>
 signed in to two sites, so it names the one: <div class="perm tk-draft" data-tkdraft="s1" data-tracker="Jira" data-at="1999999940000" data-state="checked:ready"><div class="q-top"><span class="card-title">Create this ticket?</span></div><div class="tk-cl"><span class="tk-lab">Title</span><span class="tk-val">Saved cards vanish after an update</span></div><div class="tk-cl"><span class="tk-lab">Project</span><span class="tk-val">PAY</span></div><div class="tk-cl"><span class="tk-lab">On</span><span class="tk-val">acme.atlassian.net</span></div><div class="tk-cl"><span class="tk-lab">Type</span><span class="tk-val">Bug</span></div><div class="tk-cl"><span class="tk-lab">Priority</span><span class="tk-val">High</span></div><div class="tk-cl"><span class="tk-lab">Part of</span><span class="tk-val">PAY-120</span></div><div class="q-help">Its description:</div><div class="tk-note">Since 3.2, every saved card is gone from the iOS app.
 The website keeps them.</div><div class="q-help">To change anything, say so in the conversation, and it shows here again.</div><div class="perm-actions"><button data-act="notYet">Not Yet</button><button class="perm-allow" data-act="create">Create Ticket</button></div></div>

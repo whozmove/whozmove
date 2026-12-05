@@ -52,6 +52,12 @@ out=$(
     "hand-kept s4 ABC-1" "row s4" "ask s4 ticket" "relaunch" "rows" "ask s4 ticket" "press s4 use" "rows" \
     "fails failed" "ask s1 ticket-use ABC-2" "rows" "ask s1 ticket-use ABC-2" "rows" "ask s1 ticket-use ABC-9" "rows" \
     "press s2 notNow" "kept" "log" 2>&1 | same_times
+  echo "## a closed conversation's ticket: kept on its row through a restart while it's listed, offered once it runs"
+  echo "## again, and let go once its row has gone"
+  mkdir -p "$T/closed"
+  HOME="$T/closed" "$APP" --print-tickets "row c1" "row c2" "start c1 ABC-1" "start c2 ABC-2" "rows" "ended c1" "ended c2" \
+    "rows" "kept" "relaunch" "rows" "kept" "row c1" "rows" "press c1 use" "rows" "gone c2" "rows" "kept" \
+    "relaunch" "rows" "kept" 2>&1 | same_times
   echo "## moves"
   mkdir -p "$T/moves"
   note='{"note": "Ready: pull request 57"}'
@@ -111,6 +117,7 @@ out=$(
     "press-draft s7 create" "took" "drafts" "ask s7 ticket" "ask s7 ticket" "read s7" "ask s7 ticket" "menu s7" \
     "start s8 ABC-1" "fails failed" "draft s8 $task" "drafts" "ask s8 ticket" "press-draft s8 create" "drafts" \
     "press-draft s8 check" "drafts" "press-draft s8 create" "took" "drafts" "ask s8 ticket" \
+    "row s20" "draft s20 $task" "fails unsent" "press-draft s20 create" "drafts" "ask s20 ticket" \
     "draft s9 $task" "drafts" "ended s9" "drafts" "ask s9 ticket" \
     "row s11" "create s11" "draft s11 {\"title\": \"A\", \"group\": \"ABC\", \"type\": \"Task\", \"priority\": \"\"}" \
     "drafts" "fails refused" "press-draft s11 create" "drafts" "ask s11 ticket" "draft s11 $task" "press-draft s11 check" \

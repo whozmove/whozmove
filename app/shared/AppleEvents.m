@@ -25,6 +25,15 @@ NSAppleEventDescriptor *AppleEventEvery(FourCharCode cls, NSAppleEventDescriptor
     return [spec coerceToDescriptorType:typeObjectSpecifier];
 }
 
+NSAppleEventDescriptor *AppleEventElement(FourCharCode cls, NSInteger index, NSAppleEventDescriptor *of) {
+    NSAppleEventDescriptor *spec = [NSAppleEventDescriptor recordDescriptor];
+    [spec setDescriptor:[NSAppleEventDescriptor descriptorWithTypeCode:cls] forKeyword:keyAEDesiredClass];
+    [spec setDescriptor:[NSAppleEventDescriptor descriptorWithEnumCode:formAbsolutePosition] forKeyword:keyAEKeyForm];
+    [spec setDescriptor:[NSAppleEventDescriptor descriptorWithInt32:(SInt32)index] forKeyword:keyAEKeyData];
+    [spec setDescriptor:of ?: NSAppleEventDescriptor.nullDescriptor forKeyword:keyAEContainer];
+    return [spec coerceToDescriptorType:typeObjectSpecifier];
+}
+
 NSAppleEventDescriptor *AskQuietly(pid_t pid, NSAppleEventDescriptor *specifier, NSTimeInterval timeout) {
     if (!MayActOnOtherApps()) return nil;
     NSAppleEventDescriptor *event =
@@ -42,7 +51,11 @@ NSAppleEventDescriptor *AskQuietly(pid_t pid, NSAppleEventDescriptor *specifier,
 
 NSArray<NSString *> *AskEvery(pid_t pid, FourCharCode cls, FourCharCode property, NSAppleEventDescriptor *of,
                               NSTimeInterval timeout) {
-    NSAppleEventDescriptor *list = AskQuietly(pid, AppleEventProperty(property, AppleEventEvery(cls, of)), timeout);
+    return AskList(pid, AppleEventProperty(property, AppleEventEvery(cls, of)), timeout);
+}
+
+NSArray<NSString *> *AskList(pid_t pid, NSAppleEventDescriptor *specifier, NSTimeInterval timeout) {
+    NSAppleEventDescriptor *list = AskQuietly(pid, specifier, timeout);
     if (!list) return nil;
     if (list.descriptorType != typeAEList) return @[list.stringValue ?: @""];
     NSMutableArray<NSString *> *values = [NSMutableArray array];

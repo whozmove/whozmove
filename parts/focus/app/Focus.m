@@ -121,12 +121,26 @@ static NSArray<NSDictionary *> *WindowsOnScreen(void) {
 }
 
 // Whether you're at the Mac: your session on the screen, unlocked (macOS's record of the session says so in a key it
-// doesn't document) and awake, and the keyboard or the mouse used in the last few minutes.
-BOOL AtTheMac(void) {
+// doesn't document) and awake, and the keyboard or the mouse used in the last few minutes. It's asked several times a
+// second on the main thread, and asking macOS for the session's record was nearly all it cost, so a record that says
+// you're on the screen, unlocked, is kept there for half a second (by the Mac's awake time, which a clock set back
+// doesn't move): one beat's askers share it. Kept, it can only say you're here, for a moment after you lock the
+// screen, never that you're away once you're back; the display's sleep and the time since your last key or click are
+// asked each time, as Compact at Breaks asks before each key it types.
+static BOOL OnScreenUnlocked(void) {
+    static NSTimeInterval keptUntil;
+    BOOL main = NSThread.isMainThread;
+    NSTimeInterval up = NSProcessInfo.processInfo.systemUptime;
+    if (main && up < keptUntil) return YES;
     NSDictionary *session = CFBridgingRelease(CGSessionCopyCurrentDictionary());
-    if (![session[(__bridge NSString *)kCGSessionOnConsoleKey] boolValue]
-        || [session[@"CGSSessionScreenIsLocked"] boolValue] || CGDisplayIsAsleep(CGMainDisplayID()))
-        return NO;
+    BOOL on = [session[(__bridge NSString *)kCGSessionOnConsoleKey] boolValue]
+        && ![session[@"CGSSessionScreenIsLocked"] boolValue];
+    if (main) keptUntil = on ? up + 0.5 : 0;
+    return on;
+}
+
+BOOL AtTheMac(void) {
+    if (!OnScreenUnlocked() || CGDisplayIsAsleep(CGMainDisplayID())) return NO;
     return CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState, kCGAnyInputEventType)
         < kAwayAfterSeconds;
 }
@@ -148,6 +162,18 @@ BOOL AtTheMac(void) {
     [self noteSeen:rows];
 }
 
+// How long after your last key or click you're taken to be using the app in front. macOS tells how long it's been since
+// either with no permission asked; what was typed, or where, it never tells.
+static const CFTimeInterval kInUseWithin = 5;
+
+- (BOOL)inUse {
+    id<Host> front = [self.core hostFor:NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier];
+    if (!front || !SaysWhatItShows(front)) return NO;
+    CGEventSourceStateID state = kCGEventSourceStateHIDSystemState;
+    return CGEventSourceSecondsSinceLastEventType(state, kCGEventKeyDown) < kInUseWithin
+        || CGEventSourceSecondsSinceLastEventType(state, kCGEventLeftMouseDown) < kInUseWithin;
+}
+
 - (BOOL)listed:(NSString *)sessionId in:(NSArray<Row *> *)rows {
     return sessionId && [[rows valueForKey:@"sessionId"] containsObject:sessionId];
 }
@@ -155,8 +181,9 @@ BOOL AtTheMac(void) {
 // When you last looked at each session, for the page to count what it replied before then as read: you stayed on it
 // for a moment, in the app in front, while at the Mac. So a reply you watch come in counts, and so does one you
 // switch to, but not one marked as the one you're on while you're somewhere else: Claude's conversation while the
-// terminal in front shows a plain shell, or while you're in another app.
-- (void)noteSeen:(NSArray<Row *> *)rows {
+// terminal in front shows a plain shell, or while you're in another app. Each second, on the rows as last read too
+// (Rows), as what goes by it takes you to be there while it keeps moving: whether any row's mark moved.
+- (BOOL)noteSeen:(NSArray<Row *> *)rows {
     NSString *on = [self lookingAt:rows];
     double now = NSDate.date.timeIntervalSince1970 * 1000;
     if (!(on == self.looking || [on isEqualToString:self.looking])) {
@@ -166,7 +193,14 @@ BOOL AtTheMac(void) {
         if (!self.seenAt) self.seenAt = [NSMutableDictionary dictionary];
         self.seenAt[on] = @(now);
     }
-    for (Row *row in rows) row.seenAt = self.seenAt[row.sessionId];
+    BOOL moved = NO;
+    for (Row *row in rows) {
+        NSNumber *seen = self.seenAt[row.sessionId];
+        if (seen == row.seenAt || [seen isEqual:row.seenAt]) continue;
+        row.seenAt = seen;
+        moved = YES;
+    }
+    return moved;
 }
 
 // The session you're looking at, if any: the one the app in front shows (the session in the terminal's tab, or the

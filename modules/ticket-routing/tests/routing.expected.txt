@@ -8,6 +8,8 @@
 {"<repos>/acme-shop":"main","<repos>/acme-shop-checkout":"checkout","<repos>/billing":"team-billing"}
 ## kept
 routes.json (none): none
+## place PAY-142
+  place: {"kind":"own","set":false}
 == A Team field that lists no options (looked up as you type): the guide offers no field
 ## lookup
 ## team PAY-142 checkout
@@ -54,6 +56,16 @@ Ticket routing: acme-shop's way changed
   → {"asked":6,"git":true,"key":"PAY-142","name":"acme-shop","place":{"folder":"<repos>/acme-shop-checkout","kind":"folder","value":{"id":"10","name":"checkout"},"where":"<repos>/acme-shop-checkout"},"project":"<repos>/acme-shop","way":{"field":{"id":"customfield_10001","name":"Team"},"kind":"field"}}
 ## kept
 routes.json (600): {"<repos>/acme-shop":{"at":"(when)","runs":{"field":{"id":"customfield_10001","name":"Team"},"folders":{"10":{"folder":"<repos>/acme-shop-checkout","name":"checkout"},"11":{"folder":"<repos>/billing","name":"billing"},"12":{"folder":null,"name":"web"}},"kind":"field","site":"acme.example","tracker":"Sample"}}}
+## place PAY-142
+  place: {"folder":"<repos>/acme-shop-checkout","kind":"folder","set":true,"value":{"id":"10","name":"checkout"}}
+## place PAY-150
+  place: {"kind":"own","set":true,"value":{"id":"12","name":"web"},"why":"noFolder"}
+## place PAY-151
+  place: {"kind":"own","set":true,"why":"noValue"}
+## place PAY-152
+  place: {"kind":"own","set":true,"why":"unread"}
+## place PAY-142 <repos>/elsewhere
+  place: {"kind":"own","set":false,"why":"gone"}
 == Changed by hand: billing's folder outside the project is let go; billing's own worktree in its place again
 ## team PAY-142 checkout
 ## ask PAY-142

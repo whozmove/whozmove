@@ -5,7 +5,7 @@
 
 // ---- What the app calls ----
 
-// The newest rows, about once a second; while something moves, the newest data waits (renderWhenSettled), but for the
+// The newest rows, as they change (each second between, tick); while something moves, the newest data waits (renderWhenSettled), but for the
 // session you're on changing in its app (another tab in a terminal, another conversation in Claude), which shows at once,
 // as a press here does, cutting short what's moving. The strips under the list aren't in it, so they keep time on their
 // own, each module's through core.updates (Spotify's song line).
@@ -20,6 +20,14 @@ window.update = (sessions, now) => {
     render();
   } else renderWhenSettled();
   for (const updated of core.updates) updated(now);
+};
+
+// Time has moved on and the rows haven't changed (the app sends them whole only when they have, and reads them only
+// every few seconds while nothing works): the same update with the rows the page has, so clocks, what changes with time
+// and the strips' own lines go on as each second's update had them. Nothing before the first rows have come, as after a
+// reload.
+window.tick = (now) => {
+  if (state.last) update(state.last.sessions, now);
 };
 
 // Whether anything of the panel can be seen (parts/glass): hidden from the menu bar, or with the screen asleep or

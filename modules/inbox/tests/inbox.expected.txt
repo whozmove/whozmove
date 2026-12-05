@@ -1,8 +1,10 @@
 No words: give the message on stdin
 8,001 characters: a message may be 8,000 characters at most: put the rest in a file and give its path
 8,000 characters: (nothing)
-A key in the words: it has something shaped like a key in it: take it out, and say where it's kept
-A key in what it's about: it has something shaped like a key in it: take it out, and say where it's kept
+A key in the words: it has something shaped like a key, token or password in it (a GitHub token): take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A key in what it's about: it has something shaped like a key, token or password in it (a GitHub token): take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password set by its name: it has something shaped like a key, token or password in it (a password set as DB_PASSWORD): take it out, and say where it's kept instead (as ${NAME}, or the file it's in)
+A password that's kept elsewhere: (nothing)
 Five kept, in the order the lead reads them: urgent stop (Moss), question node (Moss), question J12 (Pip), report J12 (Pip), note tidy (Pip)
 Another project's inbox: none
 Next for the lead: urgent stop

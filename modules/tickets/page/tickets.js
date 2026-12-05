@@ -235,8 +235,7 @@ const rowTicket = (sid) => state.last.sessions.find((s) => s.sessionId === sid)?
 // After the row's name, while Claude works too: its ticket, or "New ticket", on a row shown briefly as on a whole one
 // (a chat beside the folded panel), with its card and what it says when the ticket can't be read.
 const rowTicketTag = (row) => ticketTagHTML(row.s.sessionId, row.s.ticket?.bound, row.s.ticket?.creating);
-core.slots.name.push(rowTicketTag);
-core.slots.brief.push(rowTicketTag);
+core.slots.key.push(rowTicketTag);
 core.presses.push(['.tk-row[data-tk]', (tag) => native({ type: 'openTicket', sessionId: tag.dataset.tk })]);
 core.pointerTargets.push('.tk-row[data-tk]', '.tk-row[data-tknew]', '.tk-chip', '.tk-res', '.tk-act', '.tk-use button',
   '.tk-move button', '.tk-draft button');

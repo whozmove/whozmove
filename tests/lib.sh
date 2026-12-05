@@ -72,7 +72,7 @@ built_app() {
     echo "$WHOZMOVE_APP"
     return
   fi
-  tools/compile.sh "$1/Whozmove" -O0 >&2 || return 1
+  tools/compile.sh "$1/Whozmove" -O0 >&2 && tools/compile.sh --helper "$1/Whozmove Helper" -O0 >&2 || return 1
   echo "$1/Whozmove"
 }
 
@@ -132,6 +132,17 @@ info = ctypes.create_string_buffer(136)  # struct proc_bsdinfo, whose fifth fiel
 libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
 if libc.proc_pidinfo(int(sys.argv[1]), 3, ctypes.c_uint64(0), info, 136) == 136:  # PROC_PIDTBSDINFO
     print(int.from_bytes(info.raw[16:20], "little"))
+' "$1"
+}
+# A process's state, as the kernel numbers it: 2 running or sleeping (macOS no longer tells the two apart here), 4
+# stopped (Ctrl+Z), 5 ended but not yet reaped.
+status_of() {
+python3 -I -c '
+import ctypes, sys
+info = ctypes.create_string_buffer(136)  # struct proc_bsdinfo, whose second field is the state
+libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+if libc.proc_pidinfo(int(sys.argv[1]), 3, ctypes.c_uint64(0), info, 136) == 136:  # PROC_PIDTBSDINFO
+    print(int.from_bytes(info.raw[4:8], "little"))
 ' "$1"
 }
 # Claude Code's sandbox refuses a Unix socket (making one, or reaching one that was made), and a test that waits on a

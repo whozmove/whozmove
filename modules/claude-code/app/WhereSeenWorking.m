@@ -64,8 +64,8 @@ static BOOL WithinAny(NSString *folder, NSArray<NSString *> *places) {
 }
 
 // A record blocks no one unless its process is Node, which could be an older Claude Code from npm, and then it only
-// holds the session's asks back. The rows are up to a second old, so the registry and the processes are read again
-// here. What stays open: a real Claude Code started in that same folder can take up a session that has ended, as
+// holds the session's asks back. The rows are up to a few seconds old, so the registry and the processes are read
+// again here. What stays open: a real Claude Code started in that same folder can take up a session that has ended, as
 // resuming it there would, which anything running as you can do.
 - (NSString *)whyNot:(Row *)row speakFrom:(pid_t)process {
     NSArray<NSNumber *> *copies = ClaudeCopiesOf(row.sessionId, process, self.programOf);

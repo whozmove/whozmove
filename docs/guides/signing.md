@@ -26,8 +26,9 @@ This needs a membership of Apple's Developer Program, as the account holder.
 ## Each build
 
 `./build.sh`, or Deploy in Whozmove, says before signing that macOS will ask for your signing keychain's password a
-few times, each time codesign uses your key as it signs Betterleaks, which Keys looks with, and Whozmove. Give it each
-time, and press **Allow**. The keychain is locked again as soon as signing ends, so it's open only for those boxes.
+few times, each time codesign uses your key as it signs Betterleaks, which Keys looks with, Whozmove Helper, which
+starts the programs Whozmove runs for your projects, and Whozmove. Give it each time, and press **Allow**. The keychain
+is locked again as soon as signing ends, so it's open only for those boxes.
 The key lets Apple's own tools ask for it, each asking every time; you allow only the boxes that follow a build of
 yours.
 

@@ -18,21 +18,32 @@ pick going in), with when a press on what's only just appeared counts.
 ## What it owns
 
 - `page/rows.js`: a session's row (`rowHTML`), what's on it (`chatHTML`, the line saying what it's doing while it works,
-  `workLineHTML`, `workHTML`, `whereHTML`, `noteHTML`,
-  `stepLine`: a module's note on a line of its own with `line`, and one in your move's colour giving way to any other),
-  a module's ask line, what waits on you in a few words after its priority's name or a mark, with "+N"
-  (`askLineHTML`: the module's words and attributes, its own press), in a bubble coloured by how pressing it is
-  (`isAsk`, the note's `look`), ending in its one action (the note's `act`, its button drawn by `askActHTML`), its
-  cards in their order (`rowCard`, `openingCard`), its details at the end of its lines
-  (`detailsHTML`, parts/details), what where it runs and open twice say in theirs (`placeCardHTML`, `twiceCardHTML`), the app it runs in (`hostOf`, `worktreeChip`), the modules' places on it (`slot`, `core.slots`, with whether Claude's line is there for theirs at its end, `row.claudeLine`, whether the row asks something of you and for what, `row.asking` and `row.askWant`, whose one action another module may give, `askAct`, whether the bottom line's end is drawn, `row.placeEnd` (never while the row asks), and whether it is drawn at the end of the row's note, `row.endAtNote`: on a row shown briefly, with what stays on the bottom line whatever its end does before it, `placeStays`; the title line's gap before what goes at its end, and the time's width after it),
-  the list's groups' HTML (`groupsHTML`), whether a row is in view
-  (`rowInView`), its times kept
-  ticking without the list being drawn again (`tickTimes`), and the strip at its far edge: whose strip the pointer is
-  on, marked in place as hover looks and drawn so from `state.edgePointed` (state.js), on the side the app says the
-  reader would open to (`readerSide`, as `far-left`), there whatever card is open on the row; and what a row keeps
-  while Settings' Show Conversation Text is off (`state.conversationShown`, set by the bridge's
-  `setConversationShown`): Claude's line only
-  where `conversationLine` keeps it, and the dot saying the row's state in words (`dotWords`).
+  `workLineHTML`, `workHTML`, `whereHTML`, `noteHTML`, `stepLine`: a module's note on a line of its own with `line`, and
+  one in your move's colour giving way to any other), a module's ask line, what waits on you in a few words after its
+  priority's name or a mark, with "+N" (`askLineHTML`: the module's words and attributes, its own press), in a bubble
+  coloured by how pressing it is (`isAsk`, the note's `look`), ending in its one action (the note's `act`, its button
+  drawn by `askActHTML`), its cards in their order (`rowCard`, `openingCard`), its details at the end of its lines
+  (`detailsHTML`, parts/details), what where it runs and open twice say in theirs (`placeCardHTML`, `twiceCardHTML`),
+  the app it runs in (`hostOf`, `worktreeChip`), the modules' places on it (`slot`, `core.slots`, with whether Claude's
+  line is there for theirs at its end, `row.claudeLine`, whether the row asks something of you and for what,
+  `row.asking` and `row.askWant`, whose one action another module may give, `askAct`, whether the bottom line's end is
+  drawn, `row.placeEnd` (never while the row asks), and whether it is drawn at the end of the row's note,
+  `row.endAtNote`: on a row shown briefly, with what stays on the bottom line whatever its end does before it,
+  `placeStays`; the title line's gap before what goes at its end, and the time's width after it), the work's key right
+  after a row's name (`core.slots.key`: a module's key for the work) in one look for every key (`.tag-key`, rows.css), a
+  track filled to how far several are together (`stepTrackHTML`'s `fill`), the list's groups' HTML (`groupsHTML`, with
+  what the modules put at a group's foot, `core.slots.groupFoot`, inside its body so it folds with it, each line keyed
+  by `data-foot` for morph, and a folded header counting what a module's row stands for: its `sessions` and, as a
+  number, its `waits`, `rowSessions` and `rowWaits`), a row a module makes saying the session it speaks for (`for`,
+  drawn as `data-for`) and the rows it takes the place of (`was`, `data-was`, which morph moves from), the one line a
+  row says moves to another row (`carry`: its card, its ask line or Claude's line, marked `data-carry` with the session
+  it speaks for, else its own, which morph carries), whether a row is
+  in view (`rowInView`, which finds a session with no row of its own on the row speaking for it), its times kept ticking
+  without the list being drawn again (`tickTimes`), and the strip at its far edge: whose strip the pointer is on, marked
+  in place as hover looks and drawn so from `state.edgePointed` (state.js), on the side the app says the reader would
+  open to (`readerSide`, as `far-left`), there whatever card is open on the row; and what a row keeps while Settings'
+  Show Conversation Text is off (`state.conversationShown`, set by the bridge's `setConversationShown`): Claude's line
+  only where `conversationLine` keeps it, and the dot saying the row's state in words (`dotWords`).
 - `page/fresh.js`: whether a card or button has only just been shown, so a press on it doesn't count yet (`justShown`,
   `shownFor`, `showAgain`, `FRESH_MS`), and how a request was answered here (`answered`).
 - `page/rows.css`: the row, and the strip and bar at its far edge.
@@ -46,7 +57,11 @@ the list's HTML and what the cards go by, as part.json lists:
 
 - **The bridge's hooks** are where the modules plug into a row (`core.slots`, `core.rowCards`, `core.hosts`,
   parts/bridge). A module that puts something of its own after the context ring for a while marks the row
-  `place-gives-way` (through `core.slots.rowClass`), and where the session runs makes way for it first (rows.css).
+  `place-gives-way` (through `core.slots.rowClass`), and where the session runs makes way for it first (rows.css). A
+  module whose rows have little room on their title line (a module's row that stands for several sessions: a name, a
+  count or a key, and a track) marks them `tight` the same way: the row part cuts the name before what follows it
+  (rows.css), and what sits after the name keeps to its fewest words there, as each module that puts something there
+  says.
 - **The list** draws it (`groupsHTML`, `tickTimes`, parts/list, in the groups its `listGroups` gives), and it reads from
   the list whose move it is (`waitsOnYou`, `isRead`, `view`, `lastActive`, `projectOf`, `ago`, `elapsed`,
   `minutesLeft`).

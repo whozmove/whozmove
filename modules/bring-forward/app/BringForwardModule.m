@@ -14,6 +14,7 @@
 #import "Links.h"
 #import "Notice.h"
 #import "HeldKeys.h"
+#import "Text.h"
 
 // How often the keys are looked at while a session is picked, and how late a look may be: soon enough after they
 // come down, and each look costs a few microseconds.
@@ -136,6 +137,9 @@ static int PrintHeldKeys(void) {
 // The Chief's pick, or "session" for one picked that isn't listed; nil for nothing.
 @property (copy) NSString *noticeFor;
 @property (assign) CFAbsoluteTime noticeAt;
+// The pair of keys picked, as an index into kPairs: kept, as the keys are looked at 20 times a second and reading the
+// preferences each time was nearly all of what a look cost. Read again whenever the pick changes (keepKeys).
+@property (strong) NSNumber *keptPair;
 @end
 
 @implementation BringForwardModule
@@ -160,6 +164,7 @@ static int PrintHeldKeys(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if ([[defaults stringForKey:kKeys] isEqualToString:@"fn-control"])
         [defaults setObject:@(kPairs[0].key) forKey:kKeys];
+    [self keepKeys];
     NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
     [center addObserver:self selector:@selector(screensSlept) name:NSWorkspaceScreensDidSleepNotification object:nil];
     [center addObserver:self selector:@selector(screensWoke) name:NSWorkspaceScreensDidWakeNotification object:nil];
@@ -222,8 +227,18 @@ static int PrintHeldKeys(void) {
                                                          @"hold the keys";
     if ([self.core.send conversationHostOf:row])
         return @"Claude Desktop can't open this conversation by itself: open it there";
-    return @"It runs where Bring Forward can't bring it forward: only sessions in Ghostty, iTerm2 and Claude Desktop "
-           @"can be";
+    return [NSString stringWithFormat:@"It runs where Bring Forward can't bring it forward: only sessions in %@ can be",
+                                      [self reachableNames]];
+}
+
+// The apps whose sessions can be picked (canPick:), by name, as the core lists them: the terminals the panel types into,
+// then the apps that keep conversations of their own ("Ghostty, iTerm2, Terminal or Claude Desktop").
+- (NSString *)reachableNames {
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (id<Host> host in [[self.core hostsThat:@protocol(TypingHost)]
+             arrayByAddingObjectsFromArray:[self.core hostsThat:@protocol(ConversationHost)]])
+        if (![names containsObject:host.name]) [names addObject:host.name];
+    return NamesOr(names);
 }
 
 #pragma mark The keys
@@ -278,10 +293,13 @@ static int PrintHeldKeys(void) {
     [self.core.focus open:@{@"sessionId": listed.sessionId, @"pid": @(listed.pid)}];
 }
 
-// The line under the header says it from now, for a while (notices).
+// The line under the header says it from now, for a while (notices), as the beep that goes with it: notices are
+// gathered as the rows are read, so they're read now, and again just after its while is up, so it goes then.
 - (void)noticeOf:(NSString *)what {
     self.noticeFor = what;
     self.noticeAt = CFAbsoluteTimeGetCurrent();
+    [self.core.rows refresh];
+    [self.core.rows readAt:NSDate.date.timeIntervalSince1970 + kNoticeFor + 1];
 }
 
 // What the line under the header says of the last hold, for a minute, while it's still so: the session picked no longer
@@ -317,11 +335,18 @@ static int PrintHeldKeys(void) {
     return @(kPairs[0].key);
 }
 
-- (size_t)pair {
-    NSString *key = self.keysKey;
+- (size_t)pairOf:(NSString *)key {
     for (size_t i = 0; i < sizeof kPairs / sizeof *kPairs; i++)
         if ([key isEqualToString:@(kPairs[i].key)]) return i;
     return 0;
+}
+
+- (void)keepKeys {
+    self.keptPair = @([self pairOf:self.keysKey]);
+}
+
+- (size_t)pair {
+    return self.keptPair ? self.keptPair.unsignedLongValue : [self pairOf:self.keysKey];
 }
 
 - (CGEventFlags)keys {
@@ -415,9 +440,9 @@ static int PrintHeldKeys(void) {
         picked:^NSString * { return picked; }
         pick:^(NSString *choice) { [weakSelf pickSession:choice]; }];
     session.page = @"Bring Forward";
-    NSString *what = @"Hold the keys to bring this session forward from any app, its terminal tab or its conversation "
-                     @"in Claude Desktop, as a press on its row does. Sessions in Ghostty, iTerm2 and Claude Desktop "
-                     @"can be picked.";
+    NSString *what = [NSString stringWithFormat:@"Hold the keys to bring this session forward from any app, its "
+                                                @"terminal tab or its conversation in Claude Desktop, as a press on "
+                                                @"its row does. Sessions in %@ can be picked.", [self reachableNames]];
     session.foot = gone ? [NSString stringWithFormat:@"%@ %@", gone, what] : what;
     // Claude Desktop's conversation comes forward only once Whozmove may control Claude Desktop: the way there. Looked
     // at without asking macOS to offer the permission, as Settings is drawn every second while it shows.
@@ -442,6 +467,7 @@ static int PrintHeldKeys(void) {
         picked:^NSString * { return weakSelf.keysKey; }
         pick:^(NSString *choice) {
             [NSUserDefaults.standardUserDefaults setObject:choice forKey:kKeys];
+            [weakSelf keepKeys];
             [weakSelf picksChanged];
         }];
     keys.page = @"Bring Forward";

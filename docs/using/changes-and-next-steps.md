@@ -69,16 +69,24 @@ there's work to go.
 Once everything is pushed, a branch other than the repo's default with no pull request shows **No pull request** where
 its pull requests would be, with **Create PR**. Pressed, or rested on, its details open in the row: the branch it goes
 into, the repo's default to begin with; press that to pick another of the repo's branches on GitHub, then **Create
-PR** or **Create Draft PR**. It shows once GitHub has said the branch has none, so it needs `gh`.
+PR** or **Create Draft PR**. It shows once GitHub has said the branch has none, so it needs `gh`. GitHub is asked
+again within a minute of a push, and while you're at the Mac with the panel showing, once a minute while the session
+works and every 15 minutes otherwise, so a pull request opened on GitHub's site takes **Create PR** away within 15
+minutes; resting on **No pull request** asks at once, on the row of a session working in that checkout.
 
 ## One session speaks for each checkout
 
 One session speaks for each checkout, and only its row has the checkout's numbers, next steps and Deploy: of the
-sessions running in that checkout, the one that edited files there last, whatever it has done since, so several chats
-in one checkout don't all show the same. Notes it wrote elsewhere don't count, and a row is always about the checkout
-its session runs in: one that edits files in another checkout doesn't take that checkout's steps or Deploy (which wait
-while its agent works there). When no session there has edited it, the session you used last there speaks for it, one
-still running first, so work left in a checkout keeps its steps. **Git**, on the panel's back, turns the next steps and
-Deploy, or just Deploy, off.
+sessions running in that checkout, the one that edited files there last, whatever it has done since, so several chats in
+one checkout don't all show the same. Notes it wrote elsewhere don't count, and a row is always about the checkout its
+session runs in: one that edits files in another checkout doesn't take that checkout's steps or Deploy (which wait while
+its agent works there). When no session there has edited it, the session you used last there speaks for it, one still
+running first, so work left in a checkout keeps its steps. A session that runs outside any checkout (in the folder above
+some) shows the one it last edited files in; where no session runs, that one is read again only when a session edits
+there, when one ends a turn while work there isn't yet committed, pushed or in a pull request, when its branch is
+switched, or when you come to that session's row or open its numbers, so no git runs in it while no session is working
+there. What changes there in between, from your editor, a script or the session's own shell commands where there was
+nothing to commit or push (a formatter, a package install, stashed changes brought back), shows at the next of those.
+**Git**, on the panel's back, turns the next steps and Deploy, or just Deploy, off.
 
 [All of Using Whozmove](README.md) · [Back to the README](../../README.md)

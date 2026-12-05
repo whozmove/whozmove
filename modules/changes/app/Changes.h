@@ -17,6 +17,20 @@ NSArray<NSDictionary *> *ParseDiff(NSString *diff);
 // anyway. Plain, for the tests.
 BOOL ChangesCountDue(BOOL watched, BOOL changed, BOOL editsMoved, NSTimeInterval since, NSTimeInterval sinceChange,
                      NSTimeInterval sinceFirstUnread, NSTimeInterval quietEvery);
+// Whether a checkout only visited (its row's checkout says `visited`) is due a count, `since` seconds after its last:
+// once it has been read since (`readSince`, its git status, as the git module reads such a checkout only when a session
+// edits there, ends a turn there while something there isn't committed, pushed or in a pull request, its branch
+// changes, or you come to its row), or its editors' lines there have moved (`editsMoved`) and those edits have settled
+// (CheckoutSettled: `sinceEdit` seconds after the latest, `sinceFirstUnread` after the first seen moving), 3s after its
+// last at the least. Nothing else: no file event or timer. Plain, for the tests.
+BOOL ChangesVisitCountDue(BOOL readSince, BOOL editsMoved, NSTimeInterval sinceEdit, NSTimeInterval sinceFirstUnread,
+                          NSTimeInterval since);
+// Whether a checkout's commits not on GitHub yet (`waiting` of them) are due a read ahead, `since` seconds after the
+// last: never more often than every 3s; a checkout macOS tells of, once anything they're read from has moved
+// (`moved`: a commit, a branch, the branch they're ahead of) or every `quietEvery` seconds; one it doesn't, every 3s;
+// one only visited, once it has been read since (`readSince`) alone. Plain, for the tests.
+BOOL ChangesOutgoingDue(NSInteger waiting, NSTimeInterval since, BOOL watched, BOOL visited, BOOL moved,
+                        BOOL readSince, NSTimeInterval quietEvery);
 
 @interface Changes : NSObject
 // Where what each session edited comes from: its agent (AgentWork's editsOf:).

@@ -14,6 +14,8 @@
 @interface ChangesModule : NSObject <Module, FilesAtLines>
 @property (weak) Core *core;
 @property (strong) Changes *changes;
+// When each session's changes view was last opened, in ms since 1970, which its row says (rows.md's `changes`).
+@property (strong) NSMutableDictionary<NSString *, NSNumber *> *openedAt;
 @end
 
 // The scopes the changes view has, as git splits what it shows: not staged (new files included), staged, and the
@@ -42,7 +44,8 @@ static int PrintChanges(Core *core, NSArray<NSString *> *arguments) {
 
 // `Whozmove --print-count-due`: whether a checkout's changes are due a count for sample states (ChangesCountDue): not
 // watched or watched, changed or not, its editors' lines moved or not, seconds since its last count, since the latest
-// change and since the first one not counted. As JSON, then quit. The module's tests check it.
+// change and since the first one not counted; then whether one only visited is (ChangesVisitCountDue), and whether
+// commits not on GitHub are due a read ahead (ChangesOutgoingDue). As JSON, then quit. The module's tests check it.
 static int PrintCountDue(void) {
     NSMutableArray *due = [NSMutableArray array];
     for (NSArray *c in @[@[@NO, @NO, @NO, @1, @0, @0], @[@NO, @NO, @YES, @1, @0, @0], @[@NO, @NO, @NO, @3, @0, @0],
@@ -59,7 +62,35 @@ static int PrintCountDue(void) {
                          @(ChangesCountDue([c[0] boolValue], [c[1] boolValue], [c[2] boolValue], [c[3] doubleValue],
                                            [c[4] doubleValue], [c[5] doubleValue], 1800))]];
     }
-    return PrintJSON(due);
+    // A checkout only visited: read since its last count or not, its editors' lines moved or not, seconds since their
+    // latest edit there and since the first seen moving, and since the last count.
+    NSMutableArray *visited = [NSMutableArray array];
+    for (NSArray *c in @[@[@YES, @NO, @0, @0, @3], @[@YES, @NO, @0, @0, @1], @[@NO, @YES, @1, @1, @3],
+                         @[@NO, @YES, @2, @2, @3], @[@NO, @YES, @1, @10, @3], @[@NO, @NO, @0, @0, @3],
+                         @[@NO, @NO, @0, @0, @3600]])
+        [visited addObject:@[[NSString stringWithFormat:@"%@, %@, %@s since the latest edit, %@s since the first, %@s "
+                                                         @"since the last count",
+                              [c[0] boolValue] ? @"read since" : @"not read since",
+                              [c[1] boolValue] ? @"edits moved" : @"edits still", c[2], c[3], c[4]],
+                             @(ChangesVisitCountDue([c[0] boolValue], [c[1] boolValue], [c[2] doubleValue],
+                                                    [c[3] doubleValue], [c[4] doubleValue]))]];
+    // Its commits not on GitHub: waiting or not, a few seconds and an hour after the last read ahead, watched (what
+    // they're read from moved or not), not watched, or only visited (read since or not).
+    NSMutableArray *ahead = [NSMutableArray array];
+    for (NSArray *c in @[@[@0, @3, @"watched", @YES, @NO], @[@2, @1, @"watched", @YES, @NO],
+                         @[@2, @3, @"watched", @YES, @NO], @[@2, @3, @"watched", @NO, @NO],
+                         @[@2, @1800, @"watched", @NO, @NO], @[@2, @3, @"not watched", @NO, @NO],
+                         @[@2, @3, @"visited", @YES, @YES], @[@2, @3, @"visited", @YES, @NO],
+                         @[@2, @3600, @"visited", @NO, @NO]]) {
+        BOOL visits = [c[2] isEqual:@"visited"];
+        NSString *what = visits ? [c[4] boolValue] ? @"visited, read since" : @"visited, not read since"
+                                : [c[2] isEqual:@"watched"] ? [c[3] boolValue] ? @"watched, moved" : @"watched, still"
+                                                            : c[2];
+        [ahead addObject:@[[NSString stringWithFormat:@"%@ waiting, %@s since the last, %@", c[0], c[1], what],
+                           @(ChangesOutgoingDue([c[0] integerValue], [c[1] doubleValue], [c[2] isEqual:@"watched"],
+                                                visits, [c[3] boolValue], [c[4] boolValue], 1800))]];
+    }
+    return PrintJSON(@{@"counted": due, @"visited": visited, @"readAhead": ahead});
 }
 
 // Names in a sentence: "A, B or C".
@@ -81,6 +112,7 @@ static NSString *ListedWithOr(NSArray<NSString *> *names) {
     // What each session edited is its agent's to say.
     self.changes = [Changes new];
     self.changes.core = core;
+    self.openedAt = [NSMutableDictionary dictionary];
     return self;
 }
 
@@ -99,6 +131,7 @@ static NSString *ListedWithOr(NSArray<NSString *> *names) {
         @"readChanges": ^(NSDictionary *msg) {
             NSString *sid = msg[@"sessionId"], *scope = msg[@"scope"];
             if (![sid isKindOfClass:NSString.class]) return;
+            weakSelf.openedAt[sid] = @(NSDate.date.timeIntervalSince1970 * 1000);
             // Made JSON off the main thread: a large view would hold up everything else here.
             [weakSelf.changes viewOf:sid scope:ScopeOf(scope) done:^(NSString *json) {
                 if (json) [weakSelf.core.page call:@"showChanges" arguments:[@"..." stringByAppendingString:json]];
@@ -123,7 +156,20 @@ static NSString *ListedWithOr(NSArray<NSString *> *names) {
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase {
     if (phase != RowPhaseWork) return;
     [self.changes refreshFor:rows];
-    for (Row *row in rows) row.changes = [self.changes rowChangesOf:row];
+    NSMutableSet<NSString *> *listed = [NSMutableSet set];
+    for (Row *row in rows) {
+        NSDictionary *changes = [self.changes rowChangesOf:row];
+        NSNumber *opened = row.sessionId ? self.openedAt[row.sessionId] : nil;
+        if (opened) {
+            NSMutableDictionary *withOpened = [changes mutableCopy] ?: [NSMutableDictionary dictionary];
+            withOpened[@"openedAt"] = opened;
+            changes = withOpened;
+        }
+        row.changes = changes;
+        if (row.sessionId) [listed addObject:row.sessionId];
+    }
+    for (NSString *sid in self.openedAt.allKeys)
+        if (![listed containsObject:sid]) [self.openedAt removeObjectForKey:sid];
 }
 
 - (BOOL)working {

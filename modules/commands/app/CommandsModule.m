@@ -340,6 +340,31 @@ static int PrintCompactTime(void) {
     return PrintJSON(out);
 }
 
+// A terminal session's agent for --print-command-logs' Keep: the result Claude Code gives a switch kept ("Kept model as
+// …") is there at once, the draft may always be edited, and each Backspace it's told to press to take the filler out
+// is counted. It answers only what the end of a /model asks of an agent, so it names no protocol.
+@interface SampleKeepAgent : NSObject
+@property (assign) int backspaces;
+@end
+
+@implementation SampleKeepAgent
+- (NSString *)resultOf:(NSString *)command since:(id)mark { return @"Kept model as claude-sonnet-5-5"; }
+- (NSString *)resultApplies:(NSString *)field value:(NSString *)value result:(NSString *)result { return nil; }
+- (BOOL)resultSavedDefault:(NSString *)result { return NO; }
+- (void)releaseDefaults:(NSString *)field saved:(BOOL)saved {}
+- (void)noteSwitchOf:(NSString *)sessionId to:(NSString *)model {}
+- (NSDictionary *)switchAskedIn:(NSString *)sessionId { return nil; }
+- (Reason *)whyNotEditDraft:(NSString *)sessionId pid:(pid_t)pid { return nil; }
+- (void)deleteFillerIn:(id<TypingHost>)terminal tab:(NSString *)tab { self.backspaces++; }
+@end
+
+// Commands' own steps for Keep pressed on a terminal session's "Switch model?" and for the next look for a command's
+// result, named here so the print run takes them in the order the app does.
+@interface Commands (KeepAndWatch)
+- (void)keptModel:(Command *)command;
+- (void)awaitResult:(Command *)command tries:(int)tries;
+@end
+
 @interface CommandsModule : NSObject <Module, SessionCompacting>
 @property (weak) Core *core;
 @property (strong) Commands *commands;
@@ -353,7 +378,10 @@ static int PrintCompactTime(void) {
 // for a /compact whose focus holds a made-up token, that the token is in none of it. Then that /compact is really sent,
 // going in by itself, to the session named Compacter in that home, which no terminal or Claude Desktop holds, so it
 // goes no further than the line that says why it wasn't sent, as a print run never types or sends anything; and
-// whether panel.log has that line and the token. The token is made as it starts and never printed.
+// whether panel.log has that line and the token. The token is made as it starts and never printed. Before that, as it
+// needs no row, when a terminal session's "Switch model?" shows: with nothing answered on its row, with an answer 2
+// seconds ago (not shown) or 30 seconds ago, and with no question asked; and that Keep pressed there takes the filler
+// out with one Backspace, and the result that follows presses none.
 // modules/commands/tests/test.sh compares it with a recorded copy.
 static int PrintCommandLogs(Core *core) {
     if (HomeIsYourOwn()) {
@@ -376,6 +404,35 @@ static int PrintCommandLogs(Core *core) {
     NSString *compact = CommandLogged(@"compact", focus);
     say(@"A /compact with a focus holding a made-up token", [compact containsString:token] ? @"the token's in it"
                                                                                             : compact);
+    NSDictionary *asked = @{@"from": @"claude-sonnet-5-5", @"to": @"claude-haiku-5-5", @"tokens": @152000};
+    NSDate *now = NSDate.date;
+    for (NSArray *each in @[@[@"asked, nothing answered on its row", asked, NSNull.null],
+                            @[@"answered on its row 2 seconds ago", asked, [now dateByAddingTimeInterval:-2]],
+                            @[@"answered on its row 30 seconds ago", asked, [now dateByAddingTimeInterval:-30]],
+                            @[@"no question asked", NSNull.null, NSNull.null]]) {
+        NSDictionary *question = TerminalSwitchQuestion(each[1] == NSNull.null ? nil : each[1],
+                                                        each[2] == NSNull.null ? nil : each[2], now);
+        say([@"Switch model?, " stringByAppendingString:each[0]],
+            !question ? (each[1] == NSNull.null ? @"nothing" : @"not shown")
+                      : [NSString stringWithFormat:@"Switch to %@ from %@, %@ tokens", question[@"to"],
+                                                   question[@"from"], question[@"tokens"]]);
+    }
+    // Keep pressed on a terminal session's "Switch model?" while its /model's result is still looked for: Keep ends the
+    // command and takes the filler out with one Backspace, and the result that follows ("Kept model as …") finds it
+    // ended, so no second Backspace takes a character of the draft. A Commands of its own, so no row's state is touched.
+    Commands *keeping = [[Commands alloc] initWithPage:nil window:nil core:core];
+    SampleKeepAgent *keeper = [SampleKeepAgent new];
+    Row *kept = [[Row alloc] initWithFields:@{@"sessionId": @"s-kept", @"pid": @(getpid())}];
+    Command *keep = [[Command alloc] initWithText:@"/model claude-haiku-5-5" field:@"model"
+                                            value:@"claude-haiku-5-5" forRow:kept];
+    keep.agent = (id)keeper;
+    keep.stage = CommandWaiting;
+    keep.askedInPanel = keep.switchAnswerGiven = YES;
+    [keeping keptModel:keep];
+    [keeping awaitResult:keep tries:1];
+    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1]];
+    say(@"Switch model?, Keep pressed on its row, then its result",
+        [NSString stringWithFormat:@"%d Backspace%@", keeper.backspaces, keeper.backspaces == 1 ? @"" : @"s"]);
     CommandsModule *module = nil;
     for (id each in core.modules.all)
         if ([each isKindOfClass:CommandsModule.class]) module = each;
@@ -453,6 +510,8 @@ static int PrintCommandLogs(Core *core) {
             row.switchAsk = ended ? nil : [self.commands switchQuestionFor:row];
             // After those, as a change still going in is one reason it couldn't.
             row.noCompact = CantCompactNow([self.core.send reachOf:row]);
+            // Another app changed what allowed the switches at the foot of its mode menu, so they're off: its row says.
+            row.switchesChanged = SwitchesChangedLine(self.core.allowed, row);
         }
     } else if (phase == RowPhaseListed) {
         [self.commands keepPicksOf:rows];

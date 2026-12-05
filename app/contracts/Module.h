@@ -105,7 +105,8 @@ typedef NS_ENUM(NSInteger, AppPermission) {
 @end
 
 // One of the groups on an app's page, under its plain switches (One Task's Who May Hand You Tasks): a heading over a
-// card of its rows, each an AppSwitch, an AppChoice, an AppTime or an AppPage, and a line under the card; a group with no rows is
+// card of its rows, each an AppSwitch, an AppChoice, an AppTime, an AppPage or an AppStatus (drawn as a row: its title
+// over what `now` says, with its button), and a line under the card; a group with no rows is
 // only its line. Its place among the page's groups is its order (lower first), with those other modules add to the
 // app among them. Shown only while `shown` says so; while `enabled` says NO, its rows are dimmed and can't be pressed
 // (One Task's own, while it's off). Each nil for always, as are the heading and the line for none.
@@ -118,6 +119,9 @@ typedef NS_ENUM(NSInteger, AppPermission) {
 @property (copy) BOOL (^enabled)(void);
 // A choice that matters more than most on its page, which its heading says, with Important after it.
 @property BOOL important;
+// Run as the back is told, while the group is on the page it shows (not while it's on another page, or the panel isn't
+// turned over): for a group whose rows say what's read from elsewhere, so it's read only while its page is open.
+@property (copy) void (^seen)(void);
 @end
 
 // A row in one of the groups on an app's page that opens a page of its own (a project's, on Tickets'): its title, what
@@ -136,7 +140,9 @@ typedef NS_ENUM(NSInteger, AppPermission) {
 // fixed; `now`, read as the back is drawn, says the rest: {said, note, ok, button, busy}, where said is a word or two
 // on its right ("Installed"), note a line under its heading, ok whether all's well (its tick), button its button's
 // title, if it has one now, and busy whether what a press set going is still under way (the button waits meanwhile);
-// or nil while it has nothing to say, which leaves the card out. A press runs `press`.
+// or nil while it has nothing to say, which leaves the card out. A press runs `press`, but for a button whose `opens`
+// is "settings": that one opens Settings on the panel's back, where Whozmove's own switches are (Usage Gear), for your
+// press there.
 @interface AppStatus : NSObject
 + (instancetype)statusWithKey:(NSString *)key title:(NSString *)title now:(NSDictionary *(^)(void))now
                         press:(void (^)(void))press;
@@ -389,6 +395,34 @@ typedef NS_ENUM(NSInteger, CompactEnd) {
 - (NSArray<AppGroup *> *)settingsForProject:(NSString *)project;
 @end
 
+// What a new ticket a conversation makes in a project is given as it's made, and what its card says of that before
+// your press, which the pulling module keeps (the label's word is its own): {labels: [words], assignToYou: YES, says},
+// or nil for nothing. The module that makes tickets asks it for the project of the session drafting one, with where
+// the draft goes (its tracker, its site, nil until it's known, and its group: a Jira project's key), and sets nothing
+// of its own. The core finds it (moduleThat:).
+@protocol TicketMarks <NSObject>
+- (NSDictionary *)marksForNewTicketIn:(NSString *)project tracker:(NSString *)tracker site:(NSString *)site
+                                group:(NSString *)group;
+@end
+
+// The new conversation card opened in a folder, which the starts module keeps, for a press elsewhere (a line on the
+// panel's back) whose way forward is a conversation there: the panel comes up, turns back to its list with the
+// keyboard, and opens the card in that folder, as New Conversation does. The core finds it (moduleThat:).
+@protocol NewConversations <NSObject>
+- (void)openStartIn:(NSString *)folder;
+@end
+
+// Where a ticket starts in a project by the project's way, which the ticket-routing module keeps, for a module that
+// starts tickets itself rather than through the card. Plain data: {kind: own (a new worktree of its own, named after
+// its key), here (the project's own folder) or folder, folder (for folder: one of the project's worktrees, its real
+// path), why (with own: for now only, as noValue, noFolder, gone or unread, so it isn't started), set (whether the
+// project has a way yet)}. The ticket is named by its tracker, site and key; for a way by a field its own values are
+// read from its tracker first. `done` on the main thread. The core finds it (moduleThat:).
+@protocol TicketRoutes <NSObject>
+- (void)placeOf:(NSString *)key tracker:(NSString *)tracker site:(NSString *)site inProject:(NSString *)project
+           done:(void (^)(NSDictionary *place))done;
+@end
+
 // Each team in the team file as a whole, for a module that shows all of one (the team board), which the team module
 // keeps: [{project, lead, chief, goals, queue, jobs}], plain data (docs/reference/team.md, "Each team as a whole"),
 // the chief being the session you talk to, else the lead. Each job under way says where it is (`underWay`: `you`,
@@ -438,6 +472,12 @@ typedef NS_ENUM(NSInteger, CompactEnd) {
 // word for it is the usage module's (core.gear on the page). The core finds it (moduleThat:).
 @protocol GearFacts <NSObject>
 - (NSDictionary *)gear;
+// Whether Usage Gear is on in Settings, so a nil gear tells off apart from not measured yet.
+- (BOOL)gearSwitchedOn;
+// The usage card shown, for a press elsewhere whose way forward is there (a line on the panel's back saying the gear
+// holds it): the panel turns back to its list, and the card opens, as a press on it opens it. It only shows the card:
+// its seats alone change the gear.
+- (void)showUsageCard;
 @end
 
 // Where keys are kept, as the storage module's Keys knows it, for a module that must never read one (a side question's
@@ -468,6 +508,31 @@ typedef NS_ENUM(NSInteger, CompactEnd) {
 - (NSString *)wordsOnReopen:(Row *)row;
 @end
 
+// The folders a module's part of the rows is read from that other programs write (an agent's own records of its
+// sessions, its hooks' records): while nothing works, the rows are read only every few seconds, and at the next second
+// once something in one of these may have changed, as macOS tells it (FolderWatch). Folders only Whozmove writes don't
+// go in, so a read never sets off the next. Asked on the main thread as each read starts; the rows find them
+// (modulesThat:).
+@protocol ReadsFrom <NSObject>
+- (NSArray<NSString *> *)foldersReadFrom;
+@end
+
+// What agents may do by themselves in a project: Ask me, the default, where anything beyond the code asks you on its
+// row, or Trusted, where they do what their work needs there. No module keeps it, so every project is at Ask me, and
+// the pulling module, which starts a project's tickets only once it's Trusted, starts nothing. A module that does
+// something in a session's name beyond the code asks it first, and still makes its own checks. The core finds it
+// (moduleThat:); with none, every project is at Ask me.
+@protocol ProjectLevels <NSObject>
+// When a project last became Trusted, or nil while it's at Ask me: so a module can tell whether a project is Trusted,
+// and note what held at your press (the lead's folder, Deploy's command) to tell a later change from it. `project` is
+// a folder the app itself chose (a project's header or page), the project's own or any in it, a worktree answering
+// for the repo that lists it as its own; never one a session names, whose own level is whyNotTrusted:'s to say.
+- (NSDate *)trustedAt:(NSString *)project;
+// Shows where the project's level is set, for a press elsewhere that leads to it. It only shows it: what's there
+// alone sets the level.
+- (void)openLevelsFor:(NSString *)project;
+@end
+
 @protocol Module <NSObject>
 // Its name, as the routing table and the tests show it.
 + (NSString *)moduleName;
@@ -478,10 +543,13 @@ typedef NS_ENUM(NSInteger, CompactEnd) {
 - (void)launch;
 // The page has loaded, at the start or again: it's told what the module knows.
 - (void)pageLoaded;
-// Each time the rows are read, once a second and whenever one has something new, before they're read: for what a
-// module checks that often.
+// Once a second, whether or not the rows are read then, and before each read: for what a module checks that often.
+// What it finds that a row should show at once calls the rows' readSoon (or refresh, for a press).
 - (void)tick;
-// Its part of the rows, in one of the phases each read goes through (RowPhase), on the main thread.
+// Its part of the rows, in one of the phases each read goes through (RowPhase), on the main thread. The rows are read
+// each second while a session works, while you use an app that says which session it shows, and at the next second
+// once something they're read from may have changed (ReadsFrom, readSoon); otherwise every few seconds (Rows'
+// kRowsIdleEvery). So what changes with time alone, with nothing to tell it, shows within those few seconds.
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase;
 // Whether it's still working out something that will show in the rows, off the main thread (a read, a count): a print
 // run waits until nothing is.

@@ -69,6 +69,6 @@ provides what the others call, as part.json lists:
 - **Never held while one of its boxes is typed in, or while it's taller than the list's visible part** (`stickyHold`):
   holding it would take the box from under your typing, and a row that tall could never show whole, so its buttons
   would be out of reach.
-- **The copy is only a picture of the row:** made only while the row is held, inert, and without the data the page
-  finds rows by (`stickyCopyOf`), so no part takes it for the row, and nothing on it can take the keyboard or answer a
-  request; a press on it only scrolls back to the row.
+- **The copy is only a picture of the row:** made only while the row is held, inert, and without the data the page finds
+  rows by (`stickyCopyOf`, on morph's `pictureOf`), so no part takes it for the row, and nothing on it can take the
+  keyboard or answer a request; a press on it only scrolls back to the row.

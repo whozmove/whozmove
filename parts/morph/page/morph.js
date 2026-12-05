@@ -12,7 +12,8 @@
 // - other changed text cross-fades, and a row whose height changed otherwise resizes smoothly;
 // - a row or project header that moved slides from where it was, and a new one eases in;
 // - one that left view (its session ended, or it went into a folded group) fades out where it was, while the
-//   rest close the gap.
+//   rest close the gap;
+// - something marked as carried (data-carry) that's in another row now travels there as one (carryAcross).
 const MORPH_MS = 1000, MORPH_EASE = 'cubic-bezier(.2, .8, .2, 1)';
 // A line's box beyond its height (margin, padding, border), which has to fold with it, or a padded card stops at
 // a sliver of padding until the animation ends.
@@ -54,7 +55,7 @@ function rowParts() { return ROW_LINES; }
 // (`:scope > .what`: a line's own text.)
 const PART_TEXT = { '.you': (el) => el.querySelector(':scope > .what')?.textContent,
                     '.claude': (el) => el.dataset.mode + ' ' + wordsOf(el.querySelector(':scope > .what'))?.textContent,
-                    '.perm': (el) => Object.values(el.dataset).join(''),
+                    '.perm': (el) => cardKey(el),
                     '.work:not(.claude)': (el) => (el.querySelector(':scope > .work-note')?.textContent ?? '') + '|'
                                      + (el.querySelector('.prs, .nopr')?.textContent ?? '') + '|'
                                      + [...el.querySelectorAll('[data-step]')].map((s) => s.dataset.step).join(' '),
@@ -73,6 +74,101 @@ const wordsOf = (what) => what?.querySelector('.shine') ?? what;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 function rowKey(row) { return row.dataset.id; }
+
+// Which row each new one takes the place of: [[its id, the old one's]], for a row that wasn't there before, from the
+// rows it names (`was`): the first of them that was there before (`before`, their ids), is gone now, and that no
+// other new row took first. `rows` are the rebuilt list's, in order, each { id, was }.
+function rowTakesPlace(rows, before) {
+  const now = new Set(rows.map((r) => r.id)), taken = new Set(), pairs = [];
+  for (const { id, was } of rows) {
+    if (before.has(id)) continue;
+    const old = was.find((w) => before.has(w) && !now.has(w) && !taken.has(w));
+    if (!old) continue;
+    taken.add(old);
+    pairs.push([id, old]);
+  }
+  return pairs;
+}
+
+// Of the elements marked to be carried from one row to another (`data-carry`: the ask on a module's row that stands for
+// several sessions, moving to its own session's row as they show, and back), the keys of those that are in another row
+// now: `now` and `before` are each [{ key, row }], every element marked, by its key and its row's id. A key marked
+// twice on either side is nobody's, so nothing is carried that might be the wrong one.
+function carriedKeys(now, before) {
+  const once = (list) => {
+    const seen = new Map();
+    for (const { key, row } of list) seen.set(key, seen.has(key) ? null : row);
+    return seen;
+  };
+  const was = once(before), is = once(now);
+  return [...is].filter(([key, row]) => row && was.get(key) && was.get(key) !== row).map(([key]) => key);
+}
+
+// Which of a row's lines (`lines`, each { top, height }) the way a carried element goes, from `from` to `to` (each
+// { top, height }), passes over: their indexes. Those lines are out of its way while it travels, a lane cleared
+// before it enters it (a point at each end of a line, where a line meets its neighbour, doesn't count).
+function carryCrosses(from, to, lines) {
+  const top = Math.min(from.top, to.top), bottom = Math.max(from.top + from.height, to.top + to.height);
+  return lines.flatMap((l, i) => (l.top < bottom - 1 && l.top + l.height > top + 1 ? [i] : []));
+}
+
+// How many of the list's rows, headers and foot lines lie between two of them in its order (`order`, as listOrder
+// gives it; `a` and `b`, either missing counting as none between): a carried element goes only between neighbours,
+// never over another row's words.
+function rowsBetween(order, a, b) {
+  const i = order.indexOf(a), j = order.indexOf(b);
+  return i < 0 || j < 0 ? 0 : Math.max(0, Math.abs(i - j) - 1);
+}
+// The way a carried element goes, from `from` to `to` (each { top, height }), as the list ends up: the lines in its way
+// that are held out of it till it has landed, as indexes, of the row it lands in (`dest`) and of the row it left if
+// that row stays (`source`), each [{ top, height }]; or null, when anything else lies between the two rows (`between`,
+// rowsBetween's, before the rebuild and after), when it isn't carried at all, and simply folds and grows.
+function carryWay(from, to, { source = [], dest = [], between = 0 } = {}) {
+  if (between) return null;
+  return { source: carryCrosses(from, to, source), dest: carryCrosses(from, to, dest) };
+}
+// When a row coming into the list can show without its words lying on another's (`a`: { start, end }, each its
+// { top, height } as the rebuild starts and as it ends up), given the rows moving on past it (`moving`, each
+// { old, end } tops: where it was and where it ends up): the share of the list's motion (0 to 1, its ease's) by when
+// every one of them that ends up below it has moved off it. A row coming into room the rows below are still making
+// waits for it to be made, as nothing is drawn over words.
+function clearsBy(a, moving) {
+  const startBottom = a.start.top + a.start.height, endBottom = a.end.top + a.end.height;
+  let share = 0;
+  for (const m of moving) {
+    if (m.end < endBottom - 1 || m.old >= startBottom - 1) continue;  // ends above it, or was never on it
+    const gain = (m.end - m.old) - (endBottom - startBottom);  // how much more it moves down than the row's foot does
+    share = Math.max(share, gain > 0 ? Math.min(1, (startBottom - 1 - m.old) / gain) : 1);
+  }
+  return share;
+}
+// How long a row coming in (`a`, as for clearsBy) waits, in ms, before it fades in: till the last of the things moving
+// on past its place (`movers`, each { old, end, ms }: a row, a project's header, a group's foot line) has moved off it,
+// each on its own clock (`ms`, a header's quicker; else `span`), after `lead`, when what leaves goes first.
+function arrivalWait(a, movers, lead = 0, span = MORPH_MS) {
+  return Math.round(Math.max(0, ...movers.map((m) => {
+    const share = clearsBy(a, [m]);
+    return share > 0 ? lead + morphTimeAt(share) * (m.ms || span) : 0;
+  })));
+}
+// When the list's motion is `share` done (0 to 1), as a share of its time: the inverse of its ease (morphCurve).
+function morphTimeAt(share) {
+  if (share <= 0) return 0;
+  if (share >= 1) return 1;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (morphCurve(mid) < share) lo = mid; else hi = mid;
+  }
+  return hi;
+}
+
+// Of the elements carried to another row (carriedKeys: `now` and `before`, each [{ key, row }]), those that land at
+// once, not travelling (any not in `animated`: with reduced motion, a list drawn still, one out of sight, one that
+// holds the keyboard, or one with anything in its way), each of which still counts as only just shown where it is.
+function carryLandsAtOnce(now, before, animated = []) {
+  return carriedKeys(now, before).filter((key) => !animated.includes(key));
+}
 
 // Where an element sits in the list's scrolled content, and how wide it is.
 function place(list, el) {
@@ -99,13 +195,22 @@ function snapshot(list) {
   for (const head of list.querySelectorAll('.project[data-key]'))
     heads.set(head.dataset.key, { ...place(list, head), el: head });
   rows.heads = heads;
+  // A group's foot's lines (core.slots.groupFoot, each with its own key, data-foot), as a header is.
+  rows.feet = new Map([...list.querySelectorAll('[data-foot]')].filter((foot) => !foot.closest('.prows.closed'))
+    .map((foot) => [foot.dataset.foot, { ...place(list, foot), el: foot }]));
+  // What's marked to be carried to another row (data-carry), by its key, with its row's id; a key marked twice is in
+  // `marks` all the same, for carriedKeys to leave alone.
+  rows.marks = carryMarks(list).map((m) => ({ ...m, ...place(list, m.el) }));
+  rows.order = listOrder(list);
   for (const row of list.querySelectorAll('.row[data-id]')) {
     const parts = {};
     for (const sel of rowParts()) {
       const el = row.querySelector(':scope > .main > ' + sel);
       // `shape`: where a line that a module animates by itself had its parts, to animate from.
       const line = core.lines[sel];
-      if (el) parts[sel] = { el, text: partText(sel)?.(el), height: el.offsetHeight, shape: line?.shape?.(el) };
+      // `exact`: its height unrounded, which a line carried to another row folds from, so nothing steps as it goes.
+      if (el) parts[sel] = { el, text: partText(sel)?.(el), height: el.offsetHeight, shape: line?.shape?.(el),
+                             exact: el.getBoundingClientRect().height };
     }
     rows.set(rowKey(row), { ...place(list, row), height: row.offsetHeight, parts, el: row,
                             swaps: core.swaps.map((sel) => swapText(row.querySelector(sel))),
@@ -115,19 +220,19 @@ function snapshot(list) {
   return rows;
 }
 
-// Animates an element's inline styles from `from` to `to` over `ms`, then clears them.
-function tween(el, from, to, done, ms = MORPH_MS, ease = MORPH_EASE) {
+// Animates an element's inline styles from `from` to `to` over `ms`, after `delay`, then clears them.
+function tween(el, from, to, done, ms = MORPH_MS, ease = MORPH_EASE, delay = 0) {
   el.style.transition = 'none';
   Object.assign(el.style, from);
   el.offsetHeight;  // apply the start before animating from it
   el.style.transition = Object.keys(to)
-    .map((k) => `${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())} ${ms}ms ${ease}`).join(', ');
+    .map((k) => `${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())} ${ms}ms ${ease} ${delay}ms`).join(', ');
   Object.assign(el.style, to);
   setTimeout(() => {
     el.style.transition = '';
     for (const k of new Set([...Object.keys(from), ...Object.keys(to)])) el.style[k] = '';
     done?.();
-  }, ms + 30);
+  }, ms + delay + 30);
 }
 
 // A line taking new text that rolls like a ticker (the header's build name, Spotify's song): the old text rolls out as
@@ -224,14 +329,15 @@ function chatTimes(delay, eraseLength, writeLength, keeps) {
   return { delay, erase: erase * k, gap: gap * k, write: write * k };
 }
 
-// The list's own height, as keyframes for its easing from `from` to `to`: on the motion's curve from the start, but
-// for the chat lines that give up their room only once their old text has gone (`late`: how much each gives, from
-// when, for how long, on the same curve), so the panel's bottom edge stays with them.
-function listFrames(from, to, late, count = 30) {
+// The list's own height, as keyframes for its easing from `from` to `to` over the rebuild's whole second: on the
+// motion's curve once the rest of the list moves (after `lead`, when what leaves goes first), but for the chat lines
+// that give up their room only once their old text has gone (`late`: how much each gives, from when, for how long, on
+// the same curve, on the rebuild's own clock), so the panel's bottom edge stays with them.
+function listFrames(from, to, late, count = 30, lead = 0) {
   const rest = to - from - late.reduce((sum, l) => sum + l.delta, 0), frames = [];
   for (let i = 0; i <= count; i++) {
     const t = (i / count) * MORPH_MS;
-    let h = from + rest * morphCurve(t / MORPH_MS);
+    let h = from + rest * morphCurve((t - lead) / (MORPH_MS - lead));
     for (const l of late) h += l.delta * morphCurve((t - l.start) / l.ms);
     frames.push({ height: `${h.toFixed(2)}px`, offset: i / count });
   }
@@ -358,7 +464,7 @@ function everyFrame(el, ms, draw, done, gone) {
 // line's place each frame. A line that grows has its room at once, with the rest of the rebuild; one that shrinks keeps
 // its room until its old text has gone. What a module put after Claude's words (.chat-end) is the line's own, never the
 // copy's: it rides the end of the words that show, old then new, so it never crosses them, and lands where it belongs.
-function rewriteLine(el, was, delay = 0, late = null) {
+function rewriteLine(el, was, delay = 0, late = null, lead = 0) {
   const what = el.querySelector(':scope > .what'), label = el.querySelector(':scope > .who');
   const row = el.closest('.row');
   if (!what || !label || !row || !was.el.querySelector(':scope > .what')) return;
@@ -394,7 +500,8 @@ function rewriteLine(el, was, delay = 0, late = null) {
   const oldH = was.height, newH = el.offsetHeight;
   if (newH > oldH + 0.5) {
     el.style.overflow = 'hidden';
-    tween(el, { height: oldH + 'px' }, { height: newH + 'px' }, () => { el.style.overflow = ''; });
+    tween(el, { height: oldH + 'px' }, { height: newH + 'px' }, () => { el.style.overflow = ''; }, MORPH_MS - lead,
+          MORPH_EASE, lead);  // after what leaves has gone (`lead`, morph's)
   } else if (newH < oldH - 0.5) {
     const start = tm.delay + tm.erase, ms = MORPH_MS - start;
     el.style.height = oldH + 'px';
@@ -537,6 +644,160 @@ function fadeAway(list, old, ms = MORPH_MS) {
   list.appendChild(ghost);
   tween(ghost, { opacity: '1', transform: 'translateY(0) scale(1)' },
         { opacity: '0', transform: 'translateY(-4px) scale(0.98)' }, () => ghost.remove(), ms);
+  return ghost;
+}
+
+// ---- What's carried from one row to another ----
+// An element marked `data-carry` that's in another row after a rebuild (carriedKeys: the ask on a module's row that
+// stands for several sessions, going to its own session's row as they show, and back as they fold) travels there as
+// one, in an order that never has it cross words: the rows make room for it first (CARRY_AFTER, by when the list's
+// moves are 83% done, MORPH_EASE; or, when rows leave as it goes, by when they have gone, LEAVE_MS, as the rest only
+// starts to close the gap, which it goes up ahead of), then it goes (CARRY_MS, the list's ease, by when they're 99%
+// done), its copy over the list, from where it was to where the layout ends up, measured as rebuilt, before anything
+// has its starting size; then the lines it passed over write in (CARRY_WRITE_MS, lifting 3px), having stayed out of its
+// way: its new row's, and, when the row it left stays, that row's (carryWay), whose element's room there folds. When
+// the row it left is going, that row's lines in its way fade first, by the time it sets off (carryClears). Its copy is
+// only a picture (pictureOf, as the held row's is), a press on it answering nothing (carryAcross), and the element
+// itself shows where it landed once the list's motion is done, when it's where its copy is. It isn't carried, but folds
+// and grows as any line does, when another row lies between the two (rowsBetween), when it holds the keyboard (a box
+// typed in, which stays in sight), when it's out of sight both where it was and where it goes, and under reduced motion
+// or a list drawn still. Carried or not, what it holds counts as only just shown where it lands (core.carried,
+// carriedAtOnce).
+const CARRY_AFTER = 300, CARRY_MS = 420, CARRY_WRITE_MS = 260;
+// What leaves the list as something carried changes row goes first, faded by when it sets off; the rest then moves.
+const LEAVE_MS = CARRY_AFTER;
+
+// What makes a copy of something on the list only a picture of it (the held row's, sticky.js, and what's carried): none
+// of the data the page's parts find things by, so none of them ever takes the copy for what it copies, no id or tip,
+// none of the inline motion it was copied in the middle of, and nothing that takes the keyboard or a press (inert).
+// Given the copy, once its caller has settled what's its own to settle; returns it.
+function pictureOf(copy) {
+  for (const el of [copy, ...copy.querySelectorAll('*')])
+    for (const name of el.getAttributeNames())
+      if (name.startsWith('data-') || name === 'id' || name === 'title') el.removeAttribute(name);
+  copy.removeAttribute('style');
+  copy.querySelectorAll('[style]').forEach((el) => { el.style.transform = ''; el.style.transition = ''; });
+  copy.inert = true;
+  return copy;
+}
+
+// A picture of a carried element, to travel over the list (pictureOf), without what its line was doing as it went
+// (a chat line's writing, a cross-fade, a fold).
+function carryCopy(el) {
+  const copy = el.cloneNode(true);
+  if (copy.matches('.you, .claude')) settleLine(copy);
+  for (const part of [copy, ...copy.querySelectorAll('*')])
+    part.classList.remove('swap', 'folding', 'arrive', 'is-hover');
+  pictureOf(copy).setAttribute('aria-hidden', 'true');
+  return copy;
+}
+
+// Carries one element (`c`: { key, el, from, to, hold }) from where it was (`from`, its old place and element) to
+// where it lands (`to`), holding back the lines of its new row it passes over (`hold`) till it has. Its copy rides in
+// an empty box of its own (`shield`), which takes the pointer in its place: a press on what's carried, its buttons
+// among them, lands on nothing any part handles, so it never answers anything, and only waits for the element itself,
+// shown where it landed, whose own guard for what's only just shown then holds. Under the header and the strips at
+// the list's edges (z-index 1, as what fades away is), never over them.
+function carryAcross(list, c) {
+  const copy = carryCopy(c.from.el), at = (p) => ({ top: p.top - list.clientTop + 'px', left: p.left + 'px',
+                                                    width: p.width + 'px' });
+  const shield = document.createElement('div');
+  shield.setAttribute('aria-hidden', 'true');
+  Object.assign(shield.style, { position: 'absolute', zIndex: '1', ...at(c.from) });
+  Object.assign(copy.style, { margin: '0', width: '100%', boxSizing: 'border-box' });
+  shield.appendChild(copy);
+  list.appendChild(shield);
+  shield.animate([at(c.from), at(c.to)], { delay: CARRY_AFTER, duration: CARRY_MS, easing: MORPH_EASE, fill: 'both' });
+  c.el.style.visibility = 'hidden';
+  for (const line of c.hold)
+    line.animate([{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+                 { delay: CARRY_AFTER + CARRY_MS, duration: CARRY_WRITE_MS, easing: MORPH_EASE, fill: 'backwards' });
+  setTimeout(() => {
+    shield.remove();
+    // Drawn again meanwhile: what's there now is as it ends up, and what holds the key now counts as only just shown.
+    if (!c.el.isConnected) return carriedAtOnce(list, [c.key]);
+    c.el.style.visibility = '';
+    for (const landed of core.carried) landed(c.el, c.key);
+  }, MORPH_MS + 40);  // once the list's motion is done (as state.settleUntil says), its last points eased too
+}
+
+// What's marked to be carried on the list (data-carry), outside folded groups: each { key, row: its row's id, el }.
+function carryMarks(list) {
+  return [...list.querySelectorAll('.row[data-id] [data-carry]')].filter((el) => !el.closest('.prows.closed'))
+    .map((el) => ({ key: el.dataset.carry, row: rowKey(el.closest('.row[data-id]')), el }));
+}
+// The list's rows, headers and foot lines, in order, for rowsBetween.
+function listOrder(list) {
+  return [...list.querySelectorAll('.row[data-id], .project[data-key], [data-foot]')]
+    .filter((el) => !el.matches('.fading'))
+    .map((el) => (el.matches('.row') ? `row:${el.dataset.id}` : el.matches('.project') ? `head:${el.dataset.key}`
+      : `foot:${el.dataset.foot}`));
+}
+// Tells the modules that each of `keys`, carried to another row without travelling there, is where it lands: what it
+// holds counts as only just shown there all the same (core.carried), so a press meant for where it was never answers
+// it.
+function carriedAtOnce(list, keys) {
+  for (const key of keys) {
+    const el = carryMarks(list).find((m) => m.key === key && !m.el.closest('.fading'))?.el;
+    if (el) for (const landed of core.carried) landed(el, key);
+  }
+}
+
+// The carries in a rebuilt list (`before`, its snapshot): each with where it lands and the lines in its way, of the row
+// it lands in and of the row it left if that stays, measured now, as the list ends up (carryWay). Not for one whose old
+// place and new are both out of the list's visible part, which nobody would see go; nor for one holding the keyboard (a
+// box typed in on a request), which stays in sight to take what's typed; nor for one with another row between the two
+// it goes between: those fold and grow as any line does.
+function carriesIn(list, before) {
+  const marks = carryMarks(list), order = listOrder(list), active = document.activeElement;
+  const top = list.scrollTop, bottom = top + list.clientHeight, off = (p) => p.top + p.height <= top || p.top >= bottom;
+  const linesOf = (row, skip) => (row ? [...row.querySelector(':scope > .main').children].filter((l) => l !== skip)
+    : []);
+  return carriedKeys(marks, before.marks).map((key) => {
+    const { el, row } = marks.find((m) => m.key === key), from = before.marks.find((m) => m.key === key);
+    const to = place(list, el);
+    if ((off(from) && off(to)) || el.contains(active)) return null;
+    const left = [...list.querySelectorAll('.row[data-id]')]
+      .find((r) => r.dataset.id === from.row && !r.matches('.fading') && !r.closest('.prows.closed'));
+    const dest = linesOf(el.closest('.row[data-id]'), el), source = linesOf(left, null);
+    const between = rowsBetween(order, `row:${from.row}`, `row:${row}`)
+      + rowsBetween(before.order, `row:${from.row}`, `row:${row}`);
+    const way = carryWay(from, to, { source: source.map((l) => place(list, l)), dest: dest.map((l) => place(list, l)),
+                                     between });
+    if (!way) return null;
+    return { key, el, row, from, to, hold: [...way.dest.map((i) => dest[i]), ...way.source.map((i) => source[i])] };
+  }).filter(Boolean);
+}
+
+// The room a list scrolled near its end needs as something carried changes row: the rows that leave stop taking room
+// at once (they fade over the list) and the room it lands in starts from nothing, so for a moment the list is shorter
+// than where it was scrolled to, and would be pulled back, everything in it jumping down, with no way for the row kept
+// under the pointer (core.keepStill) to stay. So the shortfall is held as room at the list's foot, and it stays
+// scrolled where it was; and the room shrinks away with the motion, on the same clock as the gap closing (after `lead`,
+// over `span`), so the list ends up exactly as long as it is. A row kept below the gap then stays put all the way (the
+// list scrolls back as fast as the rows move up), and one kept above it (the area's own row, after a press on its
+// count) moves down only by what the list can no longer scroll back, easing as the gap closes, never in one go.
+// Scrolled partway, the row is kept as far as the list can scroll back (waitingKeep), as when a row's details fold; a
+// list too short to scroll has nothing to keep it by.
+function carryRoom(list, scrollWas, lead = 0, span = MORPH_MS) {
+  const short = scrollWas + list.clientHeight - list.scrollHeight;
+  if (short < 0.5) return;
+  const room = document.createElement('div');
+  room.setAttribute('aria-hidden', 'true');
+  list.appendChild(room);
+  tween(room, { height: `${short}px` }, { height: '0px' }, () => room.remove(), span, MORPH_EASE, lead);
+  list.scrollTop = scrollWas;
+}
+
+// The lines of the row a carried element left, gone from the list (`ghost`, its copy fading where it was), that are in
+// the element's way: they go first, by the time it sets off; and the element there, which its own copy stands in for.
+function carryClears(list, ghost, c) {
+  for (const el of ghost.querySelectorAll('[data-carry]')) {
+    if (el.dataset.carry === c.key) el.style.visibility = 'hidden';
+  }
+  const lines = [...(ghost.querySelector(':scope > .main')?.children || [])].filter((l) => l.dataset.carry !== c.key);
+  for (const i of carryCrosses(c.from, c.to, lines.map((l) => place(list, l))))
+    lines[i].animate([{ opacity: 1 }, { opacity: 0 }], { duration: CARRY_AFTER, easing: 'ease-out', fill: 'forwards' });
 }
 
 // Which card on the list a box is in, by the card's data attributes (which request, session or step it's for), so the
@@ -544,7 +805,13 @@ function fadeAway(list, old, ms = MORPH_MS) {
 // end), and to keep the box being typed in with its caret. Null outside a card.
 function cardOf(box) {
   const card = box.closest('.perm');
-  return card ? Object.entries(card.dataset).map(([key, value]) => `${key}:${value}`).join(' ') : null;
+  return card ? cardKey(card) : null;
+}
+// A card's data attributes, which say which card it is; but for morph's own mark that it's carried to another row
+// (data-carry), which comes and goes with where the card is, not with what it's for.
+function cardKey(card) {
+  return Object.entries(card.dataset).filter(([key]) => key !== 'carry').map(([key, value]) => `${key}:${value}`)
+    .join(' ');
 }
 
 // Each box morph draws in (the list, and a chat beside the folded cat, chats.js) easing from its old height to its new
@@ -594,9 +861,13 @@ const atListEnd = (measure) => atMorphEnd(document.getElementById('list'), measu
 
 function morph(list, html, { still = false } = {}) {
   const before = drawnBefore.has(list) && !calm.matches && !still ? snapshot(list) : null;
+  // What's marked to be carried, noted even when nothing animates, so what lands in another row at once still counts
+  // as only just shown there (carriedAtOnce).
+  const marksWas = before ? before.marks : drawnBefore.has(list) ? carryMarks(list) : [];
   const wasHeight = before ? list.offsetHeight : 0;  // as it shows now, even partway through easing
   const scrolled = new Map([...list.querySelectorAll('.perm .perm-detail')].map((d) => [cardOf(d), d.scrollTop]));
   // Keep focus and caret in an answer box on the list being typed in (not one beside it, as the reader's).
+  const scrollWas = list.scrollTop;  // where the list was scrolled to, which the rebuild may pull back (carryRoom)
   const typing = document.activeElement?.closest?.('.perm .q-type'), typedIn = typing && list.contains(typing);
   const caret = typedIn && { card: cardOf(typing), q: typing.dataset.q,
                              start: typing.type === 'number' ? null : typing.selectionStart,
@@ -616,17 +887,45 @@ function morph(list, html, { still = false } = {}) {
     }
   }
   drawnBefore.add(list);
-  if (!before) return;
+  const marksNow = carryMarks(list);
+  if (!before) return carriedAtOnce(list, carryLandsAtOnce(marksNow, marksWas));
+  // A row taking the place of others (data-was: a module's row that stands for several
+  // sessions, from the one session's row it stood for, and back) moves from
+  // where the first of them was, as one row, rather than that one leaving as this one comes.
+  const rowsNow = [...list.querySelectorAll('.row[data-id]')]
+    .map((row) => ({ id: rowKey(row),
+                     was: (row.dataset.was || '').split(' ').filter(Boolean).map(decodeURIComponent) }));
+  for (const [id, was] of rowTakesPlace(rowsNow, new Set(before.keys()))) {
+    before.set(id, before.get(was));
+    before.delete(was);
+  }
   const height = list.offsetHeight;  // as rebuilt, before the lines below are given their starting sizes
+  const carries = carriesIn(list, before), carried = new Set(carries.map((c) => c.key));
+  carriedAtOnce(list, carryLandsAtOnce(marksNow, marksWas, [...carried]));
+  // Where each row, header and foot line ends up, measured now, as rebuilt: for a row coming in, to wait for what's
+  // moving off its place.
+  const endAt = new Map([...list.querySelectorAll('.row[data-id], .project[data-key], [data-foot]')]
+    .map((r) => [r, place(list, r)]));
+  // The rows leaving view, and, when something carried changes row as they go (a module's row that stands for several
+  // sessions folding them away), what leaves goes first: they fade by when it sets off (LEAVE_MS), and only then does
+  // the rest of the rebuild move (`lead`) and close the gap they leave, so nothing moves into their lane while their
+  // words are still there.
+  const shown = new Set([...list.querySelectorAll('.row[data-id]')].filter((r) => !r.closest('.prows.closed'))
+    .map(rowKey));
+  const leaving = [...before].filter(([key, old]) => !old.hidden && !shown.has(key));
+  const carrying = carriedKeys(marksNow, marksWas).length > 0;  // something marked to be carried changes row
+  const lead = leaving.length && carrying ? LEAVE_MS : 0, span = MORPH_MS - lead;
   const unseenRows = outOfSight(list, before);
   // changed: anything animates; moved: something changes size or place, which the panel's height and the copy of the
   // row you're on held at the list's edge follow.
   let changed = false, moved = false;
   const rows = [], late = [];  // late: the chat lines' folds that wait for their text to erase (listFrames)
+  const arriving = [];  // the rows coming in, which wait for the rows moving off their place (clearsBy)
   for (const row of list.querySelectorAll('.row[data-id]')) {
     const old = before.get(rowKey(row));
     if (!old) {
-      if (!row.classList.contains('landing')) row.classList.add('arrive');  // a started one's arrives as its copy lands
+      // A started one's arrives as its copy lands; any other arrives once its place is clear (below).
+      if (!row.classList.contains('landing')) arriving.push(row);
       changed = moved = true;
       continue;
     }
@@ -634,6 +933,7 @@ function morph(list, html, { still = false } = {}) {
     const main = row.querySelector(':scope > .main');
     let grewOrShrank = false;
     const lines = rowParts(), chatAfter = chatDelays(main, old), unseen = unseenRows.has(row);
+    if (lead) for (const sel in chatAfter) chatAfter[sel] += lead;  // after what leaves has gone
     // When a chat line that's gone folds in this row ({ start, ms }, eraseOut): a line coming in under it (the bubble
     // or the card that says what Claude's line said) waits, then grows as that one folds, in the same time, so the row
     // changes height once, never growing and then shrinking.
@@ -642,17 +942,24 @@ function morph(list, html, { still = false } = {}) {
       const el = main.querySelector(':scope > ' + sel), was = old.parts[sel], line = core.lines[sel];
       const chat = sel in chatAfter && !unseen;
       if (el && !was) {  // a new line: grow it in
-        const h = el.offsetHeight, cs = getComputedStyle(el), box = {};
+        // One carried here is hidden till it lands (carryAcross), so only its room grows: from nothing to its height
+        // unrounded, its padding and border left out all the way (a border under 1px is drawn as 1px, and would
+        // step), so the rows below land exactly where they end up.
+        const mine = carried.has(el.dataset.carry);
+        const h = mine ? el.getBoundingClientRect().height : el.offsetHeight, cs = getComputedStyle(el), box = {};
         for (const k of BOX_KEYS) box[k] = cs[k];
-        if (chat) writeIn(el, chatAfter[sel] + CHAT_LEAD);  // its text writes in as its room opens
+        // Its text writes in as its room opens; but for one carried here, which shows only as it lands.
+        if (chat && !mine) writeIn(el, chatAfter[sel] + CHAT_LEAD);
         el.style.overflow = 'hidden';
-        const from = { height: '0px', ...FLAT, opacity: '0', transform: 'translateY(-4px)' };
-        const to = { height: h + 'px', ...box, opacity: '1', transform: 'translateY(0)' };
-        if (folds && !chat) {
+        const from = mine ? { height: '0px', ...FLAT }
+          : { height: '0px', ...FLAT, opacity: '0', transform: 'translateY(-4px)' };
+        const to = mine ? { height: h + 'px', ...FLAT, marginTop: box.marginTop }
+          : { height: h + 'px', ...box, opacity: '1', transform: 'translateY(0)' };
+        if (folds && !chat && !mine) {
           Object.assign(el.style, from);
           late.push({ delta: h + (parseFloat(box.marginTop) || 0), start: folds.start, ms: folds.ms });
           setTimeout(() => tween(el, from, to, () => { el.style.overflow = ''; }, folds.ms), folds.start);
-        } else tween(el, from, to, () => { el.style.overflow = ''; });
+        } else tween(el, from, to, () => { el.style.overflow = ''; }, span, MORPH_EASE, lead);
         line?.grow?.(el);  // how a module's line comes in, beside growing
         grewOrShrank = changed = moved = true;
       } else if (!el && was) {  // a line that's gone: a copy folds away where it was (.folding)
@@ -662,11 +969,21 @@ function morph(list, html, { still = false } = {}) {
         main.insertBefore(ghost, next || null);
         ghost.style.overflow = 'hidden';
         ghost.style.pointerEvents = 'none';
+        // One carried to another row goes there as its own copy (carryAcross): only its room folds here, from its
+        // height unrounded, its padding and border dropped at once as nobody sees them (a border under 1px is drawn as
+        // 1px, and would hold the rows below up a step till it went).
+        const mine = carried.has(was.el.dataset.carry);
+        if (mine) ghost.style.visibility = 'hidden';
         // A chat line's text erases first; one that was already going (a rebuild came as it erased) folds on from
         // where it is, so its text doesn't come back to erase again.
-        if (chat && !was.el.classList.contains('folding')) folds = eraseOut(ghost, chatAfter[sel], late);
+        // One carried away goes as its own copy, so here only its room folds, with no text to erase (a reply too).
+        if (mine) {
+          tween(ghost, { height: was.exact + 'px', opacity: '1', paddingTop: '0px', paddingBottom: '0px',
+                         borderTopWidth: '0px', borderBottomWidth: '0px' },
+                { height: '0px', ...FLAT, opacity: '0' }, () => ghost.remove(), span, MORPH_EASE, lead);
+        } else if (chat && !was.el.classList.contains('folding')) folds = eraseOut(ghost, chatAfter[sel], late);
         else tween(ghost, { height: was.height + 'px', opacity: '1' },
-                          { height: '0px', ...FLAT, opacity: '0' }, () => ghost.remove());
+                            { height: '0px', ...FLAT, opacity: '0' }, () => ghost.remove(), span, MORPH_EASE, lead);
         line?.fold?.(ghost);  // and how it goes
         grewOrShrank = changed = moved = true;
       } else if (el && was && partText(sel) && partText(sel)(el) !== was.text) {  // new text in the same line
@@ -675,14 +992,15 @@ function morph(list, html, { still = false } = {}) {
         // back at its old height to ease from.
         const resized = Math.abs(el.offsetHeight - was.height) > 1;
         if (chat) {
-          rewriteLine(el, was, chatAfter[sel], late);
+          rewriteLine(el, was, chatAfter[sel], late, lead);
           grewOrShrank = true;
           if (resized) moved = true;
         } else if (sel in chatAfter) {
           if (resized) {
             const h = el.offsetHeight;
             el.style.overflow = 'hidden';
-            tween(el, { height: was.height + 'px' }, { height: h + 'px' }, () => { el.style.overflow = ''; });
+            tween(el, { height: was.height + 'px' }, { height: h + 'px' }, () => { el.style.overflow = ''; }, span,
+                  MORPH_EASE, lead);
             grewOrShrank = moved = true;
           }
         } else (line?.swap ? line.swap(el) : el)?.classList.add('swap');
@@ -705,10 +1023,18 @@ function morph(list, html, { still = false } = {}) {
     }
     rows.push({ row, old, from, to });
   }
-  // A row or header that left view fades out where it was, over the list, while the rest close the gap.
-  const shown = new Set([...list.querySelectorAll('.row[data-id]')].filter((r) => !r.closest('.prows.closed'))
-    .map(rowKey));
-  for (const [key, old] of before) if (!old.hidden && !shown.has(key)) { fadeAway(list, old); changed = moved = true; }
+  // A row or header that left view fades out where it was, over the list, while the rest close the gap; or, going as
+  // something carried changes row, by when the rest start to move (`lead`).
+  const gone = new Map();
+  for (const [key, old] of leaving) { gone.set(key, fadeAway(list, old, lead || MORPH_MS)); changed = moved = true; }
+  // What's carried to another row: out of the way of what it passes in the row it left, if that's gone, then on its
+  // way.
+  for (const c of carries) {
+    const ghost = gone.get(c.from.row);
+    if (ghost) carryClears(list, ghost, c);
+    carryAcross(list, c);
+    changed = moved = true;
+  }
   const heads = new Map([...list.querySelectorAll('.project[data-key]')]
     .map((h) => [h.dataset.key, h]));
   for (const [key, old] of before.heads)
@@ -717,6 +1043,17 @@ function morph(list, html, { still = false } = {}) {
     const old = before.heads.get(key);
     if (!old) { head.classList.add('arrive'); changed = moved = true; continue; }
     rows.push({ row: head, old, from: {}, to: {}, ms: HEADER_MS });  // a header that moved slides, quickly
+  }
+  // A group's foot's lines: one that's gone fades where it was, a new one eases in, one that moved slides, as a row.
+  const feet = new Map([...list.querySelectorAll('[data-foot]')].filter((foot) => !foot.closest('.prows.closed'))
+    .map((foot) => [foot.dataset.foot, foot]));
+  for (const [key, old] of before.feet || []) {
+    if (!feet.has(key)) { fadeAway(list, old, lead || MORPH_MS); changed = moved = true; }
+  }
+  for (const [key, foot] of feet) {
+    const old = before.feet?.get(key);
+    if (!old) { foot.classList.add('arrive'); changed = moved = true; continue; }
+    rows.push({ row: foot, old, from: {}, to: {} });
   }
   // Rows and headers that moved (to another group, or past one another) slide from where they were; a row
   // passing others glides over them (keptInOrder). Measured with every line and row at its starting size,
@@ -729,17 +1066,49 @@ function morph(list, html, { still = false } = {}) {
     if (to.transform && row.matches('.row') && !kept.has(row)) row.classList.add('glide');
     if (to.height) row.style.overflow = 'hidden';
     // One tween per row, so a resize and a move don't cancel each other.
-    tween(row, from, to, () => { row.style.overflow = ''; row.classList.remove('glide'); }, ms);
+    // As something carried changes row, a header moves on the rows' clock, not its own quicker one, so it never passes
+    // over the words of the rows and lines it moves with.
+    tween(row, from, to, () => { row.style.overflow = ''; row.classList.remove('glide'); },
+          carrying ? span : ms || span, MORPH_EASE, lead);
     changed = moved = true;
+  }
+  // As something carried changes row (a module's row that stands for several sessions showing them), a row coming in
+  // fades in once the rows, headers and foot lines moving on past its place have moved off it (arrivalWait, by the
+  // list's ease: the room they make has been made), ending with the rest; measured as the rebuild starts, before it
+  // lifts in. Any other rebuild's rows come in as they always have.
+  const moving = moves.filter((m) => endAt.has(m.row))
+    .map((m) => ({ old: m.old.top, end: endAt.get(m.row).top, ms: carrying ? span : m.ms }));  // headers too, then
+  for (const row of arriving) {
+    const wait = carrying && endAt.has(row)
+      ? arrivalWait({ start: place(list, row), end: endAt.get(row) }, moving, lead, span) : 0;
+    if (wait > 0) {
+      Object.assign(row.style, { animationDelay: `${wait}ms`, animationDuration: `${Math.max(200, MORPH_MS - wait)}ms`,
+                                 animationFillMode: 'backwards' });
+    }
+    row.classList.add('arrive');
+  }
+  // As something carried changes row, the list keeps the room it was scrolled into, shrinking it as the gap closes
+  // (carryRoom): a row kept still under the pointer (core.keepStill) below the gap stays put, and one above it moves
+  // down only as far as the list can no longer scroll back, easing as the gap closes.
+  if (carrying) {
+    carryRoom(list, scrollWas, lead, span);
+    // A group's body cuts off what's outside it (it slides open and shut that way), and as rows leave, the rows below
+    // wait at their old places, past its new foot, till what leaves has gone (`lead`): so until the motion is done it
+    // cuts nothing off, and they stay drawn all the way.
+    for (const body of list.querySelectorAll('.prows:not(.closed)')) {
+      body.style.overflow = 'visible';
+      setTimeout(() => { body.style.overflow = ''; }, MORPH_MS + 40);
+    }
   }
   // The list's own box eases between its heights with the rows, so what's below it (the now-playing strip) and the
   // panel's bottom edge move with them, rather than jumping to where they end up while the rows are still on their way.
   if (late.length) {
-    resizes.set(list, list.animate(listFrames(wasHeight, height, late), { duration: MORPH_MS, easing: 'linear' }));
+    resizes.set(list, list.animate(listFrames(wasHeight, height, late, 30, lead),
+                                   { duration: MORPH_MS, easing: 'linear' }));
     changed = moved = true;
   } else if (Math.abs(height - wasHeight) > 1) {
     resizes.set(list, list.animate([{ height: `${wasHeight}px` }, { height: `${height}px` }],
-                                   { duration: MORPH_MS, easing: MORPH_EASE }));
+                                   { duration: span, delay: lead, easing: MORPH_EASE, fill: 'backwards' }));
     changed = moved = true;
   }
   if (changed) {  // the panel follows the list's height while it animates; rebuilds wait till it's done

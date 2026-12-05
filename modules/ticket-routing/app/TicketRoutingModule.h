@@ -6,7 +6,7 @@
 #import "Module.h"
 #import "Tracker.h"
 
-@interface TicketRoutingModule : NSObject <Module>
+@interface TicketRoutingModule : NSObject <Module, TicketRoutes>
 @property (weak) Core *core;
 // Each project's way, as kept: {project: {runs, at}}.
 @property (strong, readonly) NSMutableDictionary<NSString *, NSDictionary *> *routes;

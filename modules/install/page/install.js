@@ -67,18 +67,64 @@ function reloadLine(r, added) {
   return { text, button: 'Take me there', action: 'open', session: f.sessionId, close: true, key: 'reload' };
 }
 
-// A newer Whozmove out (found.update, {version, command}: the app's Updates), once setting up needs nothing of you:
-// the command that updates it, which its button puts on the clipboard (Whozmove never runs it), and a × that puts that
-// version away, in Whozmove's folder, until a newer one.
+// A newer Whozmove (found.update: the app's Updates), once setting up needs nothing of you. Out: the command that
+// updates it, which Copy Command puts on the clipboard (Whozmove never runs it), and a × that puts that version away,
+// in Whozmove's folder, until a newer one. Installed: it restarts by itself once you're off the panel, so no button and
+// no ×, and says what else it waits for (`waits`): your answer to what's waiting for you, with Restart Now; something
+// going into a session; or sessions' switches on, so only your Restart Now restarts it. A copy that restarted and came
+// up old says so, with Restart, as it won't by itself again; a copy Homebrew didn't replace says where Homebrew's is
+// (`elsewhere`), with Open It, or, when that isn't Whozmove or can't be found, the command that puts it in again
+// (`reinstall`), with Copy Command. Those have a ×. Each button that restarts names the switches it turns off
+// (`switches`, each {name, session}).
 function updateLine(u) {
-  if (u?.installed && u.version)
-    return { text: `Whozmove ${u.version} is installed: restart it to use it.`, button: 'Restart', action: 'restart',
-             close: true, closeTitle: 'Hide until a newer version', done: false, busy: false, key: 'update',
-             since: u.version, also: {}, version: u.version };
-  if (!u?.version || !u.command) return null;
-  return { text: `Whozmove ${u.version} is out. Run ${u.command} to update.`, button: 'Copy Command',
-           action: 'copyUpgrade', close: true, closeTitle: 'Hide until a newer version', done: false, busy: false,
-           key: 'update', since: u.version, also: {}, version: u.version };
+  if (!u?.version) return null;
+  const v = u.version;
+  // A line for a version: a × only on one you can put away (`hide`).
+  const line = (text, button, action, hide) => ({ text, button, action, close: hide,
+    ...(hide ? { closeTitle: 'Hide until a newer version' } : {}), done: false, busy: false, key: 'update', since: v,
+    also: {}, version: v });
+  if (u.installed) {
+    // A line with a × is kept away as the version installed, apart from a × on the version out.
+    const kept = (made) => ({ ...made, since: `${v} installed` });
+    const off = switchesOff(u.switches);
+    if (u.elsewhere != null) {
+      const where = String(u.elsewhere).replace(/\/[^/]+$/, '');
+      if (where)
+        return kept(line(`Whozmove ${v} is installed in ${where}: Open It to use it in place of this copy.${off}`,
+                         'Open It', 'restart', true));
+      if (u.reinstall)
+        return kept(line(`Whozmove ${v} is installed, but isn't where this copy runs. Run ${u.reinstall} to put it in `
+          + 'Applications.', 'Copy Command', 'copyReinstall', true));
+      return kept(line(`Whozmove ${v} is installed, but not where this copy runs: open it from where Homebrew put it.`,
+                       null, null, true));
+    }
+    if (u.stillOld)
+      return kept(line(`Whozmove ${v} is installed, but this copy is still ${u.own || 'the older one'}.${off}`,
+                       'Restart', 'restart', true));
+    if (u.waits === 'request')
+      return line(off ? `Whozmove ${v} is installed: Restart Now once you've answered what's waiting for you.${off}`
+        : `Whozmove ${v} is installed: it restarts once you've answered what's waiting for you.`, 'Restart Now',
+                  'restart', false);
+    if (u.waits === 'session')
+      return line(`Whozmove ${v} is installed: it restarts once what's going into a session is in.`, null, null,
+                  false);
+    if (u.waits === 'switches')
+      return line(`Whozmove ${v} is installed: Restart Now when you're ready.`
+        + (off || " Sessions' switches go off until you turn them on again."), 'Restart Now', 'restart', false);
+    return line(`Whozmove ${v} is installed: it restarts once you step off the panel.`, null, null, false);
+  }
+  if (!u.command) return null;
+  return line(`Whozmove ${v} is out. Run ${u.command} to update.`, 'Copy Command', 'copyUpgrade', true);
+}
+
+// What a restart turns off, as a sentence after a line's own (with its space), or '' for nothing: the switch by its
+// name and its session's, or the first and how many more.
+function switchesOff(switches) {
+  const on = (Array.isArray(switches) ? switches : []).filter((one) => one?.name);
+  if (!on.length) return '';
+  if (on.length > 1) return ` ${on[0].name} and ${on.length - 1} more go off until you turn them on again.`;
+  const session = on[0].session ? ` for “${on[0].session}”` : '';
+  return ` ${on[0].name} goes off${session} until you turn it on again.`;
 }
 
 // The line for how things stand (`found`, as the app sends it: {state, detail, since, busy, reload, update}), or null
@@ -95,7 +141,7 @@ function installLine(found, away) {
   const line = INSTALL_LINES[found?.state];
   const update = updateLine(found?.update);
   if (!line || (line.close && found.since != null && away?.[found.state] === found.since))
-    return update && away?.update !== update.since ? update : null;
+    return update && (!update.close || away?.update !== update.since) ? update : null;
   let text = line.text;
   if (found.state === 'failed' && String(found.detail || '').trim()) {
     const said = String(found.detail).trim();

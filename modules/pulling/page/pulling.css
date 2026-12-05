@@ -1,0 +1,7 @@
+/* Give to Whozmove, at the start of the new conversation card's foot: its line, taking the room before the buttons,
+   then its button.
+   Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later */
+.pu-give-line { flex: 1; min-width: 0; margin-right: 4px; color: var(--faint); font-size: var(--size-small);
+                line-height: 16px; text-align: left; }
+.pu-give-line.warn { color: var(--needs-text); }
+.st-foot .pu-give { margin-right: 6px; }

@@ -1,14 +1,14 @@
 #!/bin/bash
-# The deploy module's tests: Let It Deploy (Whozmove --print-deploy-asks, compared with asks.expected.txt). Stand-in
-# sessions in a sample home, Asker and Other, in one project's checkout, and Asker's conversation resumed in a second
-# process; what the mode menu says of the switch, what the panel answers each ask, for the session's own checkout, named
-# or not, or another named (the project's, or not: refused), what each second's look decides for one, how long one
-# waits, and when the switch ends; then ask-panel.sh over a real socket, run from inside Asker's process and from
-# outside any session; and the build in place (Whozmove --print-deploys), from sample runs in the repo and its
-# worktree, where nothing runs; and real runs in them (Whozmove --print-builds-up), each with its own port, and kept
-# from running once what the command runs has changed since it was confirmed, and a confirmation macOS refuses to save.
-# Where a Unix socket, or a save as Deploy makes them, is refused here (Claude Code's sandbox), it gives up at once,
-# saying why.
+# The deploy module's tests: what a press changed, read again at the next second (Whozmove --print-deploy-resend); Let
+# It Deploy (Whozmove --print-deploy-asks); both compared with asks.expected.txt. Stand-in sessions in a sample home,
+# Asker and Other, in one project's checkout, and Asker's conversation resumed in a second process; what the mode menu
+# says of the switch, what the panel answers each ask, for the session's own checkout, named or not, or another named
+# (the project's, or not: refused), what each second's look decides for one, how long one waits, and when the switch
+# ends; then ask-panel.sh over a real socket, run from inside Asker's process and from outside any session; and the
+# build in place (Whozmove --print-deploys), from sample runs in the repo and its worktree, where nothing runs; and real
+# runs in them (Whozmove --print-builds-up), each with its own port, and kept from running once what the command runs
+# has changed since it was confirmed, and a confirmation macOS refuses to save. Where a Unix socket, or a save as Deploy
+# makes them, is refused here (Claude Code's sandbox), it gives up at once, saying why.
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Prints the difference and exits 1 if anything changed.
@@ -86,6 +86,9 @@ register $OTHER s-other Other
 register $COPY s-asker Asker 60
 
 out=$({
+echo "== What a press or a run changed asks the rows for a read at the next second: at once, or with a read of Deploy's"
+echo "   own out, once it ends; and the read after it, with nothing new, asks nothing"
+HOME="$T" "$APP" --print-deploy-resend
 echo "== Let It Deploy: the switch, each ask and its answer, how long one waits, and when the switch ends"
 HOME="$T" "$APP" --print-deploy-asks "$S/ask.sock" 30 $COPY > "$T/print.txt" 2>&1 &
 PRINT=$!
@@ -207,5 +210,85 @@ HOME="$T" "$APP" --print-builds-up 20 "$T/shop" "$T/shop-try" "$BASE" $$ \
         -e "s/$((BASE + 7))/<base+7>/g" \
   | sed -E -e 's| / logout"|"|' -e 's|(its last lines ")\[[0-9]+\] [0-9]+ / |\1|' \
           -e 's| / \[[0-9]+\] [0-9]+ / | / |' -e 's| / \[[0-9]+\] [0-9]+"|"|'
+echo "== The seal on Deploy's commands (--print-deploy-sealed), in a home of its own: one confirmed counts after a"
+echo "   restart; edited by hand, its seal taken off or sealed under another key, it doesn't, and the card and its row"
+echo "   say another app changed it, its box holding the suggestion; a key Whozmove can't use (a build macOS asks about,"
+echo "   one other apps can read, none kept yet) is replaced quietly, and a command it couldn't check is shown whole"
+echo "   in the card's box for your Yes; while the Keychain is locked nothing is replaced, and Forget and Skip are kept"
+echo "   until it unlocks; and an older copy put back, its seal Whozmove's own, counts for nothing"
+SH="$T/sealed-home"; mkdir -p "$SH/shop"
+SF="$SH/Library/Application Support/Whozmove/deploy.json"
+sealed() { HOME="$SH" "$APP" --print-deploy-sealed "$SH/shop" "$@" 2>&1; }
+stand_in() {
+  python3 -I -c '
+import json, sys
+d = json.load(open(sys.argv[1])); s = "Whozmove: what you" + chr(39) + "ve allowed"
+exec(sys.argv[2])
+json.dump(d, open(sys.argv[1], "w"))
+' "$SH/keychain-stand-in.json" "$1"
+}
+sealed state "confirm make show" state
+echo "   (a restart)"
+sealed state run
+chmod 000 "$SF"
+echo "   (the file can't be read just now: it's left as it is, and nothing is written over it)"
+sealed state run skip
+chmod 600 "$SF"
+echo "   (readable again)"
+sealed state
+python3 -I -c '
+import sys
+p = sys.argv[1]; t = open(p).read().replace("make show", "make release")
+open(p, "r+").write(t)
+' "$SF"
+echo "   (its command edited by hand; a restart)"
+sealed state run "confirm make show" state
+xattr -d com.whozmove.seal "$SF"
+echo "   (its seal taken off; a restart)"
+sealed state run
+sealed "confirm make show" >/dev/null
+python3 -I -c '
+import hmac, hashlib, os, sys
+body = open(sys.argv[1], "rb").read()
+print(hmac.new(os.urandom(32), b"Whozmove seal 1\0deploy.json\0" + body, hashlib.sha256).hexdigest())
+' "$SF" > "$T/other-seal"
+xattr -w com.whozmove.seal "$(cat "$T/other-seal")" "$SF"
+echo "   (sealed under another key; a restart)"
+sealed state run
+sealed "confirm make show" >/dev/null
+stand_in 'd.setdefault("asks", []).append(s); d.setdefault("builds", {})[s] = "an earlier build"'
+echo "   (a build macOS asks about first: replaced quietly, the command shown whole in the box; confirmed again)"
+sealed key state run "confirm make release" state
+echo "   (the Keychain locked as Whozmove starts: nothing replaced; Skip and Forget kept until it unlocks, then saved)"
+stand_in 'd.setdefault("locked", []).append(s)'
+sealed key state run "confirm make show" skip forget state unlock look state
+sealed "confirm make show" >/dev/null
+stand_in 'd.setdefault("others", []).append(s)'
+echo "   (the key's entry readable by other apps: replaced quietly)"
+sealed key state run "confirm make release" state
+echo "   (no key kept yet, and a command kept before seals were)"
+# A new file, as one written before seals had none: the old one's seal would stay on a file rewritten where it lies.
+rm -f "$SH/keychain-stand-in.json" "$SF"
+printf '{"projects": {"%s": {"command": "make show", "ports": true}}}' "$(cd "$SH/shop" && pwd -P)" > "$SF"
+sealed key state run
+echo "   (the next start)"
+sealed state
+echo "   (an older copy put back, its seal Whozmove's own: a command confirmed and a copy kept, another confirmed, and"
+echo "   the copy put back; a restart)"
+sealed "confirm make show" >/dev/null
+cp -p "$SF" "$T/deploy-kept.json"
+sealed "confirm make release" >/dev/null
+cp -p "$T/deploy-kept.json" "$SF"
+echo "   (its seal still on it: $(xattr -p com.whozmove.seal "$SF" >/dev/null 2>&1 && echo yes || echo no))"
+sealed state run
+echo "   (the copy Whozmove saved last, put back as it was; a restart)"
+sealed "confirm make show" >/dev/null
+cp -p "$SF" "$T/deploy-now.json"
+cp -p "$T/deploy-now.json" "$SF"
+sealed state
+echo "   (forgotten, and the copy from before put back; a restart)"
+sealed forget >/dev/null
+cp -p "$T/deploy-now.json" "$SF"
+sealed state run
 } 2>&1 | sed -e "s|$T|T|g" -e "s|${T#/private}|T|g" -e "s|$S|S|g")
 compare "Let It Deploy" "$HERE/asks.expected.txt" "$out" "${1:-}"

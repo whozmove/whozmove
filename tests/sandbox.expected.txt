@@ -1,3 +1,13 @@
 A socket in a test's own folder in /tmp: reached
 A socket in a test's own folder in the temporary folder: reached
 A socket in a folder a test may write in, but not its own: refused
+What a Deploy may start in Whozmove Helper's sandbox, of the programs that take more rights than yours:
+ps: runs
+top: runs
+quota: runs
+traceroute: runs
+traceroute6: runs
+sudo: refused
+crontab: refused
+at: refused
+atq, which does what at does when started by that name: refused

@@ -122,6 +122,25 @@ static NSDictionary *ProblemOf(TrackerAnswer *answer) {
     [self.core.page call:@"ticketRouted" with:@[answer]];
 }
 
+#pragma mark Where a ticket starts, for a module that starts tickets itself (TicketRoutes)
+
+- (void)placeOf:(NSString *)key tracker:(NSString *)trackerName site:(NSString *)site inProject:(NSString *)folder
+           done:(void (^)(NSDictionary *))done {
+    NSString *project = folder.isAbsolutePath ? RealPath(ProjectRoot(folder)) : nil;
+    if (!project || !key.length) return done(@{@"kind": @"own", @"why": @"gone", @"set": @NO});
+    NSDictionary *way = AsRecord(self.routes[project][@"runs"]);
+    NSDictionary *(^placed)(NSDictionary *) = ^NSDictionary *(NSDictionary *place) {
+        NSMutableDictionary *out = [place mutableCopy];
+        out[@"set"] = way ? @YES : @NO;
+        return out;
+    };
+    id<Tracker> tracker = [self tracker:trackerName];
+    if (![AsText(way[@"kind"]) isEqual:@"field"] || !tracker) return done(placed(RoutePlace(project, way, nil)));
+    [tracker read:key site:site done:^(Ticket *ticket, TrackerAnswer *read) {
+        done(placed(RoutePlace(project, way, ticket ? ticket.values ?: @{} : nil)));
+    }];
+}
+
 #pragma mark The card's asks
 
 // The card's ask for a ticket ({asked, folder, tracker, site, key}): answered at once with what's kept, then, where

@@ -1,13 +1,13 @@
 // Keys, Storage's third tab: each key once, most urgent first: those that have left this Mac or are about to (Do now),
-// then those only on it (When you can). A key says what it is, where it is in one sentence, and whether it looks real,
-// with its best fix and a ⌄ beside it for the rest, which the app shows as a menu (keysMenu). Show Where folds out its
-// places, a file's copies and commits said together, each with what to do there: open the file at its line, open the
-// conversation, or show the file in Finder. Moving a file to the Trash is only for a file that's nothing but the key,
-// only from the ⌄ menu, and asked once on the file's line (keysAsk). The keys most likely made up for a test aren't
-// counted, and wait folded at the foot; under them, the keys marked replaced or not a key, folded, each with Undo.
-// Under the list, what the look couldn't look in and the way to it, or what the last press said. The app looks by
-// itself and tells the page what it found (setKeys); map-view.js shows it on its tab. Drawn from the panel's dot, caps
-// labels, buttons and notices.
+// then those only on it (When you can), then those only in messages held back, never sent (Held back). A key says what
+// it is, where it is in one sentence, and whether it looks real, with its best fix and a ⌄ beside it for the rest,
+// which the app shows as a menu (keysMenu). Show Where folds out its places, a file's copies and commits said together,
+// each with what to do there: open the file at its line, open the conversation, or show the file in Finder. Moving a
+// file to the Trash is only for a file that's nothing but the key, only from the ⌄ menu, and asked once on the file's
+// line (keysAsk). The keys most likely made up for a test aren't counted, and wait folded at the foot; under them, the
+// keys marked replaced or not a key, folded, each with Undo. Under the list, what the look couldn't look in and the way
+// to it, or what the last press said. The app looks by itself and tells the page what it found (setKeys); map-view.js
+// shows it on its tab. Drawn from the panel's dot, caps labels, buttons and notices.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 
 // Moving a file to the Trash being asked ({id, place, file, at}: the key, its place, that place's file, and when it was
@@ -20,8 +20,9 @@ const KEYS_READS = 'Keys looks by itself, once a day, in your projects and their
   + 'your conversations, in your shell history and in who can read your credential files. Nothing leaves this Mac, '
   + 'and no key is kept whole: only how it starts and its last 4 characters.';
 
-// The two groups a counted key is in, with what's true of all the keys in it beside each; and each band's dot, as a
-// row's: your move's colour, red for what can't wait, and the hollow ring of what's done with.
+// The groups a counted key is in, with what's true of all the keys in it beside each; and each band's dot, as a
+// row's: red for what can't wait, your move's colour, the grey of what's settled, and the hollow ring of what's done
+// with.
 const KEYS_BANDS = [
   { id: 'now', title: 'Do now', says: (keys) => (keys.every((key) => key.left)
     ? 'It has left this Mac: make a new one where it came from'
@@ -29,8 +30,9 @@ const KEYS_BANDS = [
       : 'About to leave this Mac: take it out before you push') },
   { id: 'soon', title: 'When you can', says: (keys) => (keys.some((key) => key.left)
     ? 'Only on this Mac, or no longer works' : 'Only on this Mac') },
+  { id: 'held', title: 'Held back', says: () => 'Never sent, so there’s no need to replace it' },
 ];
-const KEYS_DOT = { now: 'needs', soon: 'turn', sample: 'idle closed' };
+const KEYS_DOT = { now: 'needs', soon: 'turn', held: 'idle', sample: 'idle closed' };
 
 const keysOn = () => mapReading() && mapPage.view === 'keys';
 const keysKey = (id) => state.keys?.keys?.find((key) => key.id === id);
@@ -183,8 +185,8 @@ function keysFootHTML() {
   }
   const skipped = k.skipped || {};
   if (!k.access && (skipped.protected || skipped.downloads)) {
-    return said(skipped.protected ? 'Downloads, and projects in Desktop and Documents, are looked in once Full Disk '
-      + 'Access is allowed.' : 'Downloads is looked in once Full Disk Access is allowed.',
+    return said(skipped.protected ? 'Downloads, and projects in or holding folders macOS guards, are looked in once '
+      + 'Full Disk Access is allowed.' : 'Downloads is looked in once Full Disk Access is allowed.',
                 '<button class="button" data-map-allow="1">Allow Full Disk Access</button>');
   }
   if (k.tools) {

@@ -35,6 +35,9 @@ HOME="$T" "$APP" --print-install stamp-written stamp-changed no-stamp
 echo "== Install: macOS's installer opens, and while it's open, and once after, macOS is asked again at each look;"
 echo "   closed without them, they're missing again; and once they're in, Install asks for nothing"
 HOME="$T" "$APP" --print-install install-pressed installer-closed tools-in-first
+echo "== Whozmove Helper's line: no line while it works or a restart is due; getting Whozmove again when the copy it"
+echo "   carries is what's wrong; else Try Again"
+"$APP" --print-helper-notice
 echo "== Install without the agent, and from outside an Applications folder: for Git's page, it opens the installer all"
 echo "   the same"
 HOME="$T" "$APP" --print-install install-without-agent install-outside
@@ -46,11 +49,19 @@ HOME="$T" "$APP" --print-install login-first login-kept login-moved login-chosen
 echo "== A newer Whozmove: for a copy Homebrew installed, from its tap's cask, Homebrew's copy on this Mac and"
 echo "   GitHub's, the newer counting, against this copy's version; never for one Homebrew didn't install"
 HOME="$T" "$APP" --print-updates newer same older newer-by-a-part github-ahead github-behind no-network \
-  tap-not-published garbled-cask another-tap not-homebrew strange-tap installed-not-restarted test-tap
+  tap-not-published garbled-cask another-tap not-homebrew strange-tap dash-tap installed-not-restarted test-tap
 echo "== …and look by look: a build from a checkout never looks, a version put away stays away across launches until a"
 echo "   newer one, and a look GitHub doesn't answer keeps what it said last"
 HOME="$T" "$APP" --print-updates checkout-never-looks put-away-stays-away newer-after-put-away \
   offline-keeps-what-github-said
+echo "== Installed from your terminal: a × doesn't hide it; restarted once, a copy that comes up old says so; and found"
+echo "   within a minute, as Homebrew's receipt changes; a copy Homebrew didn't replace is told where its copy is, or,"
+echo "   when Homebrew's link isn't Whozmove or can't be read, the command that puts it in again; and a restart that"
+echo "   can't be noted isn't counted as done"
+HOME="$T" "$APP" --print-updates installed-put-away restarted-came-up-old installed-from-terminal \
+  installed-elsewhere installed-no-link installed-link-not-whozmove restart-not-noted
+echo "== What a restart into the new version waits for"
+HOME="$T" "$APP" --print-updates restart-waits
 echo "== What the panel's back says: on Git's page, of the developer tools; on the agent's, of its hooks"
 HOME="$T" "$APP" --print-install-cards
 )

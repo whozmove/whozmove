@@ -23,7 +23,7 @@ Claude Code ──hooks──▶ AppDir/sessions/<id>.json   (last prompt/reply,
 a session ──ask-panel.sh──▶ AppDir/ask.sock ──▶ app/ (a task for you; what you allowed it: AppDir/allowed/<id>.json)
 ~/.claude/sessions/<pid>.json, transcripts, Claude Desktop's files, git, gh
         │
-app/ (native shell) ── every 1s: update(rows, now) ──▶ panel/ (the whole UI, in a WKWebView)
+app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now) ──▶ panel/ (the whole UI, in a WKWebView)
         ◀── webkit.messageHandlers.panel.postMessage({type, …}) ──
 ```
 
@@ -199,8 +199,9 @@ Each rule is here whole, or as its headline with a link to the rest, where it ap
   answers a team member's questions, never a request for your OK, and May Approve Plans approves only the plan as
   listed, never one whose file has changed or from a session that might bypass permissions: [the Claude Code module's
   rules](modules/claude-code/README.md#rules).
-- **Deploy runs only what you confirmed,** and never while another agent works in that folder, or, for your press,
-  while the row's own agent works or asks: [the deploy module's rules](modules/deploy/README.md#rules).
+- **Deploy runs only what you confirmed,** sealed so that a command another program wrote counts for nothing, and never
+  while another agent works in that folder, or, for your press, while the row's own agent works or asks: [the deploy
+  module's rules](modules/deploy/README.md#rules).
 - **Only your press lets a session do more by itself,** at the foot of its mode menu, never a message from the page:
   [the panel's own rules](docs/how-it-works/panel-rules.md).
 - **Only your press moves the gear,** on a seat of the usage card's: never the recommendation, a session or a file:

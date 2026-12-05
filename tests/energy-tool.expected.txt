@@ -2,7 +2,7 @@
 bash (process PID), over N seconds:
   the app: N% of a core, N wakeups a second, read N MB, wrote N MB, memory N MB
   programs it started, seen: gh N, git N, sleep N (N a minute)
-  by folder: gh (no folder) N, gh shop N, git shop N
+  by folder: gh (no folder) N, gh shop N, git kept N, git shop N
   agents at work meanwhile: couldn't tell (no sessions folder)
   against the targets, agents at work or not (couldn't tell):
     MARK  · share of a core: N% (target under N%)

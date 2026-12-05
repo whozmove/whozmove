@@ -37,9 +37,24 @@ const editingThisTurn = (s) => !s.editedAt || !s.lastPromptAt || s.editedAt >= s
 // one Whozmove suggests, its folder's last deploy, skip and run, the port a deploy there gets in $PORT, the deploy a
 // session asked for there (Let It Deploy), waiting: {by, waits}, and Deploy's card for the folder (deployCardHTML).
 function deployFor(s, deploys) {
-  const key = projectKey(s), folder = folderOf(s), f = deploys.folders?.[folder] || {};
-  return { key, folder, command: deploys.projects?.[key]?.command, suggested: f.suggested, at: f.at,
-           skippedAt: f.skippedAt, run: f.run, port: f.port, asked: f.asked, card: f.card, kept: f.kept };
+  const key = projectKey(s), folder = folderOf(s), f = deploys.folders?.[folder] || {}, p = deploys.projects?.[key];
+  return { key, folder, command: p?.command, suggested: f.suggested, at: f.at,
+           skippedAt: f.skippedAt, run: f.run, port: f.port, asked: f.asked, card: f.card, kept: f.kept,
+           sealed: p?.sealed, offered: p?.offered, seal: deploys.seal || {} };
+}
+
+// Why the project's command doesn't count, for the set-up card, as the app marked it (Deploys.m's ReadStore) and words
+// it: another app changed it (`seal.changed`, which the row says too, deployNote), or Whozmove can't check it just now
+// and looks again by itself (`seal.says`). One Whozmove couldn't check as it started afresh has its box hold the command
+// it had, shown whole for your Yes (`offered`, openSetup), and only while the card shows that command, a quiet line asks
+// you to check it's yours first: another app may have put it there. { text, quiet }, or null.
+function deploySealNote(d, setup) {
+  const seal = d.seal || {};
+  if (seal.says && (d.sealed === 'waiting' || !d.sealed)) return { text: seal.says };
+  if (d.sealed === 'changed' && seal.changed) return { text: seal.changed };
+  if (d.sealed === 'unchecked' && d.offered && setup?.text === d.offered)
+    return { text: 'Check this is your command before Yes', quiet: true };
+  return null;
 }
 
 // Turns that changed or built something, so there could be a new version to put in place: what an older hook's
@@ -114,8 +129,9 @@ const DONE_MS = 1500, FAILED_MS = 10 * 60000;
 
 // Deploy's round button on a row, or null. Only the row that speaks for its folder (`owner`) has one, and only while
 // Show Deploy is on (`d`, deployFor's with `pressed`, `work`, `seenDone` and `waitsFor`, is null when it's off). Once
-// you've confirmed a command for the project it's always there; with only a suggestion it's offered after new work in
-// the folder (deployDue), until you set it up or pass on it; with neither, never. A deploy under way shows whatever the
+// you've confirmed a command for the project it's always there, and so it stays while that command doesn't count
+// (`sealed`), a press opening the set-up card; with only a suggestion it's offered after new work in the folder
+// (deployDue), until you set it up or pass on it; with neither, never. A deploy under way shows whatever the
 // agents do meanwhile. Returns { look, due, running, waitsFor }:
 // - `look`: 'going' (pressed, or `running`), 'up' (running and listening on a port: a server, up), 'done' (it went
 //   through: the check shows from when the page first saw it
@@ -130,7 +146,7 @@ const DONE_MS = 1500, FAILED_MS = 10 * 60000;
 function deployOffer(s, kind, owner, d, now) {
   if (!owner || !d) return null;
   const run = d.run || {}, due = deployDue(s, d), going = !!(run.running || d.pressed);
-  if (!going && !d.command && !(d.suggested && due)) return null;
+  if (!going && !d.command && !d.sealed && !(d.suggested && due)) return null;
   const own = kind === 'busy' || kind === 'needs' || kind === 'background' || s.compacting;
   const look = going ? (run.running && run.up ? 'up' : 'going')
     : run.ok && now - (d.seenDone || 0) < DONE_MS ? 'done'
@@ -266,6 +282,9 @@ function deployNote(d, now, shut) {
   }
   if (run.running || d.pressed) return { text: `Deploying: ${d.command || ''}`, quiet: true };
   if (d.asked) return { text: `Deploy asked by “${d.asked.by}” · ${d.asked.waits}`, quiet: true };
+  // Another app changed the project's command, so it's off: said, as the app words it, until a command is confirmed
+  // again.
+  if (d.sealed === 'changed' && !d.command && d.seal?.changed) return { text: d.seal.changed };
   if (!run.finishedAt || now - run.finishedAt > FAILED_MS) return null;
   if (run.ok) return run.by ? { text: `Deployed by “${run.by}”`, quiet: true } : null;
   if (run.stopped) return { text: 'You stopped the deploy', quiet: true };
@@ -286,10 +305,13 @@ function namesAnd(names) {
 // what Whozmove can't follow. Confirming also says the port it gets in $PORT here, as a command confirmed on this card
 // runs with one. `setup` is { step, text, then, checked, refused }; `d` is deployFor's. Deploy runs in the checkout's top
 // folder (`d.folder`), whichever folder the session is in. Opened again because macOS refused to save the command
-// (`refused`, its words), it says so on both steps until it closes or saves.
+// (`refused`, its words), it says so on both steps until it closes or saves; and while the project's command doesn't
+// count (deploySealNote), it says why on both, or, for one Whozmove couldn't check, to check it's yours.
 function setupHTML(s, setup, d) {
   const card = `<div class="perm deploy-setup" data-setup="${esc(s.sessionId)}" data-step="${setup.step}">`;
-  const refused = setup.refused ? `<div class="c-note notice inline warn">Not saved: ${esc(setup.refused)}</div>` : '';
+  const seal = deploySealNote(d, setup);
+  const refused = (setup.refused ? `<div class="c-note notice inline warn">Not saved: ${esc(setup.refused)}</div>` : '')
+    + (seal ? `<div class="c-note notice inline${seal.quiet ? '' : ' warn'}">${esc(seal.text)}</div>` : '');
   if (setup.step === 2) {
     const checked = setup.checked || {};
     const more = checked.cut ? '\n… and more than the card can show' : '';

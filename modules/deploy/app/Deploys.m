@@ -19,6 +19,7 @@
 #import "Text.h"
 #import "Work.h"
 #import "Links.h"
+#import "Sealed.h"
 #include <CommonCrypto/CommonDigest.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -853,16 +854,62 @@ NSString *SuggestDeploy(NSString *folder) {
 
 #pragma mark Where things are kept
 
+static NSString *WriteStore(NSDictionary *store);
+
+// What a project's entry is marked when its command doesn't count (`sealed`): another app changed its file, so the
+// card holds Whozmove's suggestion and the row says so; Whozmove couldn't check it, as it started afresh (kept before
+// seals were, or sealed with a key that couldn't be used), so the card holds the command it had (`offered`), shown whole
+// for your Yes, as it may be yours; or the key that checks it isn't in hand yet.
+static NSString *const kSealChanged = @"changed", *const kSealUnchecked = @"unchecked",
+                *const kSealWaiting = @"waiting";
+NSString *const DeployChangedSays = @"Deploy's command was changed by another app, so it's off";
+// What a store read while it couldn't be checked carries (the key not in hand, or the file not readable just now), in
+// memory only: WriteStore refuses such a store whole, so what it marked never replaces the file, even once the key has
+// come between the read and the write.
+static NSString *const kStoreUnchecked = @"unchecked while reading";
+
 // The commands you've saved, by project, and each folder's last deploy and skip: {projects: {project: {command,
-// savedAt}}, folders: {folder: {at, skippedAt}}}. Read and written on the queue only.
+// savedAt}}, folders: {folder: {at, skippedAt}}}. Read and written on the queue only, sealed (app/shared/Sealed.h), so
+// a command counts only as Whozmove saved it. From a file whose seal doesn't hold, only what turns nothing on is kept:
+// the folders' last deploys and skips, and each project it names, marked (above) with no command, so the card and the
+// row know why, and build.sh still finds the project to hold an agent's build back. That's sealed at once, so it's
+// known after a restart too, but only once the file's bytes were read; while the key waits, or the file couldn't be
+// read just now, the store is tagged so that it's never written (kStoreUnchecked), and the file stays as it is.
 static NSMutableDictionary *ReadStore(void) {
-    NSDictionary *saved = ReadJSON(AppDir(@"deploy.json"));
+    SealedState seal = SealedNone;
+    NSData *bytes = SealedRead(AppDir(@"deploy.json"), &seal);
+    NSDictionary *saved = bytes ? AsRecord([NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil]) : nil;
     NSMutableDictionary *store = [NSMutableDictionary dictionary];
     for (NSString *part in @[@"projects", @"folders"]) {
-        id kept = [saved isKindOfClass:NSDictionary.class] ? saved[part] : nil;
+        id kept = saved[part];
         store[part] = [kept isKindOfClass:NSDictionary.class] ? [kept mutableCopy] : [NSMutableDictionary dictionary];
     }
+    if (seal == SealedOK || seal == SealedNone) return store;
+    // The folders' part (each folder's last deploy and skip, `at` and `skippedAt`) is kept and sealed again as it was,
+    // as it turns nothing on: nothing that grants anything may ever be kept there.
+    if (seal == SealedWaiting) store[kStoreUnchecked] = @YES;
+    NSMutableDictionary *marked = [NSMutableDictionary dictionary];
+    for (NSString *project in store[@"projects"]) {
+        if (![project isKindOfClass:NSString.class] || ![project hasPrefix:@"/"] || project.length > 1024) continue;
+        NSDictionary *entry = AsRecord(store[@"projects"][project]);
+        // An unchecked file's command is kept to show whole on the card, as long as the card's box takes; one it marked
+        // changed stays changed. Another app's change keeps none of what the file says.
+        NSString *was = AsText(entry[@"sealed"]), *command = AsText(entry[@"command"]) ?: AsText(entry[@"offered"]);
+        if (seal == SealedWaiting) marked[project] = @{@"sealed": kSealWaiting};
+        else if (seal == SealedUnchecked && ![was isEqual:kSealChanged] && command.length && command.length <= 1000)
+            marked[project] = @{@"sealed": kSealUnchecked, @"offered": command};
+        else if (seal == SealedUnchecked && ![was isEqual:kSealChanged]) marked[project] = @{@"sealed": kSealUnchecked};
+        else marked[project] = @{@"sealed": kSealChanged};
+    }
+    store[@"projects"] = marked;
+    if (seal != SealedWaiting) WriteStore(store);
     return store;
+}
+
+// Why a project's command doesn't count, as its entry is marked: changed, unchecked or waiting; nil when it counts, or
+// there's none.
+static NSString *SealOfEntry(NSDictionary *store, NSString *project) {
+    return project ? AsText(AsRecord(store[@"projects"][RealPath(project)])[@"sealed"]) : nil;
 }
 
 // What's saved for a project, {command, savedAt, ports, runs}, or nil. Projects are saved by their real folder.
@@ -883,15 +930,15 @@ static BOOL SavedWithPorts(NSDictionary *store, NSString *project) {
     return [SavedEntry(store, project)[@"ports"] boolValue];
 }
 
-// Saves what Deploy keeps, whole and at once: why macOS refused it (out of space, say), or nil once it's saved.
+// Saves what Deploy keeps, whole and at once, with its seal: why it wasn't saved (macOS refused it, out of space, say,
+// or the key that seals it isn't in hand), or nil once it's saved.
 static NSString *WriteStore(NSDictionary *store) {
+    if (store[kStoreUnchecked]) return SealedSays() ?: @"Deploy's saved commands couldn't be read just now";
     NSData *json = [NSJSONSerialization dataWithJSONObject:store
                                                    options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys
                                                      error:nil];
     if (!json) return @"it couldn't be written as JSON";
-    NSError *refused = nil;
-    if ([json writeToFile:AppDir(@"deploy.json") options:NSDataWritingAtomic error:&refused]) return nil;
-    return refused.localizedDescription ?: @"the save didn't go through";
+    return SealedWrite(AppDir(@"deploy.json"), json);
 }
 
 // The port each checkout's build gets in $PORT, kept in ports.json: {projects: {project: {base, folders: {folder:
@@ -1173,7 +1220,7 @@ static NSArray<NSDictionary *> *LiveMembers(NSString *dir) {
 // members as they're seen (members.json, up to 256), and once it listens, `up` (up.json: {port, at, every, also}):
 // $PORT's port if it listens there, else the lowest it does, whether that's on every address (so other devices on the
 // network can reach it), and the other ports it listens on. `at` is when it was first seen listening, kept as the rest
-// changes. The group is the run's shell's (SpawnDetached starts it in a session of its own), read while its shell runs
+// changes. The group is the run's shell's (SpawnDetached starts it in a group of its own), read while its shell runs
 // or, once that has gone, while a member noted before still does. On the queue.
 void NoteRunUp(NSString *folder) {
     NSString *dir = RunDir(folder);
@@ -1323,6 +1370,7 @@ NSDictionary *LastDeployRun(NSString *folder) {
 @property (strong) Page *page;
 @property (strong) dispatch_queue_t queue;
 @property (assign) BOOL reading;
+@property (assign) BOOL readAgain;  // and something changed meanwhile, which the read may have missed
 @property (assign) NSTimeInterval readAt;
 @property (copy) NSString *sent;  // what the page was last told, as JSON
 @property (copy) NSDictionary<NSString *, NSDictionary *> *asked;  // the deploys sessions asked for, waiting, by folder
@@ -1345,6 +1393,11 @@ NSDictionary *LastDeployRun(NSString *folder) {
 // the queue only. Stop Deploy pressed there takes it away, so the wait ends without deploying, and a later one
 // replaces it.
 @property (strong) NSMutableDictionary<NSString *, NSUUID *> *waiting;
+// Forget Deploy Command and Skip pressed while the key that seals deploy.json waits: kept here, on the queue only, and
+// saved once it's in hand (SealedKeyCameNotification), so a press then is never lost. The projects to forget, by
+// real path; the folders skipped, with when.
+@property (strong) NSMutableSet<NSString *> *heldForgets;
+@property (strong) NSMutableDictionary<NSString *, NSNumber *> *heldSkips;
 @end
 
 @implementation Deploys
@@ -1358,8 +1411,39 @@ NSDictionary *LastDeployRun(NSString *folder) {
     self.cards = [NSMutableDictionary dictionary];
     self.moved = [NSMutableDictionary dictionary];
     self.waiting = [NSMutableDictionary dictionary];
+    self.heldForgets = [NSMutableSet set];
+    self.heldSkips = [NSMutableDictionary dictionary];
     self.restartTries = 20;
+    // Once the key is in hand after it waited, or a new one is made, what was pressed meanwhile is saved, and the
+    // commands are read again.
+    __weak typeof(self) weakSelf = self;
+    [NSNotificationCenter.defaultCenter addObserverForName:SealedKeyCameNotification object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) { [weakSelf keyCame]; }];
     return self;
+}
+
+// Saves the Forgets and Skips pressed while the key waited, now that it's in hand, then reads everything again.
+- (void)keyCame {
+    dispatch_async(self.queue, ^{
+        if (self.heldForgets.count || self.heldSkips.count) {
+            NSMutableDictionary *store = ReadStore();
+            for (NSString *project in self.heldForgets) [store[@"projects"] removeObjectForKey:project];
+            for (NSString *folder in self.heldSkips) {
+                NSMutableDictionary *kept = [AsRecord(store[@"folders"][folder]) mutableCopy]
+                    ?: [NSMutableDictionary dictionary];
+                kept[@"skippedAt"] = self.heldSkips[folder];
+                store[@"folders"][folder] = kept;
+            }
+            NSString *refused = WriteStore(store);
+            if (refused) PanelLog(@"deploy: what was pressed while Whozmove couldn't check it wasn't saved: %@", refused);
+            else {
+                [self.heldForgets removeAllObjects];
+                [self.heldSkips removeAllObjects];
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{ [self resend]; });
+    });
 }
 
 - (void)refreshFor:(NSArray<Row *> *)rows {
@@ -1378,8 +1462,10 @@ NSDictionary *LastDeployRun(NSString *folder) {
         }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.reading = NO;
-            self.readAt = NSDate.date.timeIntervalSince1970;
+            self.readAt = self.readAgain ? 0 : NSDate.date.timeIntervalSince1970;
             if (deploys) [self send:deploys];
+            if (self.readAgain && self.readSoon) self.readSoon();
+            self.readAgain = NO;
         });
     });
 }
@@ -1387,6 +1473,8 @@ NSDictionary *LastDeployRun(NSString *folder) {
 - (void)resend {
     self.sent = nil;
     self.readAt = 0;
+    if (self.reading) self.readAgain = YES;
+    else if (self.readSoon) self.readSoon();
 }
 
 // On the queue: each project's saved command, and each folder's suggestion, last deploy, skip and last run. A run that
@@ -1400,7 +1488,17 @@ NSDictionary *LastDeployRun(NSString *folder) {
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
     for (NSString *folder in projectOf) {
         NSString *project = projectOf[folder];
-        if (SavedCommand(store, project)) projects[project] = @{@"command": SavedCommand(store, project)};
+        NSString *mark = SealOfEntry(store, project);
+        if ([self.heldForgets containsObject:RealPath(project)]) {
+            // Forgotten while the key waited: gone from the page now, and from the file once it's in hand.
+        } else if (SavedCommand(store, project)) {
+            projects[project] = @{@"command": SavedCommand(store, project)};
+        } else if (mark) {
+            NSMutableDictionary *entry = [@{@"sealed": mark} mutableCopy];
+            NSString *offered = AsText(AsRecord(store[@"projects"][RealPath(project)])[@"offered"]);
+            if ([mark isEqual:kSealUnchecked] && offered) entry[@"offered"] = offered;
+            projects[project] = entry;
+        }
         NSArray *cached = self.suggested[folder];
         if (!cached || now - [cached[0] doubleValue] > 30)
             self.suggested[folder] = cached = @[@(now), SuggestDeploy(folder) ?: NSNull.null];
@@ -1425,11 +1523,16 @@ NSDictionary *LastDeployRun(NSString *folder) {
         if (kept[@"at"]) state[@"at"] = kept[@"at"];
         if (self.cards[folder]) state[@"card"] = self.cards[folder];
         if (kept[@"skippedAt"]) state[@"skippedAt"] = kept[@"skippedAt"];
+        if (self.heldSkips[folder]) state[@"skippedAt"] = self.heldSkips[folder];
         if (run) state[@"run"] = run;
         folders[folder] = state;
     }
     if (changed) WriteStore(store);
-    return @{@"projects": projects, @"folders": folders, @"inPlace": inPlace};
+    // While the key waits, what the card says of it: nothing counts meanwhile, and Whozmove looks again by itself. And
+    // what the row and the card say of a command another app changed (DeployChangedSays).
+    NSMutableDictionary *seal = [NSMutableDictionary dictionaryWithObject:DeployChangedSays forKey:@"changed"];
+    if (SealedSays()) seal[@"says"] = SealedSays();
+    return @{@"projects": projects, @"folders": folders, @"inPlace": inPlace, @"seal": seal};
 }
 
 - (NSDictionary *)buildInPlaceFor:(NSString *)project {
@@ -1450,7 +1553,8 @@ NSDictionary *LastDeployRun(NSString *folder) {
         state[@"kept"] = self.keptShown[folder];
         folders[folder] = state;
     }
-    NSDictionary *shown = @{@"projects": deploys[@"projects"] ?: @{}, @"folders": folders};
+    NSDictionary *shown = @{@"projects": deploys[@"projects"] ?: @{}, @"folders": folders,
+                            @"seal": deploys[@"seal"] ?: @{}};
     NSData *json = [NSJSONSerialization dataWithJSONObject:shown options:NSJSONWritingSortedKeys error:nil];
     NSString *text = json ? [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] : nil;
     if (!text || [text isEqualToString:self.sent] || !self.page.ready) return;
@@ -1515,7 +1619,15 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
     NSDictionary *saved = SavedEntry(store, project);
     NSString *command = saved[@"command"];
     if (!command.length) {
-        PanelLog(@"deploy in %@: no command saved for %@", folder, project);
+        // A command whose seal doesn't hold isn't one: it says why, as the set-up card does.
+        NSString *mark = SealOfEntry(store, project);
+        PanelLog(@"deploy in %@: no command saved for %@%@", folder, project,
+                 mark ? [NSString stringWithFormat:@" that counts (%@)", mark] : @"");
+        if ([mark isEqual:kSealChanged]) return [DeployChangedSays stringByAppendingString:@": confirm one again in ▾"];
+        if ([mark isEqual:kSealUnchecked])
+            return @"Deploy's command needs your OK again: confirm it in ▾";
+        if ([mark isEqual:kSealWaiting])
+            return @"Deploy's command can't be checked just now: Whozmove tries again by itself";
         return @"Deploy isn't set up for this project: set it up in ▾";
     }
     if (expecting && ![command isEqualToString:expecting]) {
@@ -1928,6 +2040,8 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
             return;
         }
         NSMutableDictionary *store = ReadStore();
+        // Confirmed now, a Forget pressed while the key waited is overtaken.
+        [self.heldForgets removeObject:RealPath(project)];
         store[@"projects"][RealPath(project)] = @{@"command": command, @"ports": @YES, @"runsHash": TextHash(runs),
                                                   @"savedAt": @(floor(NSDate.date.timeIntervalSince1970 * 1000))};
         // Refused by macOS, nothing is kept and nothing runs: the row says why, and the card opens again with the
@@ -1937,6 +2051,10 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
         if (refused) {
             PanelLog(@"deploy command for %@ not saved: %@", project, refused);
             NSString *why = [refused hasSuffix:@"."] ? [refused substringToIndex:refused.length - 1] : refused;
+            // Refused as the key waits (the Keychain locked): your Yes is what's needed again, once it's in hand, which
+            // Whozmove looks for each minute. The card's own note keeps saying it looks again by itself.
+            if (SealedKeyNow() == SealedKeyWaiting)
+                why = @"Whozmove can't check what you've allowed just now. Press Yes again in a minute";
             dispatch_async(dispatch_get_main_queue(), ^{
                 [self.page stepNote:sid text:[@"Not saved: " stringByAppendingString:why]];
                 [self.page call:@"openDeploySetup" with:@[sid, deploy ? @"deploy" : @"save", command, why]];
@@ -1960,10 +2078,19 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
         NSMutableDictionary *store = ReadStore();
         NSMutableDictionary *kept = [store[@"folders"][folder] isKindOfClass:NSDictionary.class]
             ? [store[@"folders"][folder] mutableCopy] : [NSMutableDictionary dictionary];
-        kept[@"skippedAt"] = @(floor(NSDate.date.timeIntervalSince1970 * 1000));
+        NSNumber *at = @(floor(NSDate.date.timeIntervalSince1970 * 1000));
+        kept[@"skippedAt"] = at;
         store[@"folders"][folder] = kept;
-        WriteStore(store);
-        dispatch_async(dispatch_get_main_queue(), ^{ [self resend]; });
+        // While the key that seals it waits, or did as the store was read, or the save is refused (the Keychain
+        // refusing as it saves leaves the key waiting), the skip is kept here and saved once it's in hand: its
+        // arrival's save runs on this queue after this.
+        BOOL held = store[kStoreUnchecked] || SealedKeyNow() != SealedKeyInHand || WriteStore(store);
+        if (held) self.heldSkips[folder] = at;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (held) [self.page stepNote:row.sessionId text:@"Skipped: saved once Whozmove can check what you've "
+                                                             @"allowed"];
+            [self resend];
+        });
     });
 }
 
@@ -1973,11 +2100,21 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
     NSString *project = DeployProject(row);
     if (!project) return;
     dispatch_async(self.queue, ^{
-        NSMutableDictionary *store = ReadStore();
-        [store[@"projects"] removeObjectForKey:RealPath(project)];
-        WriteStore(store);
-        PanelLog(@"deploy command for %@ forgotten", project);
-        dispatch_async(dispatch_get_main_queue(), ^{ [self resend]; });
+        // While the key that seals it waits, or the save is refused, it's forgotten here at once, and in the file once
+        // the key is in hand.
+        BOOL held = SealedKeyNow() != SealedKeyInHand;
+        if (!held) {
+            NSMutableDictionary *store = ReadStore();
+            [store[@"projects"] removeObjectForKey:RealPath(project)];
+            held = WriteStore(store) != nil;
+        }
+        if (held) [self.heldForgets addObject:RealPath(project)];
+        PanelLog(@"deploy command for %@ forgotten%@", project, held ? @", saved once Whozmove can check it" : @"");
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (held) [self.page stepNote:row.sessionId text:@"Forgotten: saved once Whozmove can check what you've "
+                                                             @"allowed"];
+            [self resend];
+        });
     });
 }
 
@@ -2088,6 +2225,11 @@ static NSDictionary<NSString *, NSString *> *DeployEnvironment(void) {
     NSDictionary *saved = project ? known[@"projects"][project] : nil, *here = folder ? known[@"folders"][folder] : nil;
     NSMutableDictionary *state = [NSMutableDictionary dictionary];
     if (saved[@"command"]) state[@"command"] = saved[@"command"];
+    // Why a command doesn't count, as its entry is marked (ReadStore), the command an unchecked one had, for the card's
+    // box, and what's said while the key waits.
+    if (saved[@"sealed"]) state[@"sealed"] = saved[@"sealed"];
+    if (saved[@"offered"]) state[@"offered"] = saved[@"offered"];
+    if ([known[@"seal"] count]) state[@"seal"] = known[@"seal"];
     if (here[@"suggested"]) state[@"suggested"] = here[@"suggested"];
     if (here[@"run"]) {
         state[@"running"] = here[@"run"][@"running"] ?: @NO;

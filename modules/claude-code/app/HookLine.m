@@ -19,6 +19,9 @@ static const int64_t kAskWithinSeconds = 5;
 // (WAIT_LIMIT in the hook, 3500 s), less a little, so one gone after that is known to have waited its hour out.
 static const NSUInteger kGoneKept = 100;
 static const double kWaitedOutMs = 3480 * 1000.0;
+// How long a message's check may take before the guard hook is told none, so the message goes as usual: well under
+// the hook's own wait (ANSWER_WAIT in whozmove-claude-guard.py) and its timeout in hooks.json.
+static const int64_t kKeysWithinSeconds = 3;
 
 // One hook's connection: its process, as macOS names it, and what it asked over it (`kind` ask or switch; words is
 // answered at once), once it has.
@@ -151,7 +154,7 @@ static const double kWaitedOutMs = 3480 * 1000.0;
 - (BOOL)heard:(NSDictionary *)message on:(HookConnection *)connection {
     if (!connection.kind) {
         NSString *kind = AsRecord(message[@"ask"]) ? @"ask" : AsRecord(message[@"switch"]) ? @"switch"
-                       : AsRecord(message[@"words"]) ? @"words" : nil;
+                       : AsRecord(message[@"words"]) ? @"words" : AsRecord(message[@"keys"]) ? @"keys" : nil;
         NSMutableDictionary *asked = [AsRecord(message[kind ?: @""]) mutableCopy];
         NSString *sessionId = AsText(asked[@"sessionId"]);
         NSString *runsIn = self.sessionOf ? self.sessionOf(connection.pid) : nil;
@@ -178,24 +181,69 @@ static const double kWaitedOutMs = 3480 * 1000.0;
             [self drop:connection];
             return NO;
         }
+        if ([kind isEqual:@"keys"]) {
+            [self keysOf:AsText(asked[@"text"]) ?: @"" session:sessionId on:connection];
+            return NO;
+        }
         asked[@"pid"] = @(connection.pid);
         connection.kind = kind;
         connection.asked = asked;
         [self tell:[NSString stringWithFormat:@"%@ asked by %@", kind, sessionId]];
+        if (self.changed) self.changed();
         return YES;
     }
     if ([connection.kind isEqual:@"ask"] && message[@"expiresAt"]) {
         NSNumber *at = AsNumber(message[@"expiresAt"]);
         if (at) connection.asked[@"expiresAt"] = at;
         else [connection.asked removeObjectForKey:@"expiresAt"];
+        if (self.changed) self.changed();
     }
     return YES;
+}
+
+// The guard hook's message, checked for keys off the line's queue, so no other hook waits behind it: its answer goes
+// down the line once, {keys: [{kind, masked}], reason}, an empty list (and no reason) for none, and none once kKeysWithinSeconds have passed,
+// so the message goes as usual. The log says only who asked and what kind was held, never the message.
+- (void)keysOf:(NSString *)text session:(NSString *)sessionId on:(HookConnection *)connection {
+    connection.kind = @"keys";
+    __block BOOL sent = NO;
+    __weak typeof(self) weakSelf = self;
+    void (^reply)(NSArray *, NSString *, NSString *) = ^(NSArray *keys, NSString *reason, NSString *how) {
+        HookLine *me = weakSelf;
+        if (sent || !me) return;
+        sent = YES;
+        [me tell:[NSString stringWithFormat:@"keys asked by %@: %@", sessionId, how]];
+        // Its hook may have gone meanwhile, its descriptor closed with it: nothing is written then.
+        if (![me.connections containsObject:connection]) return;
+        NSMutableDictionary *answer = [@{@"keys": keys ?: @[]} mutableCopy];
+        if (keys.count && reason.length) answer[@"reason"] = reason;
+        [me write:answer to:connection];
+        [me drop:connection];
+    };
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kKeysWithinSeconds * (int64_t)NSEC_PER_SEC), self.queue, ^{
+        reply(nil, nil, @"none in time");
+    });
+    void (^keysFor)(NSString *, NSString *, void (^)(NSArray *, NSString *)) = self.keysFor;
+    if (!keysFor) {
+        reply(nil, nil, @"none");
+        return;
+    }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        keysFor(sessionId, text, ^(NSArray *keys, NSString *reason) {
+            HookLine *me = weakSelf;
+            if (!me) return;
+            NSString *kinds = [[keys valueForKey:@"kind"] componentsJoinedByString:@", "];
+            NSString *how = kinds.length ? [@"held " stringByAppendingString:kinds] : @"none";
+            dispatch_async(me.queue, ^{ reply(keys, reason, how); });
+        });
+    });
 }
 
 - (void)drop:(HookConnection *)connection {
     if (![self.connections containsObject:connection]) return;
     dispatch_source_cancel(connection.source);
     [self.connections removeObject:connection];
+    if (([connection.kind isEqual:@"ask"] || [connection.kind isEqual:@"switch"]) && self.changed) self.changed();
     NSString *askId = [connection.kind isEqual:@"ask"] ? AsText(connection.asked[@"id"]) : nil;
     if (!askId) return;
     double waited = NSDate.date.timeIntervalSince1970 * 1000 - AsNumber(connection.asked[@"at"]).doubleValue;

@@ -10,8 +10,8 @@
 #import "Files.h"
 #import "Processes.h"
 
-// How much of each text in a request its card shows. The page gets every row once a second, so a huge file being
-// written can't go in whole; this is several times longer than any widget, command or edit seen in practice.
+// How much of each text in a request its card shows. The page gets every row as they change, as often as once a second, so a huge
+// file being written can't go in whole; this is several times longer than any widget, command or edit seen in practice.
 static const NSUInteger ShownLength = 100000;
 
 // A tool's input for showing on its card, with very long text cut short; *cut is set if any was, and then the

@@ -88,6 +88,38 @@ show('…so it stays away', installLine(found('ready', { update }), updateAway))
 show('…and a newer one shows again', installLine(found('ready', { update: { ...update, version: '0.2.2' } }),
                                                  updateAway));
 show('nothing newer: no line', installLine(found('ready'), {}));
-show('Homebrew put it in, this copy still runs: Restart', installLine(found('ready', { update: { version: '0.2.1',
-                                                                                                installed: true } }),
-                                                                       {}));
+const installed = { version: '0.2.1', installed: true };
+show('Homebrew put it in, this copy still runs: it restarts once you step off, no button, no ×',
+     installLine(found('ready', { update: installed }), {}));
+show('…a request waiting for your answer holds it: Restart Now',
+     installLine(found('ready', { update: { ...installed, waits: 'request' } }), {}));
+show('…a × on "is out" for that version doesn\'t hide it', installLine(found('ready', { update: installed }),
+                                                                    updateAway));
+show('…a change going into a session holds it, and it says so', installLine(found('ready', { update: {
+  ...installed, waits: 'session' } }), {}));
+const oneOn = [{ name: 'May Answer Questions', session: 'Atlas' }];
+const twoOn = [...oneOn, { name: 'May Approve Plans', session: 'Birch' }];
+show('…sessions\' switches on: only Restart Now restarts it, and it says what that turns off',
+     installLine(found('ready', { update: { ...installed, waits: 'switches' } }), {}));
+show('…naming the switch and its session', installLine(found('ready', { update: { ...installed, waits: 'switches',
+                                                                                     switches: oneOn } }), {}));
+show('…or the first and how many more', installLine(found('ready', { update: { ...installed, waits: 'switches',
+                                                                                 switches: twoOn } }), {}));
+show('…a request waiting, with a switch on: Restart Now names what it turns off, and promises no restart by itself',
+     installLine(found('ready', { update: { ...installed, waits: 'request', switches: oneOn } }), {}));
+const stillOld = { ...installed, stillOld: true, own: '0.2.0' };
+show('…restarted, and came up old: Restart, as it won\'t by itself again, and a ×',
+     installLine(found('ready', { update: stillOld }), {}));
+show('…a × on "is out" doesn\'t hide that either', installLine(found('ready', { update: stillOld }), updateAway));
+const stillOldAway = awayFrom(found('ready', { update: stillOld }));
+show('…its own × does', installLine(found('ready', { update: stillOld }), stillOldAway));
+show('…with a switch on, its Restart names what it turns off', installLine(found('ready', { update: {
+  ...stillOld, switches: oneOn } }), {}));
+show('a copy Homebrew didn\'t replace: where Homebrew\'s is, Open It, and a ×', installLine(found('ready', { update: {
+  ...installed, elsewhere: '/Applications/Whozmove.app' } }), {}));
+show('…with switches on, Open It names what it turns off', installLine(found('ready', { update: {
+  ...installed, elsewhere: '/Applications/Whozmove.app', switches: twoOn } }), {}));
+show('…where Homebrew\'s link isn\'t Whozmove, or can\'t be read: the command that puts it in again, Copy Command',
+     installLine(found('ready', { update: { ...installed, elsewhere: '',
+                                            reinstall: 'brew reinstall --cask whozmove/tap/whozmove' } }), {}));
+show('…and without a command', installLine(found('ready', { update: { ...installed, elsewhere: '' } }), {}));

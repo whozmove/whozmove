@@ -101,6 +101,20 @@ show('rows the page doesn’t know, or with no key, left out', groupsView({ grou
 show('a choice with nothing to pick, only the row above that can\'t be pressed: no radio group under it',
      groupRowHTML({ kind: 'choice', key: 'order', title: 'What comes first', choices: [], value: null,
                     fixed: { name: 'Each ticket\'s own priority', help: 'Always.' } }));
+show('how something stands, as a row: what it says, and its button, opening Settings and no other page',
+     groupsView({ groups: [{ title: 'Now', rows: [
+  { kind: 'status', key: 'now', title: 'Now', said: 'Waiting: your gear is full', button: 'Show Usage' },
+  { kind: 'status', key: 'busy', title: 'Now', said: 'Reading', button: 'Try Again', busy: true },
+  { kind: 'status', key: 'fine', title: 'Now', said: 'Started PAY-160', ok: true, button: 7 },
+  { kind: 'status', key: 'gear', title: 'Now', said: 'Waiting: Usage Gear is off', button: 'Turn On Usage Gear',
+    opens: 'settings' },
+  { kind: 'status', key: 'odd', title: 'Now', said: 'Waiting', button: 'Go', opens: 'storage' }] }] }));
+show('…drawn: its button waits while it\'s busy, none is drawn without one, and one opens Settings',
+     groupsView({ groups: [{ rows: [{ kind: 'status', key: 'now', title: 'Now', said: 'Waiting', note: 'Since 9:00',
+       button: 'Show Usage' }, { kind: 'status', key: 'busy', title: 'Now', said: 'Reading', button: 'Try Again',
+       busy: true }, { kind: 'status', key: 'fine', title: 'Now', said: 'Started PAY-160' },
+       { kind: 'status', key: 'gear', title: 'Now', said: 'Waiting: Usage Gear is off', button: 'Turn On Usage Gear',
+         opens: 'settings' }] }] })[0].rows.map(groupRowHTML));
 show('no groups', [groupsView({}), groupsView(null), groupsView({ groups: 'groups' })]);
 const pages = (on) => [tool(on), { id: 'git', switches: [{ key: 'deploy', on: true, group: null, enabled: true }] }];
 const groupOf = (apps, key) => apps && groupsView(apps[0]).flatMap((g) => g.rows).find((r) => r.key === key);

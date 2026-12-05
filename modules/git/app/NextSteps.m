@@ -85,24 +85,30 @@ static NSString *StepRequest(NSString *step) {
     return StepRequest(step);
 }
 
-// Whether a step can be taken in the row's checkout as it last read: a commit while something isn't committed (one that
-// pushes only with a remote); Push while the branch is ahead of its upstream; Publish while a branch never pushed has
-// commits, with a remote to push to; a pull request once a branch other than the base is pushed with nothing waiting,
-// and has none open.
-- (BOOL)offers:(NSString *)step row:(Row *)row {
-    NSDictionary *c = row.checkout;
+BOOL StepOffered(NSString *step, NSDictionary *c, id branch) {
     BOOL remote = [c[@"remotes"] integerValue] > 0, upstream = [c[@"upstream"] boolValue];
     if ([step isEqual:@"commit"]) return [c[@"changes"] integerValue] + [c[@"newFiles"] integerValue] > 0;
-    if ([step isEqual:@"commitPush"] || [step isEqual:@"commitPR"]) return remote && [self offers:@"commit" row:row];
+    if ([step isEqual:@"commitPush"] || [step isEqual:@"commitPR"]) return remote && StepOffered(@"commit", c, branch);
     if ([step isEqual:@"push"]) return remote && upstream && [c[@"ahead"] integerValue] > 0;
     if ([step isEqual:@"publish"]) return remote && !upstream && [c[@"aheadOfBase"] integerValue] > 0;
     if ([step isEqual:@"pr"] || [step isEqual:@"draftPR"]) {
-        NSString *branch = (row.workGit ?: row.git)[@"branch"];
         NSDictionary *pr = [c[@"pr"] isKindOfClass:NSDictionary.class] ? c[@"pr"] : nil;
-        return remote && upstream && branch && ![branch isEqual:c[@"base"]] && [c[@"ahead"] integerValue] == 0
-            && [c[@"aheadOfBase"] integerValue] > 0 && ![pr[@"state"] isEqual:@"OPEN"];
+        return remote && upstream && [branch isKindOfClass:NSString.class] && ![branch isEqual:c[@"base"]]
+            && [c[@"ahead"] integerValue] == 0 && [c[@"aheadOfBase"] integerValue] > 0
+            && (c[@"pr"] == NSNull.null || [pr[@"state"] isEqual:@"CLOSED"]);
     }
     return NO;
+}
+
+BOOL AnyStepOffered(NSDictionary *checkout, id branch) {
+    for (NSString *step in @[@"commit", @"push", @"publish", @"pr"])
+        if (StepOffered(step, checkout, branch)) return YES;
+    return NO;
+}
+
+// Whether a step can be taken in the row's checkout as it last read (StepOffered).
+- (BOOL)offers:(NSString *)step row:(Row *)row {
+    return StepOffered(step, row.checkout, (row.workGit ?: row.git)[@"branch"]);
 }
 
 - (void)takeStep:(NSDictionary *)msg {

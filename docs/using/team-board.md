@@ -128,13 +128,17 @@ With more than one team, the head has a button for each, by its project's folder
 ## A job's card
 
 Pressing a line opens its card at the foot: where it is and for how long, whose it is and what that member looks after,
-its title, its steps as one bar the card's width (none for a job of one step), what it wants of you in full, what it
-holds up, and **Take Me There**, which brings its member's session forward: after you clear its conversation, or open a
-new one in the member's workspace, it's that one while it runs, never a duplicate. One that has stopped says so, and its
-button, **Open Wren Again**, carries it on, as pressing its ended row does. A member that isn't in the list now: the card says "Wren isn't
-in the list now: this opens Atlas", and the button opens the session running the team (or carries it on). A job nobody
-has yet opens that session the same way. With neither in the list, the card says so, with no button, as there's nothing
-listed to open.
+its title, what it wants of you in full, what it holds up, its steps, and **Take Me There**, which brings its member's
+session forward: after you clear its conversation, or open a new one in the member's workspace, it's that one while it
+runs, never a duplicate. One that has stopped says so, and its button, **Open Wren Again**, carries it on, as pressing
+its ended row does. A member that isn't in the list now: the card says "Wren isn't in the list now: this opens Atlas",
+and the button opens the session running the team (or carries it on). A job nobody has yet opens that session the same
+way. With neither in the list, the card says so, with no button, as there's nothing listed to open.
+
+A job under way shows its steps as a line of circles, as its row's details do ([A job's
+details](the-list.md#a-jobs-details)): the one it's at in the colour of whose move it is, each named under its circle
+while there are six or fewer (past six, only the one shown), and under the line the step it's at, or the one you press.
+A job up next, on hold or done shows no steps, as its team file gives its steps only while it's under way.
 
 ## What it says when
 

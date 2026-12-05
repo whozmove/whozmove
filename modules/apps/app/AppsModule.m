@@ -6,6 +6,7 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import "Module.h"
 #import "Core.h"
+#import "Rows.h"
 #import "Modules.h"
 #import "Settings.h"
 #import "PanelWindow.h"
@@ -77,6 +78,9 @@ static NSArray<NSNumber *> *TimesToPick(NSInteger now, NSInteger other) {
 @property (weak) Core *core;
 @property (strong) BackPage *back;
 @property (copy) NSDictionary<NSString *, void (^)(NSDictionary *)> *answers;  // the back's messages, by type
+// The page the back shows now, as it says (appsHere: app:<id>, sub:<id>:<key>, …), nil while the panel isn't turned
+// over; and, as the groups are built, the page they're on and its app, for each group's `seen`.
+@property (copy) NSString *showing, *building, *buildingApp;
 // Each app's icon, as a data: address, by its id, once it has been found; where each app is on this Mac and when that
 // was looked up, {url or NSNull, at}; and how each Automation permission stood when last checked, by app id, checked
 // on a queue of its own, as asking macOS can take a moment.
@@ -141,6 +145,7 @@ static NSArray<NSNumber *> *TimesToPick(NSInteger now, NSInteger other) {
             [weakSelf tell];
             [weakSelf check];
         } else {
+            weakSelf.showing = nil;
             [weakSelf.back call:@"turned" with:@[@NO]];
         }
     }];
@@ -312,9 +317,23 @@ static NSNumber *Says(BOOL (^enabled)(void)) {
     if ([row isKindOfClass:AppPage.class]) {
         AppPage *each = row;
         if (each.shown && !each.shown()) return nil;
+        NSString *was = self.building;
+        self.building = [NSString stringWithFormat:@"sub:%@:%@", self.buildingApp ?: @"", each.key];
+        NSArray *groups = [self shownGroupsOf:each.groups() ?: @[] locale:locale];
+        self.building = was;
         return @{@"kind": @"page", @"key": each.key, @"title": each.title ?: @"",
-                 @"said": (each.said ? each.said() : nil) ?: @"",
-                 @"groups": [self shownGroupsOf:each.groups() ?: @[] locale:locale]};
+                 @"said": (each.said ? each.said() : nil) ?: @"", @"groups": groups};
+    }
+    // How something stands, as a row among the others, with its button for the way forward, or one that opens Settings
+    // (`opens`, its only page); nil while it has nothing to say.
+    if ([row isKindOfClass:AppStatus.class]) {
+        AppStatus *each = row;
+        NSDictionary *now = each.now ? AsRecord(each.now()) : nil;
+        if (!now) return nil;
+        return @{@"kind": @"status", @"key": each.key, @"title": each.title ?: @"", @"said": AsText(now[@"said"]) ?: @"",
+                 @"note": AsText(now[@"note"]) ?: @"", @"ok": @([now[@"ok"] isEqual:@YES]),
+                 @"button": AsText(now[@"button"]) ?: NSNull.null, @"busy": @([now[@"busy"] isEqual:@YES]),
+                 @"opens": [now[@"opens"] isEqual:@"settings"] ? @"settings" : NSNull.null};
     }
     if ([row isKindOfClass:AppTime.class]) {
         AppTime *each = row;
@@ -330,7 +349,13 @@ static NSNumber *Says(BOOL (^enabled)(void)) {
 // An app's groups as the back shows them: those showing now, each with its heading, its line, whether its rows can be
 // pressed now, and its rows showing now.
 - (NSArray<NSDictionary *> *)shownGroups:(ListedApp *)listed locale:(NSLocale *)locale {
-    return [self shownGroupsOf:listed.groups locale:locale];
+    NSString *was = self.building, *wasApp = self.buildingApp;
+    self.buildingApp = listed.entry.appId;
+    self.building = [@"app:" stringByAppendingString:listed.entry.appId ?: @""];
+    NSArray *out = [self shownGroupsOf:listed.groups locale:locale];
+    self.building = was;
+    self.buildingApp = wasApp;
+    return out;
 }
 
 // Groups as the back shows them, an app's own or those of a page one of its rows opens (AppPage).
@@ -338,6 +363,8 @@ static NSNumber *Says(BOOL (^enabled)(void)) {
     NSMutableArray *out = [NSMutableArray array];
     for (AppGroup *group in groups) {
         if (group.shown && !group.shown()) continue;
+        // On the page the back shows now: told so, for what it reads only then.
+        if (group.seen && self.showing && [self.building isEqualToString:self.showing]) group.seen();
         NSMutableArray *rows = [NSMutableArray array];
         for (id row in group.rows) {
             NSDictionary *shown = [self shownRow:row locale:locale];
@@ -593,6 +620,13 @@ static NSString *SettingKind(SettingEntry *entry) {
         @"appsChoiceMenu": ^(NSDictionary *msg) { [weakSelf choiceMenu:msg]; },
         @"appsUseRecommended": ^(NSDictionary *msg) { [weakSelf useRecommended:msg]; },
         @"appsAction": ^(NSDictionary *msg) { [weakSelf act:msg]; },
+        // The page the back shows now, as you move between its pages: what's read only while a page is open is read.
+        @"appsHere": ^(NSDictionary *msg) {
+            weakSelf.showing = weakSelf.core.window.turned && [msg[@"page"] isKindOfClass:NSString.class]
+                ? msg[@"page"] : nil;
+            weakSelf.told = nil;
+            [weakSelf tell];
+        },
         @"appsList": ^(NSDictionary *msg) { [weakSelf listPressed:msg]; },
         @"appsOpen": ^(NSDictionary *msg) { [weakSelf open:msg]; },
         @"appsPrivacy": ^(NSDictionary *msg) { [weakSelf privacy:msg]; },
@@ -655,6 +689,8 @@ static NSString *SettingKind(SettingEntry *entry) {
     if (each && [on isKindOfClass:NSNumber.class] && !(each.group && each.on())) each.set([on boolValue]);
     self.told = nil;
     [self tell];
+    // What it changes in the list (an app's sessions tracked or not) shows at once, not at the next read.
+    [self.core.rows refresh];
 }
 
 // One of an app's choices picked, one that can be picked now and isn't already: its module picks it, and the back is
@@ -670,6 +706,7 @@ static NSString *SettingKind(SettingEntry *entry) {
             }
     self.told = nil;
     [self tell];
+    [self.core.rows refresh];
 }
 
 // One end of a part of the day pressed: a menu of the times it can be, the Mac's own, opened where its time is on the
@@ -767,6 +804,11 @@ static NSString *SettingKind(SettingEntry *entry) {
     for (AppStatus *each in app.statuses) {
         if ([each.key isEqualToString:key]) { pressed = each; break; }
     }
+    // One of a group's rows, on the app's page or a page one of its rows opens, in groups pressable now.
+    if (!pressed)
+        pressed = [self row:^BOOL(id row) {
+            return [row isKindOfClass:AppStatus.class] && [((AppStatus *)row).key isEqualToString:key];
+        } in:app.groups];
     if (pressed.press) pressed.press();
     else if (!pressed && app.entry.act) app.entry.act(key);
     self.told = nil;
@@ -802,6 +844,7 @@ static NSString *SettingKind(SettingEntry *entry) {
     }
     self.told = nil;
     [self tell];
+    [self.core.rows refresh];
 }
 
 - (void)open:(NSDictionary *)msg {
@@ -855,6 +898,9 @@ static NSArray *PrintedGroups(NSArray<AppGroup *> *groups) {
             } else if ([row isKindOfClass:AppTime.class]) {
                 AppTime *each = row;
                 [rows addObject:@{@"kind": @"time", @"key": each.key, @"title": each.title, @"help": each.help ?: @""}];
+            } else if ([row isKindOfClass:AppStatus.class]) {
+                AppStatus *each = row;
+                [rows addObject:@{@"kind": @"status", @"key": each.key, @"title": each.title ?: @""}];
             }
         }
         [out addObject:@{@"title": group.title ?: NSNull.null, @"foot": group.foot ?: NSNull.null,
@@ -918,8 +964,14 @@ static int PrintAppPage(Core *core) {
                                                               @{@"id": @"there", @"name": @"There"}]);
     where.menu = YES;
     where.fixed = @{@"name": @"Where North's go", @"help": @"Picked from a menu"};
+    // And under it, how North's stand now, with a button for the way back while they go There.
+    AppStatus *northNow = [AppStatus statusWithKey:@"northNow" title:@"Now" now:^NSDictionary * {
+        BOOL here = [st[@"where"] isEqual:@"here"];
+        return here ? @{@"said": @"Going here", @"ok": @YES}
+                    : @{@"said": @"Going there", @"note": @"Not where they're read", @"button": @"Bring Them Here"};
+    } press:^{ st[@"where"] = @"here"; }];
     AppPage *north = [AppPage pageWithKey:@"north" title:@"North" groups:^NSArray<AppGroup *> * {
-        return @[[AppGroup groupWithTitle:@"North's" rows:@[where] foot:nil order:0]];
+        return @[[AppGroup groupWithTitle:@"North's" rows:@[where, northNow] foot:nil order:0]];
     }];
     north.said = ^NSString * { return [st[@"where"] isEqual:@"here"] ? @"Here" : @"There"; };
     AppGroup *places = [AppGroup groupWithTitle:@"Places" rows:@[north] foot:nil order:35];
@@ -974,8 +1026,11 @@ static int PrintAppPage(Core *core) {
                 if ([each[@"kind"] isEqual:@"page"]) {
                     NSMutableArray *inside = [NSMutableArray array];
                     for (NSDictionary *inner in each[@"groups"])
-                        for (NSDictionary *row in inner[@"rows"]) [inside addObject:[NSString stringWithFormat:@"%@ %@",
-                                                                                     row[@"key"], row[@"value"]]];
+                        for (NSDictionary *row in inner[@"rows"])
+                            [inside addObject:[row[@"kind"] isEqual:@"status"]
+                                ? [NSString stringWithFormat:@"%@ %@%@", row[@"key"], row[@"said"],
+                                   row[@"button"] == NSNull.null ? @"" : [@" with " stringByAppendingString:row[@"button"]]]
+                                : [NSString stringWithFormat:@"%@ %@", row[@"key"], row[@"value"]]];
                     [rows addObject:[NSString stringWithFormat:@"%@ › %@ (its page: %@)", each[@"key"], each[@"said"],
                                      [inside componentsJoinedByString:@", "]]];
                     continue;
@@ -996,6 +1051,10 @@ static int PrintAppPage(Core *core) {
     after(@"nothing pressed");
     press[@"appsChoice"](@{@"app": @"sample-tool", @"key": @"where", @"value": @"there"});
     after(@"There picked on North's page, a row's own page");
+    press[@"appsAction"](@{@"app": @"sample-tool", @"key": @"northNow"});
+    after(@"Bring Them Here pressed on North's page: a row's button, which puts it back");
+    press[@"appsChoice"](@{@"app": @"sample-tool", @"key": @"where", @"value": @"there"});
+    after(@"There picked again");
     press[@"appsChoice"](@{@"app": @"sample-tool", @"key": @"who", @"value": @"lead"});
     after(@"Only a team's chief picked");
     press[@"appsChoice"](@{@"app": @"sample-tool", @"key": @"who", @"value": @"allowed"});

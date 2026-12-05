@@ -111,6 +111,10 @@ static NSString *JSONText(id value) {
      arguments:[NSString stringWithFormat:@"%@, %.0f", json, NSDate.date.timeIntervalSince1970 * 1000]];
 }
 
+- (void)tick {
+    [self call:@"tick" arguments:[NSString stringWithFormat:@"%.0f", NSDate.date.timeIntervalSince1970 * 1000]];
+}
+
 - (void)setRoom:(CGFloat)room limit:(CGFloat)limit {
     [self call:@"setRoom" arguments:[NSString stringWithFormat:@"%.0f, %.0f", room, limit]];
 }

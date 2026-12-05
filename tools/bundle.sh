@@ -11,7 +11,10 @@
 # (tools/page.sh), swap-in.sh, ask-panel.sh (what a session asks the panel), the hooks as the Claude Code plugin, with
 # the version that names their contents (Contents/Resources/plugin), Betterleaks, which Keys looks with
 # (Contents/Helpers, its licence in Resources: tools/betterleaks.sh, the version a build carries, or a release's with
-# betterleaks_for=release), and the program (tools/compile.sh, with the options after $1).
+# betterleaks_for=release), Whozmove Helper, the small app the program starts every other program through
+# (Contents/Helpers/Whozmove Helper.app: app/helper's Info.plist, with the app's version and oldest macOS written in
+# from app/Info.plist, their one place, and the app's icon), and the program (tools/compile.sh, with the options after
+# $1).
 make_bundle() {
   local app=$1 exe
   shift
@@ -30,6 +33,16 @@ make_bundle() {
   done
   tools/betterleaks.sh ${betterleaks_for:+--$betterleaks_for} --arch "$arch" "$app/Contents/Helpers" >/dev/null
   mv "$app/Contents/Helpers/LICENSE" "$app/Contents/Resources/Betterleaks-LICENSE"
+  local helper="$app/Contents/Helpers/Whozmove Helper.app/Contents" key helper_exe
+  helper_exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" app/helper/Info.plist)
+  mkdir -p "$helper/MacOS" "$helper/Resources"
+  cp app/helper/Info.plist "$helper/"
+  for key in CFBundleVersion CFBundleShortVersionString LSMinimumSystemVersion; do
+    /usr/libexec/PlistBuddy -c "Add :$key string $(/usr/libexec/PlistBuddy -c "Print :$key" app/Info.plist)" \
+      "$helper/Info.plist" >/dev/null
+  done
+  cp icon/AppIcon.icns "$helper/Resources/"
+  tools/compile.sh --helper "$helper/MacOS/$helper_exe" "$@"
   tools/compile.sh "$app/Contents/MacOS/$exe" "$@"
 }
 
@@ -43,8 +56,11 @@ make_bundle() {
 # Without an identity (an agent's build, a test's, a Mac with no certificate), it's signed ad hoc with the bundle id as
 # its designated requirement, so a rebuild there keeps its grants too.
 # Its files' extended attributes are cleared first: cp and install copy them with the files, and codesign refuses a
-# bundle with Finder information in it (a file's colour tag, say). The helper inside is signed on its own first, as
-# the bundle's signature takes in what's nested only once it's signed.
+# bundle with Finder information in it (a file's colour tag, say). Betterleaks and Whozmove Helper inside are each
+# signed on their own first, as the bundle's signature takes in what's nested only once it's signed. Whozmove Helper is
+# signed the same way as the app, under its own bundle id, so the folders you allow it (macOS keys them to its
+# requirement, as it keys Whozmove's grants to Whozmove's) stay allowed across builds. So a signed build asks for the
+# keychain's password three times: for Betterleaks, Whozmove Helper and Whozmove.
 #
 # Every program in it runs with the hardened runtime (--options runtime), so no other code runs as Whozmove with its
 # grants: macOS ignores a library forced in as it starts (DYLD_INSERT_LIBRARIES) and refuses a debugger. What the
@@ -53,20 +69,25 @@ make_bundle() {
 # runtime never go in: get-task-allow, allow-dyld-environment-variables, disable-library-validation,
 # allow-unsigned-executable-memory and allow-jit. Betterleaks asks for none: Keys has it match with Go's own regular
 # expressions, as its default compiles a matcher into memory as it looks, which the runtime stops (KeyFacts.m).
+# Whozmove Helper asks for none either: it only starts the program it's given and waits for it (app/helper/main.c).
 sign_bundle() {
-  local app=$1 identity=${2:-} keychain=${3:-} id stamp=--timestamp=none
+  local app=$1 identity=${2:-} keychain=${3:-} id helper_id stamp=--timestamp=none
+  local helper="$app/Contents/Helpers/Whozmove Helper.app"
   id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist")
+  helper_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$helper/Contents/Info.plist")
   xattr -cr "$app"
   if [ -n "$identity" ]; then
     [ "${4:-}" = release ] && stamp=--timestamp
     codesign --force --sign "$identity" --keychain "$keychain" --options runtime $stamp \
       "$app/Contents/Helpers/betterleaks" || return 1
+    codesign --force --sign "$identity" --keychain "$keychain" --options runtime $stamp "$helper" || return 1
     codesign --force --sign "$identity" --keychain "$keychain" --options runtime $stamp \
       --entitlements tools/Whozmove.entitlements "$app" || return 1
     return 0
   fi
   codesign --force --sign - --options runtime "$app/Contents/Helpers/betterleaks" 2>/dev/null ||
     codesign --force --sign - --options runtime "$app/Contents/Helpers/betterleaks" || return 1
+  codesign --force --sign - --options runtime -r="designated => identifier \"$helper_id\"" "$helper" || return 1
   codesign --force --sign - --options runtime --entitlements tools/Whozmove.entitlements \
     -r="designated => identifier \"$id\"" "$app"
 }

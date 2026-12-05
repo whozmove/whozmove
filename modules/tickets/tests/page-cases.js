@@ -99,6 +99,8 @@ show('asked to slow down', ticketTagHTML('s1', { key: 'PAY-142', problem: { kind
 
 section('The row: its card');
 show('read', ticketCardHTML(ticket, 'Atlassian'));
+show('kept for a conversation that had ended, not read', ticketCardHTML({ tracker: 'Jira', site: 'acme.atlassian.net',
+  key: 'PAY-142', link: 'https://acme.atlassian.net/browse/PAY-142', ended: true }, 'Atlassian'));
 show('one project, no parent, no steps', ticketCardHTML({ ...ticket, parent: undefined, steps: [],
   groups: [{ name: 'Web', kind: 'project' }] }, 'Atlassian'));
 show('several boards, a team', ticketCardHTML({ ...ticket, groups: [{ name: 'Payments board', kind: 'board' },
@@ -221,6 +223,10 @@ show('in a project that reads none of your tickets yet', ticketDraftHTML('s1', {
   reads: { project: 'acme-shop', tracker: 'Jira' } }, 'Atlassian'));
 show('…while it\'s created, which says no more of it', ticketDraftHTML('s1', { ...draft, creating: true,
   reads: { project: 'acme-shop', tracker: 'Jira' } }, 'Atlassian'));
+show('in a project that starts tickets by themselves: what it\'s given as it\'s made', ticketDraftHTML('s1', { ...draft,
+  marked: 'Assigned to you and labelled whozmove: Whozmove starts it when a folder is free' }, 'Atlassian'));
+show('…while it\'s created, which says it no more', ticketDraftHTML('s1', { ...draft, creating: true,
+  marked: 'Assigned to you and labelled whozmove' }, 'Atlassian'));
 show('signed in to two sites, so it names the one', ticketDraftHTML('s1', draft, 'Atlassian', 2));
 show('drafted again, beside the ticket it has', ticketDraftHTML('s1', { ...draft, again: true, instead: 'PAY-142' },
   'Atlassian'));

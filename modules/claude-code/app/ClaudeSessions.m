@@ -323,7 +323,7 @@ NSString *HookRecordPath(NSString *sessionId) {
 // `sentAt`: the one that process runs, as the registry says, only if it started before the message came, so a later
 // process given the same number isn't taken for it, and only if the registry gives it that address, so a socket named
 // otherwise finds none rather than another session. Looked up once, the first time it's seen, and kept, as who sent a
-// message doesn't change while it stays the last prompt (a row is read every second).
+// message doesn't change while it stays the last prompt (a row is read on every read of the rows).
 static NSString *SenderOf(NSString *address, NSNumber *sentAt) {
     static NSMutableDictionary<NSString *, id> *known;
     static dispatch_once_t once;
@@ -382,8 +382,8 @@ static void ShowWhoSent(Row *row) {
 }
 
 // Adds what the hook recorded (last prompt / reply / notice, and when it last edited files where they landed), and
-// when it last wrote it. Asked for every row every second, so the record is parsed again only once the hook has
-// written it.
+// when it last wrote it. Asked for every row on every read of the rows, so the record is parsed again only once the hook
+// has written it.
 void AddHookRecord(Row *row) {
     if (!row.sessionId.length) return;
     NSString *path = HookRecordPath(row.sessionId);

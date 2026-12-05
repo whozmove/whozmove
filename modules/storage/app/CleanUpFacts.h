@@ -35,3 +35,7 @@ extern NSArray<NSArray<NSString *> *> *const kDockerPrune;
 // each one's kept in, by its id.
 extern NSArray<NSString *> *const kSimulatorsGone, *const kSimulatorsDelete;
 extern NSString *const kSimulatorDevices;
+
+// Clean up's usual places, within the home folder: what it lists without the map's checkouts, Xcode's, Homebrew's and
+// each cache and model above. Without Full Disk Access they're the only folders the map opens in macOS's own (Reach).
+NSArray<NSString *> *CleanUpUsualPlaces(void);

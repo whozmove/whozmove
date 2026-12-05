@@ -27,7 +27,7 @@
 @property (strong) NSMutableArray<NSString *> *took;
 @property NSInteger made;
 // The next ticket made isn't read back, as a read just after can fail: it's answered by its key alone.
-@property BOOL unread;
+@property BOOL unread, unsent;
 @end
 
 @implementation SampleTracker
@@ -213,10 +213,15 @@ static TicketField *Field(NSString *fieldId, NSString *name, BOOL required, NSAr
     TrackerEnd end = self.nextEnd;
     self.nextEnd = TrackerEndDone;
     if (self.signInState != TrackerSignedIn) end = TrackerEndSignIn;
-    if (end != TrackerEndDone)
-        return done(nil, [TrackerAnswer end:end why:end == TrackerEndSignIn ? @"Sign in first"
-                                                   : end == TrackerEndRefused ? @"Turned away as it is"
-                                                   : @"Couldn't reach it"]);
+    if (end != TrackerEndDone) {
+        TrackerAnswer *answer = [TrackerAnswer end:end why:end == TrackerEndSignIn ? @"Sign in first"
+                                                     : end == TrackerEndRefused ? @"Turned away as it is"
+                                                     : @"Couldn't reach it"];
+        // `fails unsent`: it failed before anything was sent, and says so.
+        answer.nothingMade = self.unsent;
+        self.unsent = NO;
+        return done(nil, answer);
+    }
     NSString *key = [NSString stringWithFormat:@"ABC-%ld", (long)(4 + self.made++)];
     NSData *given = [NSJSONSerialization dataWithJSONObject:draft options:NSJSONWritingSortedKeys error:nil];
     [self.took addObject:[NSString stringWithFormat:@"made %@ on %@, from %@", key, site,
@@ -464,6 +469,9 @@ static int PrintTickets(Core *core, NSArray<NSString *> *steps) {
                 : [NSString stringWithFormat:@"%@: %@", move.title, (move.says ? move.says(row) : nil) ?: move.line];
             printf("%s\n%s\n", says.UTF8String,
                    ([core.allowed whyOff:@"moveTicket" for:row from:row.pid] ?: @"on").UTF8String);
+        } else if ([verb isEqual:@"gone"]) {  // gone sX: its row isn't listed any more
+            [order removeObject:sessionId];
+            [rows removeObjectForKey:sessionId];
         } else if ([verb isEqual:@"rows"] || [verb isEqual:@"moves"] || [verb isEqual:@"drafts"]) {
             NSMutableArray *listed = [NSMutableArray array];
             for (NSString *id_ in order) [listed addObject:rows[id_]];
@@ -490,6 +498,7 @@ static int PrintTickets(Core *core, NSArray<NSString *> *steps) {
             }
         } else if ([verb isEqual:@"fails"]) {
             sample.unread = [sessionId isEqual:@"unread"];
+            sample.unsent = [sessionId isEqual:@"unsent"];
             sample.nextEnd = [sessionId isEqual:@"slow"] ? TrackerEndSlowDown : [sessionId isEqual:@"signIn"]
                 ? TrackerEndSignIn : [sessionId isEqual:@"refused"] ? TrackerEndRefused
                 : [sessionId isEqual:@"unread"] ? TrackerEndDone : TrackerEndFailed;
@@ -518,7 +527,8 @@ static int PrintTickets(Core *core, NSArray<NSString *> *steps) {
                                             [folder stringByAppendingPathComponent:name] error:nil];
                 printf("%s: %s %s, for %s, only you can read it: %s\n", name.UTF8String, AsText(record[@"tracker"]).UTF8String,
                        AsText(record[@"key"]).UTF8String,
-                       AsNumber(record[@"pid"]).intValue == getpid() ? "this process" : "another process",
+                       [record[@"ended"] isEqual:@YES] ? "a session that has ended"
+                       : AsNumber(record[@"pid"]).intValue == getpid() ? "this process" : "another process",
                        [attributes[NSFilePosixPermissions] isEqual:@0600] ? "yes" : "no");
             }
             if (!names.count) printf("nothing kept\n");

@@ -9,13 +9,14 @@ NSString *KeychainStandInPath(void) {
     return HomeIsYourOwn() ? nil : [Home() stringByAppendingPathComponent:@"keychain-stand-in.json"];
 }
 
-// The stand-in: one JSON file, {service: {account: base64}, "asks": [service], "others": [service], "builds": {service:
-// build}}, written whole each time, readable only by you. "builds" is read as a service's accounts are, as a record.
+// The stand-in: one JSON file, {service: {account: base64}, "asks": [service], "others": [service], "locked": [service],
+// "builds": {service: build}, "stuck": {service: [account]}}, written whole each time, readable only by you. "builds"
+// and "stuck" are read as a service's accounts are, as records.
 static NSMutableDictionary *StandIn(void) {
     NSDictionary *kept = AsRecord(ReadJSON(KeychainStandInPath()));
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
     for (NSString *service in kept) {
-        if ([service isEqual:@"asks"] || [service isEqual:@"others"]) {
+        if ([service isEqual:@"asks"] || [service isEqual:@"others"] || [service isEqual:@"locked"]) {
             if (AsList(kept[service])) all[service] = [AsList(kept[service]) mutableCopy];
             continue;
         }
@@ -23,6 +24,15 @@ static NSMutableDictionary *StandIn(void) {
         if (accounts) all[service] = [accounts mutableCopy];
     }
     return all;
+}
+// Whether the stand-in stands for a locked keychain, for a service: every look, read and change fails, as the real one's
+// do then.
+static BOOL StandInLocked(NSDictionary *all, NSString *service) {
+    return [AsList(all[@"locked"]) containsObject:service];
+}
+// Whether the stand-in names an entry that can't be cleared quietly, which macOS would ask about.
+static BOOL StandInStuck(NSDictionary *all, NSString *service, NSString *account) {
+    return [AsList(AsRecord(all[@"stuck"])[service]) containsObject:account];
 }
 // The build the stand-in records for an entry this build kept afresh.
 static NSString *const kStandInThisBuild = @"this build";
@@ -187,6 +197,7 @@ KeychainFound KeychainLook(NSString *service, NSString *account) {
     if (!service.length || !account.length) return KeychainFoundNone;
     if (KeychainStandInPath()) {
         NSMutableDictionary *all = StandIn();
+        if (StandInLocked(all, service)) return KeychainFoundFailed;
         if (!AsText(all[service][account])) return KeychainFoundNone;
         return [all[@"others"] containsObject:service] ? KeychainFoundOthers : KeychainFoundIt;
     }
@@ -209,10 +220,13 @@ static NSData *Read(NSString *service, NSString *account, BOOL quiet, KeychainFo
     if (!service.length || !account.length) return nil;
     if (KeychainStandInPath()) {
         NSMutableDictionary *all = StandIn();
+        if (StandInLocked(all, service)) return *found = KeychainFoundFailed, nil;
         NSString *kept = AsText(all[service][account]);
         if (!kept) return nil;
         if ([all[@"others"] containsObject:service]) return *found = KeychainFoundOthers, nil;
-        if ([all[@"asks"] containsObject:service]) {
+        if (StandInStuck(all, service, account)) {
+            if (quiet) return *found = KeychainFoundAsks, nil;
+        } else if ([all[@"asks"] containsObject:service]) {
             if ([all[@"builds"][service] isEqual:kStandInThisBuild]) return *found = KeychainFoundChanged, nil;
             if (quiet) return *found = KeychainFoundAsks, nil;
             [all[@"asks"] removeObject:service];
@@ -272,6 +286,7 @@ BOOL KeychainKeepAfresh(NSString *service, NSString *account, NSData *secret) {
     if (!service.length || !account.length || !secret) return NO;
     if (KeychainStandInPath()) {
         NSMutableDictionary *all = StandIn();
+        if (StandInLocked(all, service)) return NO;
         all[service] = all[service] ?: [NSMutableDictionary dictionary];
         all[service][account] = [secret base64EncodedStringWithOptions:0];
         [all[@"asks"] removeObject:service];
@@ -319,7 +334,7 @@ BOOL KeychainUpdateQuietly(NSString *service, NSString *account, NSData *secret)
     if (!service.length || !account.length || !secret) return NO;
     if (KeychainStandInPath()) {
         NSMutableDictionary *all = StandIn();
-        if (!AsText(all[service][account]) || [all[@"others"] containsObject:service]
+        if (StandInLocked(all, service) || !AsText(all[service][account]) || [all[@"others"] containsObject:service]
             || [all[@"asks"] containsObject:service]) return NO;
         all[service][account] = [secret base64EncodedStringWithOptions:0];
         return KeepStandIn(all);
@@ -359,4 +374,21 @@ void KeychainForget(NSString *service, NSString *account) {
     OSStatus status = SecItemDelete((__bridge CFDictionaryRef)Query(service, account));
     if (status != errSecSuccess && status != errSecItemNotFound)
         LogProblem([NSString stringWithFormat:@"Couldn't forget %@ in the Keychain (%d)", service, (int)status]);
+}
+
+BOOL KeychainForgetQuietly(NSString *service, NSString *account) {
+    if (!service.length || !account.length) return NO;
+    if (KeychainStandInPath()) {
+        NSMutableDictionary *all = StandIn();
+        if (StandInLocked(all, service)) return NO;
+        if (!AsText(all[service][account])) return YES;
+        if (StandInStuck(all, service, account)) return NO;
+        KeychainForget(service, account);
+        return !AsText(StandIn()[service][account]);
+    }
+    __block OSStatus status = errSecSuccess;
+    KeychainQuietly(^{ status = SecItemDelete((__bridge CFDictionaryRef)Query(service, account)); });
+    if (status == errSecSuccess || status == errSecItemNotFound) return YES;
+    PanelLog(@"The Keychain didn't let %@ be cleared without asking (%d)", service, (int)status);
+    return NO;
 }

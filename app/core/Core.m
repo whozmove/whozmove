@@ -41,7 +41,8 @@
 
 // The terminal picked on New Conversation's menu, by its app id: new sessions start there from then on.
 static NSString *const kStartTerminal = @"startTerminal";
-// How long whether an app is on this Mac is taken as known: it's asked every second for the ended sessions' rows.
+// How long whether an app is on this Mac is taken as known: it's asked on every read of the rows for the ended sessions'
+// rows.
 static const NSTimeInterval kAppsKnownFor = 30;
 
 @implementation Core

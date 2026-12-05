@@ -7,38 +7,49 @@
 // The kinds' words, by kind, as the app sends them with what waits (setTasks), from the task's contract
 // (TaskKindWords): a task of a kind not among them isn't shown.
 let taskKindWords = {};
-// Where a task stands in the line: by its ticket's priority, then by when it came. A task's own priority isn't read
-// (the contract leaves it out): only the priority of the ticket its session works on, which whoever writes the ticket
-// sets, as its row carries it (rows.md: ticket), never the task.
+// Where a task stands in the line: by its ticket's priority, else, on a team, by its job's, then by when it came. A
+// task's own priority isn't read (the contract leaves it out): only the priority of the ticket its session works on,
+// which whoever writes the ticket sets, as its row carries it (rows.md: ticket), or of its job on the team, as the
+// team's rows carry it (rows.md: team), never the task.
 
-// A task's place by its ticket: { at, of, word, queue }, `at` its priority's place in its tracker's own list (0 the
-// most pressing) and `of` how many that list has, so tickets from trackers that name their priorities differently go
-// in one order; `word`, the tracker's own word for it. The ticket is that of the session the task is about
-// (taskThere: for the lead's pick, its member's; a pick for a member who isn't listed has no ticket, never the lead's
-// own). A lead's pick its queue names, whose member's ticket has no place, takes its job's place in the queue instead,
-// in the team module's words and with its look (core.teamJob), `queue` then. A ticket whose priority has no place yet
-// (its tracker gives no order, or hasn't read it) has its word and `at` null; no ticket, or one with no priority,
-// gives null.
+// A task's place: { at, of, word, look, by }, `at` its priority's place in its list (0 the most pressing) and `of` how
+// many that list has, so priorities from lists that name them differently go in one order; `word`, the list's own word
+// for it; `by` which list. In this order:
+// - `ticket`: the ticket of the session the task is about (taskThere: for the lead's pick, its member's; a pick for a
+//   member who isn't listed has no ticket, never the lead's own), when its priority has a place in its tracker's list.
+// - `queue`: the lead's queue, when it names the task (its own or its pick) on the lead's row as it is now: its job's
+//   priority there.
+// - `job`: the job of the session it's about on its team (core.teamJob.askingJob: the one its row says waits on you,
+//   else the one it's on), a member's or one of yours the team follows: that job's priority.
+// The team's two are in the team module's words, with its look (core.teamJob). A ticket whose priority has no place yet
+// (its tracker gives no order, or hasn't read it) has its word and `at` null, when no team places it; otherwise null.
 function taskPlace(item) {
   const there = item.pickFor && !taskMember(item) ? null : taskThere(item);
   const bound = there?.ticket?.bound, word = typeof bound?.priority === 'string' ? bound.priority : '';
   const at = bound?.priorityAt, of = bound?.priorities;
-  if (Number.isInteger(at) && Number.isInteger(of) && at >= 0 && at < of) return { at, of, word, queue: false };
-  if (item.pick && item.pickAt != null && core.teamJob?.priorityPlace) {
-    const { at: job, of: ladder, look } = core.teamJob.priorityPlace(item.pickPriority);
-    return { at: job, of: ladder, look, word: core.teamJob.priorityWord(item.pickPriority), queue: true };
-  }
-  return word ? { at: null, of: null, word, queue: false } : null;
+  if (Number.isInteger(at) && Number.isInteger(of) && at >= 0 && at < of) return { at, of, word, by: 'ticket' };
+  const team = core.teamJob?.priorityPlace ? core.teamJob : null;
+  const byTeam = (priority, by) => ({ ...team.priorityPlace(priority), word: team.priorityWord(priority), by });
+  const queued = team && taskQueued(item);
+  if (queued) return byTeam(queued.priority, 'queue');
+  const job = team?.askingJob?.(there?.team);
+  if (job) return byTeam(job.priority, 'job');
+  return word ? { at: null, of: null, word, by: 'ticket' } : null;
 }
+// The lead's queue's entry for a task the lead sent, its own or its pick ({id, job, title, priority}, rows.md: team),
+// as the lead's row carries it now, or null: so a task off its queue, or a queue gone, has no place from it.
+const taskQueued = (item) => (Array.isArray(item.s.team?.queue)
+  ? item.s.team.queue.find((one) => one?.id === item.task.id) || null : null);
 // Whether a task is one to do now: by a ticket, its place above the middle of its tracker's list, less than half its
 // length rounded down (Jira's Highest and High of five, the top one of two or three, none of a list of one); by a
-// team's queue, as the team says it (its look: Critical and P0). Never one put back with Can't Now.
+// team's queue or job, as the team says it (its look: Critical and P0). Never one put back with Can't Now.
+const taskByTeam = (place) => place?.by === 'queue' || place?.by === 'job';
 const taskDoNow = (item) => !item.back && Number.isInteger(item.place?.at)
-  && (item.place.queue ? item.place.look === 'urgent' : item.place.at < Math.floor(item.place.of / 2));
+  && (taskByTeam(item.place) ? item.place.look === 'urgent' : item.place.at < Math.floor(item.place.of / 2));
 // How it's coloured, by the same rule: a task to do now in the colour of something to put right; by a ticket, one at
-// its list's lowest place as low, and by a queue, as the team colours it; every other as normal.
+// its list's lowest place as low, and by a team, as the team colours it; every other as normal.
 const taskLook = (item) => (taskDoNow(item) ? 'urgent'
-  : item.place?.queue ? (item.place.look === 'low' ? 'low' : 'normal')
+  : taskByTeam(item.place) ? (item.place.look === 'low' ? 'low' : 'normal')
     : Number.isInteger(item.place?.at) && item.place.at === item.place.of - 1 ? 'low' : 'normal');
 
 // What waits on you, in the order One Task hands it to you: the tasks sessions sent (setTasks), while their session is
@@ -56,8 +67,7 @@ function taskLine(sent, sessions) {
     const item = { key: `task:${one.sessionId}:${one.task.id}`, sid: one.sessionId, s, task: one.task, back: !!one.back,
                    at: one.at || 0, came: (isPick && one.shownAt) || one.at || 0, sent: one.sent || 0, pick: isPick,
                    forS, writers: taskWriters(s, forS, sessions), about: taskAboutOf(s, one.task, sessions, byId),
-                   talk: one.talk, takenBack: one.takenBack || null, pickAt: one.pickAt ?? null,
-                   pickPriority: one.pickPriority || null, seenAt: one.seenAt || 0,
+                   talk: one.talk, takenBack: one.takenBack || null, seenAt: one.seenAt || 0,
                    pickFor: isPick && !!one.for && one.for !== one.sessionId };
     item.place = taskPlace(item);
     items.push(item);
@@ -292,9 +302,10 @@ const taskWho = (s) => s.team?.name || s.name || base(s.cwd || '');
 // The member the lead's pick is for, when it's another session than the lead's own and it's listed: a lead's pick
 // about its own work has none, so it's said as the lead's alone. By session, never by any role.
 const taskMember = (item) => (item.pick && item.forS && item.forS.sessionId !== item.sid ? item.forS : undefined);
-// Whom a task is from, as the head says it: the session's name, with its ticket's priority in its tracker's word when
-// it has one ("From Wren · Highest"); for the lead's pick, the lead's, and the member's it's for ("Atlas's pick, for
-// Wren"), or the lead's name alone for a pick about its own work ("Atlas").
+// Whom a task is from, as the head says it: the session's name, with its place's word when it has one, its ticket's in
+// its tracker's word ("From Wren · Highest") or its job's on a team ("From Wren · P0"); for the lead's pick, the
+// lead's, and the member's it's for ("Atlas's pick, for Wren"), or the lead's name alone for a pick about its own work
+// ("Atlas").
 function taskFrom(item) {
   if (!item.pick) return `From ${taskWho(item.s)}${item.place?.word ? ` · ${item.place.word}` : ''}`;
   const member = taskMember(item);
@@ -479,15 +490,17 @@ function taskOpensOn(items, last, seen) {
 
 // Say why each is here (One Task's page): why the one in front is first, and each after it is where it is, in a
 // line: its ticket's priority in its tracker's word ("Highest on its ticket"), or with no order known for it (its
-// tracker gives none, or couldn't be read); a lead's pick by its queue ("P1 in Atlas's queue"); a ticket with no
+// tracker gives none, or couldn't be read); a task the lead's queue names by its job there ("P1 in Atlas's queue"); a
+// card on a team by its job ("P0 on its job", or for a pick, its member's: "P0 on Wren's job"); a ticket with no
 // priority, one not read yet since Whozmove started, or no ticket; then how long it has waited, "longest" for the first
 // of those in the same place.
 function taskWhyHere(item, items, now) {
   if (item.back) return 'You put it back with Can’t Now';
   const p = item.place, placed = Number.isInteger(p?.at), bound = taskThere(item).ticket?.bound;
   const none = !bound ? 'No ticket' : !bound.readAt ? 'Its ticket isn’t read yet' : 'No priority on its ticket';
-  const why = !p ? none : p.queue ? `${p.word} in ${taskWho(item.s)}’s queue`
-    : `${p.word} on its ticket${placed ? '' : ', no order known'}`;
+  const why = !p ? none : p.by === 'queue' ? `${p.word} in ${taskWho(item.s)}’s queue`
+    : p.by === 'job' ? `${p.word} on ${taskMember(item) ? `${taskWho(taskMember(item))}’s` : 'its'} job`
+      : `${p.word} on its ticket${placed ? '' : ', no order known'}`;
   const same = items.filter((one) => !one.back && (placed ? one.place?.at === p.at : !Number.isInteger(one.place?.at)));
   const waited = ago(now - item.came);
   return `${why}, ${same[0] === item ? `waited longest, ${waited}` : `waited ${waited}`}`;

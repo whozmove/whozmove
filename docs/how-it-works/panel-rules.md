@@ -54,7 +54,13 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   its Python API is open (`ITerm2API`), keys go through that instead, into the session alone (`suppress_broadcast`), so
   the window rule is lifted. The API is turned on only in iTerm2's own Settings, as you would, for a press of yours
   (the button `wayPastIn:` names, which `takeWayPastIn:done:` answers, or its switch on the panel's back), where iTerm2 asks you first; never by writing its settings. A key
-  it refuses stops the rest of the command, so none goes in half. Claude Desktop: only while idle (`WhyNotSendTo`) and
+  it refuses stops the rest of the command, so none goes in half. Terminal: the same as Ghostty, and only while its
+  keyboard is in the session's tab, as keys are posted to its process (Accessibility), which takes them in its front
+  window: the tab's window is brought to the front of Terminal's own first, and before each key its scripting says the
+  front window's tab is on the session's terminal device and Accessibility says that window, and its text area, have
+  Terminal's keyboard, not its Settings, a question or Find; a Shift+Tab count is checked once and goes in whole. Each
+  key carries its own characters and only its own modifier, so neither the keyboard layout nor a key you hold changes
+  it. Claude Desktop: only while idle (`WhyNotSendTo`) and
   only if its message box is empty; text goes in through the Accessibility API ("Prompt" text area, Submit button), not
   keystrokes. The one exception is a Return when Claude shows no Submit button, and only while Claude is in front
   (`submit:` in modules/claude-desktop/app/DesktopMessageBox.m). A new conversation's first message is sent with
@@ -123,21 +129,28 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   It waits until no other session's agent is at work in that folder (not for the asking session's own turn to end: it
   asks once its change is ready), no run is going, and you've been off the panel 5 seconds (`PanelWindow`'s
   `inUseWithin:`), then is checked again and runs as a press does, only while the command is still the one the switch
-  was given for. These are plain files in Whozmove's folder, as `deploy.json` is: any program running as you could
-  change them, so they keep a session from doing more than you allowed it, not a program set on doing harm. And
+  was given for. These are files in Whozmove's folder, sealed as `deploy.json` is (app/shared/Sealed.h: an HMAC of
+  each file's name and bytes under a key in your Keychain, on the file itself, with the seal Whozmove gave each last
+  kept beside the key): one another program wrote, changed, copied over another session's, sealed under another key or
+  put back from an older copy turns nothing on, and the session's row and its mode menu say so. Whozmove never asks
+  for the key: one it can't use is replaced by itself, at most once a launch, and what a file held then is only
+  offered back, at the foot of the mode menu (Turn Back On), for your press there, which no page can make. They keep
+  another program from turning on what you didn't, not a program that can already run anything as you. And
   neither the socket's name nor the script's may name a deploy (CONTRIBUTING's rules).
 - **Sorting and grouping** (`classify`, `stillOnIt`, `placeRows` and `movedAt` in whose-move.js; `heldNow`, `noteOnIt`
   and `state.placed` in panel.js; `noteSeen:` in parts/focus/app/Focus.m): what a session is (a request, working, a
   reply you haven't read, however old, one you have, or idle a day after the last message or the last time you were on
   it) is kept apart from where its row is shown. What it is shows on its dot; where it's shown is one view for everyone
   (`listGroups` in whose-move.js): a module's groups on top (`core.topGroups`, a team's chief, its groups and
-  its team), then every project, A to Z, so they never move, each group's rows newest message first, as a chat app's: a
+  its team), then every project, A to Z, so they never move, each group's rows newest message first, as a chat app's (a
+  team's area is one row in its project, put where its newest session would be, its sessions under it while it's open,
+  the one whose ask it shows first, areas.js): a
   reply, a request coming or your message takes its row to the top of its group, and a working row sorts by when its
   turn began, so its steps never move it and two working agents don't trade places with every step. Only the idle rows
   go below the rest (`quiet`), so a reply you haven't read never sits under one you were done with. Nothing is lifted
   for waiting on you: its bubble, its dot and the count beside the pawn say so. The page keeps when you were last on
   each session while it's yours, across launches (`noteOnIt`): you opened it here, wrote to it, or were on it for 2
-  seconds in Claude, Ghostty or iTerm2 in front while at the Mac (the app's `seenAt`); another session writing to it
+  seconds in Claude, Ghostty, iTerm2 or Terminal in front while at the Mac (the app's `seenAt`); another session writing to it
   isn't you. A reply from before then is read, and so is one a module says went to another session rather than to you
   (`core.repliesElsewhere`: any session's reply to a message another session sent it, known by that session or its
   address, never a name), but for a reply to you you hadn't read when that came, kept to read (`state.toRead`,

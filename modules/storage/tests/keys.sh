@@ -17,14 +17,17 @@
 # password), a key in hex, keys a conversation calls made up, a UUID a lookup sets as `key` (an id) and one set as a
 # service's key (counted); what Claude Code reads as instructions (CLAUDE.md files, an import, memory), a sub-agent's
 # prompt, a compaction's summary and a line run with !; keys an agent made (folded), and those it wrote that still
-# count; a copy cut short, joined to its key, and a Spotify id; and Whozmove's own
-# record of a message, masked by the look. Each place's line shows what it offers. Then that no made-up key is
+# count; a copy cut short, joined to its key, and a Spotify id; messages a hook held back, one never sent (listed
+# apart, and Whozmove's record of it held too) and one sent anyway after; and Whozmove's own record of a message,
+# masked by the look. Each place's line shows what it offers. Then that no made-up key is
 # anywhere whole, in what's printed or in Whozmove's folder; its actions (--print-keys-act), Move to Trash's checks
 # among them, and its refusal for a file that holds more than the key; a second look,
 # which still lists the key sent to Claude; and one without Full Disk Access, with a project in Documents, which it
 # says it couldn't look in; AI tools' records sharing Betterleaks' runs, one it can't get through holding back only
 # itself, and a key's header with no end not hiding the next record's key; files sent to Betterleaks by how many and
-# how large. And a copy without Betterleaks, with its way to get Whozmove again (again.expected.txt).
+# how large. And a copy without Betterleaks, with its way to get Whozmove again (again.expected.txt). And a message
+# held back, then sent anyway, between looks, while one runs, and while Whozmove wasn't running
+# (keys-sent-anyway.expected.txt).
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The keys are made up while it runs, from fixed seeds, so they read the same every time and none is ever written
@@ -125,7 +128,7 @@ PROMPTED=$(key any 65); SUMMARY=$(key any 66); SHELL_IN=$(key linear 67); SHELL_
 BUILT=$(key anthropic 69); FIXTURE_MADE=$(key any 70); READ_FIRST=$(key any 71); ALSO_SENT=$(key any 76)
 ALSO_KEPT=$(key any 73); CUT_WHOLE=$(key any 74); SPOTIFY_ID=$(key spotify 75)
 PICTURED=$(key any 77); META_ECHO=$(key any 78); QUEUED=$(key any 79); SPOT_OTHER=$(key spotify 80)
-SPOT_SECRET=$(key spotify 81); COPIED=$(key npm 82)
+SPOT_SECRET=$(key spotify 81); COPIED=$(key npm 82); HELD=$(key github 83); HELD_SENT=$(key npm 84)
 ALL=("$PUSHED" "$COMMITTED" "$NEW" "$IGNORED" "$MCP" "$AIDER" "$REMOTE" "$CHANGED" "$CODEX" "$GEMINI" "$HISTORY"
      "$SENT" "$PASTE" "$TOOL" "$COPY" "$SAMPLE" "$FIXTURE" "$ENDED" "$RECORDED" "$LINEAR" "$PAIRED" "$PAIR_ID"
      "$ESCAPED" "$UNPUSHED_SAMPLE" "$SESSION_ID" "$IN_SIGNATURE" "$IN_PICTURE" "$BRAVE" "$PASSWORD" "$AN_ID" "$ID_KEY"
@@ -133,7 +136,8 @@ ALL=("$PUSHED" "$COMMITTED" "$NEW" "$IGNORED" "$MCP" "$AIDER" "$REMOTE" "$CHANGE
      "$HEX_NAMED" "$LETTERS" "$DOLLAR" "$OAUTH" "$USER_TOKEN" "$SERVER" "$REFRESH" "$ZSHRC" "$BASHRC" "$UUID_LOOKUP"
      "$HEROKU" "$MIXED" "$ESCAPED_TOKEN" "$MINE" "$LOCAL" "$IMPORTED" "$MEMORY" "$PROMPTED" "$SUMMARY" "$SHELL_IN"
      "$SHELL_OUT" "$BUILT" "$FIXTURE_MADE" "$READ_FIRST" "$ALSO_SENT" "$ALSO_KEPT" "$CUT_WHOLE" "$SPOTIFY_ID"
-     "$PICTURED" "$META_ECHO" "$QUEUED" "$SPOT_OTHER" "$SPOT_SECRET" "$COPIED")
+     "$PICTURED" "$META_ECHO" "$QUEUED" "$SPOT_OTHER" "$SPOT_SECRET" "$COPIED" "$HELD"
+     "$HELD_SENT")
 
 # A look with one Betterleaks, in a sample home of its own: what it finds, and what its actions do.
 look_with() {
@@ -416,6 +420,23 @@ with open(project + "/" + other + ".jsonl", "w") as f:
         "role": "user", "content": [{"type": "tool_result", "content": "client_key = \"" + spot_other + "\""}]}))
             + "\n")
 ' "$H" "$PICTURED" "$SPOT_SECRET" "$META_ECHO" "$QUEUED" "$SPOT_OTHER"
+# A ninth session's: a message a hook held back, as Claude Code records it, never sent (listed apart, as held); and
+# another held, then sent anyway (sent to Claude).
+python3 -I -c '
+import json, sys
+home, held, held_sent = sys.argv[1:4]
+shop = home + "/code/shop"
+project = home + "/.claude/projects/" + shop.replace("/", "-")
+session = "9a9b9c9d-aa9b-4cad-8ebf-c0c1c2c3c4c5"
+line = lambda **fields: json.dumps(dict(sessionId=session, cwd=shop, **fields)) + "\n"
+hold = lambda text: line(type="system", subtype="informational", level="warning", isMeta=False,
+                         preventContinuation=False, content="UserPromptSubmit operation blocked by hook:\nHeld back: "
+                         "it has a key in it.\n\nOriginal prompt: " + text)
+with open(project + "/" + session + ".jsonl", "w") as f:
+    f.write(hold("Deploy it with " + held + " please"))
+    f.write(hold("Publish it with " + held_sent))
+    f.write(line(type="user", message={"role": "user", "content": "Publish it with " + held_sent}))
+' "$H" "$HELD" "$HELD_SENT"
 git init -q "$H/.claude"
 # Credential files: one others can read, one that's yours only; a private key others can read, and its public half.
 mkdir -p "$H/.aws" "$H/.ssh" "$H/Downloads"
@@ -445,6 +466,9 @@ printf 'token %s\n' "$CODEX" > "$H/Downloads/photo.heic"
 printf '{\\"session\\":{\\"auth\\":\\"%s\\"}}\n' "$ESCAPED_TOKEN" > "$H/Downloads/diagnostics.txt"
 # Whozmove's own record of a session, with the commit's key in your last message.
 printf '{"lastPrompt": "pay with %s please", "lastReply": "Done."}\n' "$COMMITTED" > "$W/sessions/s1.json"
+# And of the ninth session, with the message held back as your last: held too, not sent.
+printf '{"lastPrompt": "Deploy it with %s please"}\n' "$HELD" \
+  > "$W/sessions/9a9b9c9d-aa9b-4cad-8ebf-c0c1c2c3c4c5.json"
 
 # Betterleaks, through a stand-in that says how each look's run of it was started (not its version or version 1's
 # rules, which read nothing of yours) before it runs: with one thread, and in macOS's background band, which Keys
@@ -578,11 +602,17 @@ out+=$'\n'"$again"
 python3 -I -c 'import json,sys; f=json.load(open(sys.argv[1])); f.pop("shape", None); json.dump(f, open(sys.argv[1], "w"))' \
   "$W/keys/found.json"
 out+=$'\n'"a look an older build kept: $(HOME="$H" "$APP" --print-keys-act ignore "$aws" | acted)"
-# Without Full Disk Access, with a project in Documents: neither it nor Downloads is looked in, and what it found
-# says so.
-mkdir -p "$H/Documents"
+# Without Full Disk Access, with a project in Documents, one in Music, one holding a Photos library, and the home
+# folder itself as a project: none of them nor Downloads is looked in, as git there could open what macOS guards, and
+# what it found says so.
+mkdir -p "$H/Documents" "$H/Music"
 cp -R "$H/code/shop" "$H/Documents/kept"
-out+=$'\n'"$(HOME="$H" "$APP" --print-keys "$SCANNER" "$H/code/shop" "$H/Documents/kept" | python3 -I -c '
+cp -R "$H/code/shop" "$H/Music/kept"
+cp -R "$H/code/shop" "$H/code/album"
+mkdir -p "$H/code/album/assets/Old.photoslibrary"
+out+=$'\n'"$(HOME="$H" "$APP" --print-keys "$SCANNER" "$H/code/shop" "$H/Documents/kept" "$H/Music/kept" \
+  "$H/code/album" "$H" |
+  python3 -I -c '
 import json, sys
 found = json.load(sys.stdin)
 print("without Full Disk Access: %d keys · skipped %s · access %s" % (len(found["keys"]), found.get("skipped"),
@@ -733,6 +763,133 @@ for scanner in "${scanners[@]}"; do
   out=$(look_with "$scanner" "$T/home$n")
   compare "What Keys finds, with Betterleaks $version" "$HERE/keys.expected.txt" "$out" "${1:-}" || status=1
 done
+
+# The keys in a message, as holding one back checks it (--print-keys-in-text), with each version, by a check that has
+# never looked: an Anthropic key and a GitHub token said in a sentence, each named by its kind and masked; a password
+# set by its name; a GitHub token whose checksum fails, an id set as a lookup's key, a key the message calls made up,
+# words and an empty message, none of which counts. The keys are made up as it runs, and none is ever printed whole.
+M="$T/messages"
+mkdir -p "$M"
+printf 'Use this one for the deploy: %s thanks\n' "$(key anthropic 71)" > "$M/anthropic.txt"
+printf 'The CI token is %s, set it in the repo settings\n' "$(key github 72)" > "$M/github.txt"
+printf 'Try connecting with DB_PASSWORD=%s on staging\n' "$(key password 73)" > "$M/password.txt"
+printf 'This token is broken: %s\n' "$(key github-broken 74)" > "$M/broken.txt"
+printf 'Look up the row with key = "%s" in the table\n' "$(key id 75)" > "$M/id.txt"
+printf 'Here is a made-up key for the docs, a placeholder: %s\n' "$(key anthropic 76)" > "$M/made-up.txt"
+printf 'Add a search box to the orders page, above the table.\n' > "$M/words.txt"
+: > "$M/empty.txt"
+for scanner in "${scanners[@]}"; do
+  version=$("$scanner" version) || exit 1
+  TH="$T/text-home-$version"
+  mkdir -p "$TH"
+  out=$(HOME="$TH" "$APP" --print-keys-in-text "$scanner" "$M"/*.txt | python3 -I -c '
+import json, sys
+for name, keys in sorted(json.load(sys.stdin).items()):
+    said = "couldn'"'"'t tell" if keys is None else ", ".join("%s (%s)" % (k["kind"], k["masked"]) for k in keys) or "none"
+    print("%s: %s" % (name, said))')
+  # No made-up key is printed whole, nor kept in Whozmove's folder.
+  for f in "$M"/*.txt; do
+    whole=$(sed -E -e 's/.*(sk-ant-[A-Za-z0-9_-]+|gh[pousr]_[A-Za-z0-9]+|PASSWORD=[^ ]+).*/\1/' -e t -e d "$f")
+    [ -n "$whole" ] || continue
+    printf '%s' "$out" | grep -qF -- "$whole" && out+=$'\n'"WHOLE IN THE OUTPUT: $(basename "$f")"
+    grep -rqF -- "$whole" "$TH" 2>/dev/null && out+=$'\n'"KEPT IN WHOZMOVE'S FOLDER: $(basename "$f")"
+  done
+  compare "The keys in a message, with Betterleaks $version" "$HERE/keys-in-text.expected.txt" "$out" "${1:-}" ||
+    status=1
+done
+# Two messages at once: the second is told at once that it couldn't tell, never queued behind the first's check; and
+# the hold still takes it for what its common shapes say, though not for every kind Betterleaks knows.
+out=$(HOME="$T/text-home-at-once" "$APP" --print-keys-in-text "${scanners[0]}" --two-at-once "$M/github.txt" |
+  python3 -I -c '
+import json, sys
+for name, keys in sorted(json.load(sys.stdin).items()):
+    print("%s: %s" % (name, "couldn'"'"'t tell" if keys is None else ", ".join(k["kind"] for k in keys) or "none"))')
+compare "Two messages' keys at once" "$HERE/keys-at-once.expected.txt" "$out" "${1:-}" || status=1
+
+# A message held back, then sent anyway (--print-keys-sent-anyway), in a home of its own: its key, filed held, is
+# taken as sent at once, and kept so for the next start; a look under way as it went, which read the record from
+# before the send, still takes it as sent once it ends; and once the record has the message sent, a look files it
+# there. The key is made up as it runs, and never printed whole nor kept whole in Whozmove's folder.
+S="$T/sent-anyway"
+SA_SESSION="5a5b5c5d-6a6b-4c6d-8e7f-808182838485"
+SA_KEY=$(key github 85)
+mkdir -p "$S/Library/Application Support/Whozmove"
+python3 -I -c '
+import json, os, sys
+home, session, key = sys.argv[1:4]
+folder = os.path.join(home, ".claude", "projects", "-code-shop")
+os.makedirs(folder, exist_ok=True)
+line = lambda **fields: json.dumps(dict(sessionId=session, cwd="/code/shop", **fields)) + "\n"
+with open(os.path.join(folder, session + ".jsonl"), "w") as f:
+    f.write(line(type="system", subtype="informational", level="warning", isMeta=False,
+                 content="UserPromptSubmit operation blocked by hook:\nHeld back: it has a key in it.\n\n"
+                         "Original prompt: Deploy it with " + key + " please"))
+' "$S" "$SA_SESSION" "$SA_KEY"
+steps() {
+  python3 -I -c '
+import json, sys
+for step in json.load(sys.stdin)["steps"]:
+    print(step["when"] + ":")
+    for key in step["keys"]:
+        print("    %s · %s, %s, %s · fix: %s" % (key["masked"], key["group"], key["band"], key["real"], key["fix"]))
+        for where in key["places"]:
+            print("        " + where)'
+}
+out=$(HOME="$S" "$APP" --print-keys-sent-anyway between "${scanners[0]}" "$SA_SESSION" | steps)
+out+=$'\n'"kept for the next start: $(python3 -I -c '
+import json, sys
+found = json.load(open(sys.argv[1]))
+print(", ".join("%s %s" % (k["masked"], k["band"]) for k in found["keys"]))' \
+  "$S/Library/Application Support/Whozmove/keys/found.json")"
+out+=$'\n'"$(HOME="$S" "$APP" --print-keys-sent-anyway during "${scanners[0]}" "$SA_SESSION" | steps)"
+python3 -I -c '
+import json, os, sys
+home, session, key = sys.argv[1:4]
+path = os.path.join(home, ".claude", "projects", "-code-shop", session + ".jsonl")
+with open(path, "a") as f:
+    f.write(json.dumps(dict(sessionId=session, cwd="/code/shop", type="user", message={
+        "role": "user", "content": "Deploy it with " + key + " please"})) + "\n")
+' "$S" "$SA_SESSION" "$SA_KEY"
+out+=$'\n'"a look once the record has it sent: $(HOME="$S" "$APP" --print-keys "${scanners[0]}" | python3 -I -c '
+import json, sys
+for key in json.load(sys.stdin)["keys"]:
+    print("%s · %s, %s · %s" % (key["masked"], key["group"], key["band"],
+                                " / ".join(p["group"] + ": " + p["where"] for p in key["places"])))')"
+# And in a home of its own, a held key after a look; then the message sent while Whozmove wasn't running (the guard
+# lets every message through then, unseen); then the app started again: Do now from the start, looked at again at
+# once, and still Do now once that look has read the send.
+R="$T/sent-unseen"
+RA_SESSION="6a6b6c6d-7a7b-4c7d-8e8f-909192939495"
+RA_KEY=$(key github 86)
+mkdir -p "$R/Library/Application Support/Whozmove"
+python3 -I -c '
+import json, os, sys
+home, session, key = sys.argv[1:4]
+folder = os.path.join(home, ".claude", "projects", "-code-shop")
+os.makedirs(folder, exist_ok=True)
+with open(os.path.join(folder, session + ".jsonl"), "w") as f:
+    f.write(json.dumps(dict(sessionId=session, cwd="/code/shop", type="system", subtype="informational",
+                            level="warning", isMeta=False,
+                            content="UserPromptSubmit operation blocked by hook:\nHeld back: it has a key in it.\n\n"
+                                    "Original prompt: Ship it with " + key)) + "\n")
+' "$R" "$RA_SESSION" "$RA_KEY"
+out+=$'\n'"a look, before Whozmove quits: $(HOME="$R" "$APP" --print-keys "${scanners[0]}" | python3 -I -c '
+import json, sys
+print(", ".join("%s %s" % (k["masked"], k["band"]) for k in json.load(sys.stdin)["keys"]))')"
+python3 -I -c '
+import json, os, sys
+home, session, key = sys.argv[1:4]
+with open(os.path.join(home, ".claude", "projects", "-code-shop", session + ".jsonl"), "a") as f:
+    f.write(json.dumps(dict(sessionId=session, cwd="/code/shop", type="user", message={
+        "role": "user", "content": "Ship it with " + key})) + "\n")
+' "$R" "$RA_SESSION" "$RA_KEY"
+out+=$'\n'"$(HOME="$R" "$APP" --print-keys-sent-anyway launch "${scanners[0]}" "$RA_SESSION" | steps)"
+for each in "$SA_KEY" "$RA_KEY"; do
+  if grep -qF -- "$each" <<< "$out" || grep -rqF -- "$each" "$S/Library" "$R/Library"; then
+    out+=$'\n'"A key was kept whole: the one ending ${each: -4}"
+  fi
+done
+compare "A held message sent anyway" "$HERE/keys-sent-anyway.expected.txt" "$out" "${1:-}" || status=1
 
 # A copy of Whozmove without Betterleaks: it says it couldn't look, with the way to get Whozmove again, the install
 # module's: a copy Homebrew installed (its record in Homebrew's folder) copies the command that installs it

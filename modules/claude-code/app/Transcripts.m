@@ -727,7 +727,11 @@ BOOL KeepRead(NSString *folder, NSDictionary *kept) {
     if (!IsPlainId(sessionId, 64)) return NO;
     NSString *path = KeptReadFile(folder, sessionId);
     NSDictionary *marked = Marked(kept);
-    NSData *json = marked ? [NSJSONSerialization dataWithJSONObject:marked options:NSJSONWritingSortedKeys error:nil]
+    // Without escaped slashes, so a link in it is checked as it was written.
+    NSData *json = marked ? [NSJSONSerialization dataWithJSONObject:marked
+                                                            options:NSJSONWritingSortedKeys
+                                                                    | NSJSONWritingWithoutEscapingSlashes
+                                                              error:nil]
                           : nil;
     if (!json) return NO;
     NSFileManager *files = NSFileManager.defaultManager;
@@ -1067,6 +1071,7 @@ static NSDictionary *WhereReadTo(NSDictionary *t) {
                 }
                 TranscriptNews *news = read[@"news"];
                 if (([kept[@"prs"] count] || news.prLinks.count) && self.onPRLinks) self.onPRLinks();
+                if ((kept || [read[@"bytes"] unsignedLongLongValue]) && self.onNew) self.onNew();
             });
         });
     }

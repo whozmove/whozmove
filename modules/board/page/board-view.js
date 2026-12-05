@@ -293,14 +293,17 @@ function boardQueueShelfHTML(team, open) {
     .join('');
 }
 
-// A job's card at the foot: where it is and for how long, whose it is, its title, its track, what it wants of you, what
-// it holds up, and Take Me There (its member's session, else the lead's, else why neither).
+// A job's card at the foot: where it is and for how long, whose it is, its title, what it wants of you, what it holds
+// up, while it's under way its pipeline (the team module's, core.teamJob.pipeline: its file gives its steps only then),
+// and Take Me There (its member's session, else the lead's, else why neither).
 function boardCardHTML(team) {
   const job = team.jobs.find((j) => j.id === boardPage.job);
   if (!job) return '';
   const now = boardNow(), where = boardWhere(job, now), since = where === 'done' || where === 'old' ? job.doneAt
     : job.stageAt;
-  const track = job.steps && core.teamJob ? core.teamJob.track(job, 'idle') : null;
+  const underWay = where === 'you' || where === 'moving' || where === 'waiting';
+  const pipeline = underWay && core.teamJob ? core.teamJob.pipeline({ ...job, you: where === 'you',
+    waits: where === 'waiting' }, where === 'moving' ? 'busy' : 'idle', job.session || team.project) : null;
   const titles = new Map(team.jobs.map((j) => [j.id, j.title]));
   const holds = (job.holdsUp || []).map((id) => titles.get(id)).filter(Boolean);
   const take = boardTakeMe(job, team, state.last?.sessions || []);
@@ -308,11 +311,10 @@ function boardCardHTML(team) {
     + `${since ? ` for ${esc(ago(now - since))}` : ''}</span>${boardPrioHTML(job)}<span class="end">${esc([job.member || 'No one yet',
       job.part].filter(Boolean).join(' · '))}</span><button class="icon-button small bd-card-x" data-board-shut="1" `
     + `title="Close">${CLOSE_ICON}</button></div>${detailsTitleHTML(job.title)}`
-    + (track ? `<div class="bd-track">${stepTrackHTML(track.count, track.at, track.look,
-      job.steps.find((st) => st.id === job.at)?.word || '')}</div>` : '')
     + (where === 'you' && job.ask ? `<div class="card-lead ${core.teamJob?.doNow(job.priority) ? 'warn' : 'turn'}">`
       + `${esc(job.ask)}</div>` : '')
     + (holds.length ? `<div class="card-lead">Holds up ${esc(holds.join(', '))}</div>` : '')
+    + pipelineHTML(pipeline, now)
     + `<div class="bd-take">${take.why ? `<span>${esc(take.why)}</span>` : ''}`
     + (take.session ? `<button class="button small main" data-board-take="${esc(take.session)}">`
       + `${esc(take.again ? `Open ${take.name} Again` : 'Take Me There')}</button>` : '') + '</div></div>';

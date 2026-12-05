@@ -4,6 +4,7 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
 #import "Scanner.h"
+#import "Reach.h"
 
 @interface MapNode : NSObject
 @property (copy) NSString *name, *path;
@@ -13,8 +14,10 @@
 @property (assign) uint64_t fileId;
 @property (strong) NSMutableArray<MapNode *> *kids;  // nil for a file
 @property (weak) MapNode *parent;
-// What it can't look inside: one kept in the cloud, or one that refused it (`denied`), else one macOS protects.
-@property (assign) BOOL unread, cloud, denied, repo;
+// What it can't look inside: one kept in the cloud, or one that refused it (`denied`), else one it left closed for want
+// of Full Disk Access; and `others`, the one part that stands for all a folder's folders it left closed, on the way to
+// Clean up's stores (ReachWithoutAccess), which has no path of its own.
+@property (assign) BOOL unread, cloud, denied, repo, others;
 // Below it: the first thing that can't go whatever happens (a folder it can't look inside, a tool's store), and the
 // checkouts in it.
 @property (copy) NSString *holds;
@@ -28,9 +31,9 @@
 @end
 
 // One measure of the disk, as it goes: what's skipped, the files with more than one name counted once, how much is
-// counted so far, and whether it's been stopped.
+// counted so far, and whether it's been stopped. Without Full Disk Access, it opens only what ReachWithoutAccess says.
 @interface Measure : NSObject
-@property (strong) NSSet<NSString *> *protectedPaths, *cloudPaths;
+@property (strong) NSSet<NSString *> *cloudPaths;
 // The folders the first pass measured, left out (each a part marked `later`).
 @property (strong) NSSet<NSString *> *skipped;
 @property (strong) NSMutableSet<NSNumber *> *linked;
@@ -87,13 +90,19 @@
 - (NSDictionary *)repoState:(NSString *)root;
 - (NSSet<NSString *> *)ignoredAmong:(NSArray<MapNode *> *)parts;
 - (NSDictionary *)lockOf:(MapNode *)n ignored:(NSSet<NSString *> *)ignored;
+// Whether a part has the map's way to allow Full Disk Access (one kept for want of it), which Clean up's row has too.
+- (BOOL)allows:(MapNode *)n;
 - (NSString *)whyNot:(MapNode *)n;
 - (void)move:(MapNode *)n size:(long long *)size refused:(NSMutableArray *)refused;
 @end
 
-// Clean up's usual places (CleanUp.m), within the home folder: what it lists without the map's checkouts; and those
-// there, measured as the map measures, under a tree of their own (Scanner.m), the first pass.
-NSArray<NSString *> *CleanUpUsualPlaces(void);
+// Clean up's (CleanUp.m), which the map's git asks too: on the queue, the part of the map at a path, or nil.
+@interface Scanner (Found)
+- (MapNode *)nodeAt:(NSString *)path;
+@end
+
+// Clean up's usual places (CleanUpUsualPlaces, in CleanUpFacts), measured as the map measures, under a tree of their
+// own (Scanner.m), the first pass.
 MapNode *MeasureUsual(Measure *m);
 // The folder at `path`, measured as the map measures (nil if it isn't one); whether a part is a checkout or holds one,
 // and whether it holds a folder it can't look inside; whether a path is a folder or inside it; and the checkout a part
@@ -101,7 +110,6 @@ MapNode *MeasureUsual(Measure *m);
 MapNode *MeasureTop(NSString *path, NSString *name, Measure *m);
 BOOL HoldsCheckout(MapNode *n);
 BOOL HoldsUnread(MapNode *n);
-BOOL Within(NSString *path, NSString *folder);
 MapNode *RepoOf(MapNode *n);
 // Whether a path in your home folder is reached through no link on the way, and on the home folder's disk.
 BOOL ReachedFromHome(NSString *path);

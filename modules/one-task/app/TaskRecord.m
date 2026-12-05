@@ -167,25 +167,20 @@ NSDictionary *TaskRecordPick(NSDictionary *record, NSDictionary *task, NSString 
     return next;
 }
 
-NSDictionary *TaskRecordQueue(NSDictionary *record, NSArray<NSString *> *ids,
-                              NSDictionary<NSString *, NSString *> *priorities, double now) {
+NSDictionary *TaskRecordQueue(NSDictionary *record, NSArray<NSString *> *ids, double now) {
     NSMutableDictionary *next = [AsRecord(record) mutableCopy] ?: [NSMutableDictionary dictionary];
     NSMutableArray *tasks = [Waiting(record) mutableCopy];
     for (NSUInteger i = 0; i < tasks.count; i++) {
         if (![tasks[i][@"pick"] boolValue]) continue;
         NSMutableDictionary *entry = [tasks[i] mutableCopy];
-        NSUInteger place = [ids indexOfObject:entry[@"task"][@"id"]];
-        if (place != NSNotFound) {
-            entry[@"pickAt"] = @(place);
+        if ([ids containsObject:entry[@"task"][@"id"]]) {
             if (!entry[@"shownAt"]) entry[@"shownAt"] = @(now);
             entry[@"shown"] = @YES;
-            NSString *priority = AsText(priorities[entry[@"task"][@"id"]]);
-            if (priority) entry[@"pickPriority"] = priority;
-            else [entry removeObjectForKey:@"pickPriority"];
-        } else {
-            [entry removeObjectForKey:@"pickAt"];
-            [entry removeObjectForKey:@"pickPriority"];
         }
+        // Its place in the queue, and how pressing its job is there, are the page's to read from the lead's row as they
+        // are now (order.js taskPlace): a copy kept here went stale once the queue changed. One kept from before goes.
+        [entry removeObjectForKey:@"pickAt"];
+        [entry removeObjectForKey:@"pickPriority"];
         tasks[i] = entry;
     }
     next[@"tasks"] = tasks;
@@ -259,8 +254,8 @@ NSString *TaskRecordSays(NSDictionary *record, NSString *taskId) {
     NSArray *tasks = Waiting(record);
     NSInteger at = IndexOf(tasks, taskId);
     if (at < 0 && [AsList(record[@"queue"]) containsObject:taskId])
-        return [NSString stringWithFormat:@"gone: your team file's queue names %@, a pick you haven't sent: send it "
-                                          "with ask-panel.sh task --pick-for", taskId];
+        return [NSString stringWithFormat:@"gone: your team file's queue names %@, a task you haven't sent: send it "
+                                          "with ask-panel.sh task, or with --pick-for for a member's pick", taskId];
     if (at >= 0 && [tasks[(NSUInteger)at][@"pick"] boolValue] && ![tasks[(NSUInteger)at][@"shown"] boolValue])
         return [NSString stringWithFormat:@"waiting: %@ isn't in your team file's queue yet, so the user doesn't see "
                                           "it", taskId];
@@ -488,6 +483,16 @@ int PrintTasks(NSArray<NSString *> *arguments) {
           "\"command\": {\"run\": \"curl -H token:ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123 https://example.com\"}}");
     check(@"A private key in its words", @"{\"id\": \"a\", \"kind\": \"seen\", \"title\": \"Key\", \"why\": "
           "\"-----BEGIN OPENSSH PRIVATE KEY----- in the notes\"}");
+    // A key's name left empty in a glance, then the next line's setting: the next line is never taken for its value,
+    // nor the backslash of the line break as the task's JSON writes it.
+    check(@"A key's name left empty, then a setting", @"{\"id\": \"p\", \"kind\": \"approve\", \"title\": \"Cache\", "
+          "\"why\": \"The plan.\", \"glance\": \"## At a glance\\n\\nAPI_KEY=\\nREDIS_URL=redis://localhost:6379\"}");
+    // A password on a YAML line of its own, in a glance: a word of letters is its value there, not a sentence's.
+    check(@"A password in YAML", @"{\"id\": \"p\", \"kind\": \"approve\", \"title\": \"Cache\", "
+          "\"why\": \"The plan.\", \"glance\": \"## At a glance\\n\\ndb:\\n  db_pass" "word: hunterTwo\\n\"}");
+    // "pass" alone on a YAML line says too little to be a password's name.
+    check(@"A pass on a YAML line", @"{\"id\": \"p\", \"kind\": \"approve\", \"title\": \"Tests\", "
+          "\"why\": \"The plan.\", \"glance\": \"## At a glance\\n\\nresults:\\n  pa" "ss: everything\\n\"}");
     // Each service's shape, made up, in two halves joined only here, so nothing that scans this file takes it for a
     // key; and words that only start the same way, which pass.
     NSArray<NSArray<NSString *> *> *shapes = @[
@@ -504,7 +509,129 @@ int PrintTasks(NSArray<NSString *> *arguments) {
         @[@"A bearer token", @"Bea", @"rer Q4mZ8rT2wX6yB1nC5vK9"],
         @[@"A bearer of news, in words", @"A bea", @"rer of good news"],
         @[@"npm's folder, in words", @"the np", @"m_config folder"],
-        @[@"Where a password is, in words", @"pass", @"word: kept in the Keychain"]];
+        @[@"Where a password is, in words", @"pass", @"word: kept in the Keychain"],
+        // Secrets known by where they are rather than how they start, and what only looks like one, which passes.
+        @[@"A password set by its name", @"DB_PASS", @"WORD=Q4mZ8rT2wX6y"],
+        @[@"A secret set by its name, in JSON", @"\"client_sec", @"ret\": \"Q4mZ8rT2wX6yB1\""],
+        @[@"A sign-in token (a JWT)", @"eyJ", @"hbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.Q4mZ8rT2wX6yB1nC5vK9"],
+        @[@"A password in a link", @"postgres://app:", @"Q4mZ8rT2wX6y@db.example.com"],
+        @[@"A Basic sign-in", @"Basic YXBwOlE0bVo4", @"clQyd1g2eQ=="],
+        @[@"A Slack webhook", @"hooks.slack.com/services/T01ABCDE2F/", @"B0123GHIJ/Q4mZ8rT2wX6yB1nC5vK9pL3d"],
+        @[@"A password that's only a switch", @"pass", @"word: true"],
+        @[@"A password from where it's kept", @"DB_PASS", @"WORD=${DB_PASSWORD}"],
+        @[@"A password left empty", @"DB_PASS", @"WORD="],
+        @[@"A count of tokens, in JSON", @"{\"tok", @"ens\":123456789}"],
+        @[@"A count of the last tokens", @"\"lastTok", @"ens\":12345678"],
+        @[@"Most tokens, as a setting", @"max_tok", @"ens=100000000"],
+        @[@"A sample's key, in its place", @"API_K", @"EY=your-api-key-here"],
+        @[@"Basic words", @"Basic infor", @"mation about the app"],
+        @[@"Credentials, in words", @"credent", @"ials: user-provided"],
+        @[@"A link with a name only", @"https:/", @"/app@example.com/signin"],
+        @[@"A key read from the environment", @"api_key = os.env", @"iron[\"OPENAI_API_KEY\"]"],
+        @[@"Where a key file is", @"GOOGLE_APPLICATION_CREDENTIALS=/path/to/", @"key.json"],
+        @[@"A key shown masked", @"OPENAI_API_KEY=sk-", @"…a1b2"],
+        @[@"A password shown as stars", @"pass", @"word: ********"],
+        @[@"A local database's own sign-in", @"postgres://postgres:post", @"gres@localhost:5432/test"],
+        @[@"A tunnel's password, to this Mac", @"postgres://app:Q4mZ8rT2", @"wX6y@localhost:5432/prod"],
+        @[@"A default password, to this Mac", @"redis://:red", @"is@127.0.0.1:6379"],
+        @[@"An image pinned in a link", @"docker://alpine:3.18@sha", @"256:Q4mZ8rT2wX6yB1nC5vK9"],
+        @[@"A password of words, set", @"DB_PASS", @"WORD=correct-horse-battery-staple"],
+        @[@"A password with a word of a sample's in it", @"DB_PASS", @"WORD=Password2024!"],
+        @[@"A password in a link with no user", @"redis://:Q4mZ8rT2", @"wX6y@cache.example.com:6379"],
+        @[@"A Basic sign-in, in small letters", @"basic YXBwOlE0bVo4", @"clQyd1g2eQ=="],
+        @[@"A password set with =>", @"\"pass", @"word\" => \"Q4mZ8rT2wX6y\""],
+        @[@"A sample's words in its place", @"API_K", @"EY=REPLACE_ME"],
+        @[@"A token, in words", @"tok", @"en: refreshed-daily"],
+        @[@"A quoted password with spaces", @"\"pass", @"word\": \"correct horse battery staple\""],
+        @[@"A quoted password with signs", @"\"pass", @"word\": \"Q4m;Z8,rT{2}\""],
+        @[@"A password starting with a slash", @"DB_PASS", @"WORD=/Qx7mZ2pR"],
+        @[@"A password starting with a dollar", @"DB_PASS", @"WORD=$Q4mZ8rT2wX6y!"],
+        @[@"A password with a bracket", @"DB_PASS", @"WORD=Q4m(Z8rT2"],
+        @[@"A password of digits", @"pass", @"word: 12345678"],
+        @[@"A password of digits, in a link", @"mysql://app:1234", @"5678@db.example.com"],
+        @[@"A password given to curl", @"curl -u app:Q4mZ8r", @"T2wX6y https://api.example.com"],
+        @[@"A password given to curl, quoted", @"curl --user \"app:Q4mZ8r", @"T2wX6y\" https://api.example.com"],
+        @[@"A password given to mysql", @"mysql -u root -pQ4mZ8r", @"T2wX6y prod"],
+        @[@"A name only, in a URL's query", @"https://example.com/?x.tok", @"en=Q4mZ8rT2wX6y"],
+        @[@"A password set as DB_PASS", @"DB_PA", @"SS=Q4mZ8rT2wX6y"],
+        @[@"A password set as MYSQL_PWD", @"MYSQL_P", @"WD=Q4mZ8rT2wX6y"],
+        @[@"A passphrase", @"pass", @"phrase: \"correct horse battery\""],
+        @[@"A secret key base", @"SECRET_KEY_BA", @"SE=Q4mZ8rT2wX6yB1nC5vK9"],
+        @[@"A token header", @"Authorization: tok", @"en Q4mZ8rT2wX6yB1nC5vK9"],
+        @[@"A password in a link, slashes escaped", @"{\"url\":\"postgres:\\/\\/app:Q4mZ8r",
+          @"T2wX6y@db.example.com\"}"],
+        @[@"A Slack webhook, slashes escaped", @"hooks.slack.com\\/services\\/T01ABCDE2F\\/",
+          @"B0123GHIJ\\/Q4mZ8rT2wX6yB1nC5vK9pL3d"],
+        @[@"A Basic sign-in with no padding", @"Basic YXBwOlE0bVo4", @"clQyd1g2"],
+        @[@"A password asked for by mysql", @"mysql -u root -", @"p prod"],
+        @[@"A password given to mysql from where it's kept", @"mysql -u root -p", @"$MYSQL_PWD prod"],
+        @[@"A password given to curl from where it's kept", @"curl -u app:", @"$API_PASSWORD https://api.example.com"],
+        @[@"A password read from a setting", @"pass", @"word = process.env.DB_PASSWORD"],
+        @[@"A password read from a config", @"pass", @"word: config.db.password"],
+        @[@"A secret key read from settings", @"SECRET_K", @"EY = settings.SECRET_KEY"],
+        @[@"A key read by a call", @"API_K", @"EY=os.getenv(OPENAI)"],
+        @[@"Fetch's credentials", @"credent", @"ials: \"same-origin\""],
+        @[@"A password field's rules", @"'pass", @"word' => 'required|min:8'"],
+        @[@"A password from a file in the home folder", @"DB_PASS", @"WORD=~/.secrets/db.txt"],
+        @[@"A word ending in sk-", @"task-Q4mZ8rT2wX6y", @"B1nC5vK9pL3d"],
+        @[@"A word ending in pass", @"bypa", @"ss=Q4mZ8rT2wX6y"],
+        @[@"A sentence after a password", @"the pass", @"word: nothing more"],
+        @[@"A dotted token of letters and digits", @"SLACK_BOT_TOK", @"EN=xoxq.Q4mZ8rT2wX6y.B1nC5vK9"],
+        @[@"A dollar and a mix of letters and digits", @"DB_PASS", @"WORD=$Q4mZ8rT2wX6y"],
+        @[@"A call that's a password", @"DB_PASS", @"WORD=Hunter(4242)"],
+        @[@"A password with a dot and an ending", @"DB_PASS", @"WORD=Pa55word.xyz"],
+        @[@"A secret of slashes, starting with one", @"aws_secret_access_k", @"ey=/K7MDENG/bPxRfiCY9q2Lm"],
+        @[@"A password given to curl, joined on", @"curl -uapp:Q4mZ8r", @"T2wX6y https://api.example.com"],
+        @[@"A quoted password given to mysql", @"mysql -u root -p\"Q4mZ8r", @"T2wX6y\" prod"],
+        @[@"A password given to mysql, then a command", @"mysql -u root -pQ4mZ8r", @"T2wX6y; echo done"],
+        @[@"A key from a setting's name", @"api_key = process.env.OPENAI_A", @"PI_KEY"],
+        @[@"A key file's relative path", @"GOOGLE_APPLICATION_CREDENTIALS=con", @"fig/key.json"],
+        @[@"A key file's name", @"GOOGLE_APPLICATION_CREDENTIALS=k", @"ey.json"],
+        @[@"A password field's label", @"\"pass", @"word\": \"Enter your password\""],
+        @[@"A token's error words", @"\"tok", @"en\": \"Invalid token, try again\""],
+        @[@"mysql asking, then a command", @"mysql -u root -", @"p;echo Q4mZ8rT2wX6y"],
+        @[@"A secret quoted inside a call", @"api_k", @"ey = decode(\"Q4mZ8rT2wX6yB1nC\")"],
+        @[@"A key read by its quoted name", @"api_k", @"ey = getenv(\"OPENAI_API_KEY\")"],
+        @[@"A passphrase that starts as a label does", @"\"pass", @"word\": \"new moon rising over the hill\""],
+        @[@"A sentence set as a secret", @"\"sec", @"ret\": \"Keep this between us\""],
+        @[@"A password manager's name, after a colon", @"Staging pass", @"word: 1Password, under Staging"],
+        @[@"mysql asking for it, in a sentence", @"mysql -u root -", @"p, then type the password"],
+        @[@"A port after mysql's line", @"mysql runs in Docker: docker run -", @"p3306:3306 mysql:8"],
+        @[@"A port given to ssh after mysql", @"mysql over the tunnel: ssh -", @"p2222 db.example.invalid"],
+        @[@"find's -print after mysql", @"mysql dumps: find dumps -name '*.sql' -", @"print | xargs ls"],
+        @[@"A stand-in in capitals given to curl", @"curl -u USER:PA", @"SS, with your own"],
+        @[@"A variable's name in capitals after a token's", @"Tok", @"en: S3_UPLOAD_TOKEN_2 is set by CI"],
+        @[@"An email after credentials", @"Credent", @"ials: ops2@example.invalid has them"],
+        @[@"A stand-in in a token header", @"Authorization: tok", @"en YOUR_GITHUB_TOKEN, your own"],
+        @[@"A password of capitals and digits in groups", @"DB_PASSWORD=XKQ8_2M", @"9P_T4ZR"],
+        @[@"A key of capitals in groups", @"API_KEY=QWER_TYUI_A", @"SDF_ZXCV"],
+        @[@"A bearer token of capitals in groups", @"Authorization: Bearer XK9Q_M2P7_", @"T4ZR_88LQ"],
+        @[@"A token header of capitals in groups", @"Authorization: token XK9Q_M2P7_", @"T4ZR_88LQ"],
+        @[@"A password of digits given to mysql", @"mysql -u root -p482", @"91736 shop"],
+        @[@"A password with one digit, after a colon", @"Staging password: Sunflo", @"wer7"],
+        @[@"A password with a digit inside, after a colon", @"DB password: Winter7", @"Coat"],
+        @[@"A password on its own line, with a digit", @"db:\n  password: Tulipgar", @"den9\n"],
+        @[@"A password with an @ and a dot", @"DB_PASSWORD=Tr0ub@d", @"or.Horse"],
+        @[@"A password shaped like an email", @"DB_PASSWORD=k9m@lm2", @"x.qrst"],
+        @[@"A password of capitals alone", @"DB_PASSWORD=HUNTE", @"RXYZQ"],
+        @[@"A long run of capitals after a name's word", @"API_TOKEN=KEY_QWERTY", @"UIOPASDF"],
+        @[@"A long run of capitals before a name's word", @"SECRET=ZXCVBNMA", @"SDFG_ID"],
+        @[@"A bearer token of capitals after a name's word", @"Authorization: Bearer API_QWERTY", @"UIOPASDFGH"],
+        @[@"A long run of capitals given to curl", @"curl -u ADMIN:QWERTY", @"UIOPASDF https://api.example.com"],
+        @[@"A password given to mysql after a colon", @"mysql: -pK9xQ2", @"mZ7vB shop"],
+        @[@"A password given to mysql after a quoted comma", @"mysql -e \"select a, b from t\" -pK9xQ2", @"mZ7vB"],
+        @[@"A password given to mysql shaped like a port", @"mysql -uroot -p2024:", @"7788 shop"],
+        @[@"An email-shaped password after a colon", @"Staging password: k9m@l", @"mx.qrst"],
+        @[@"Capitals in groups ending in a name's word", @"DB_PASSWORD=WQED_PSQUF", @"QAK_TOKEN"],
+        @[@"A run of capitals after a colon", @"Staging password: ZHTEJKB", @"RMQI for the deploy"],
+        @[@"A short bearer token", @"Authorization: Bearer xibB1j", @"YIlVGOmr"],
+        @[@"A passphrase of words joined by hyphens", @"Staging password: velvet-anc", @"hor-moss"],
+        @[@"A passphrase of words joined by dots", @"password: velvet.anc", @"hor.moss"],
+        @[@"A bearer token of lowercase letters", @"Authorization: Bearer qzvxkplm", @"rtywhjsd"],
+        @[@"A bearer token of letters, a capital first", @"Authorization: Bearer Qzvxkplm", @"rtywhjsd"],
+        @[@"Two words joined by a hyphen, after a colon", @"The on-call pass", @"word: read-only for now"],
+        @[@"A passphrase of words joined by dots, set with =", @"DB_PASSWORD=velvet.anc", @"hor.moss"],
+        @[@"A passphrase after a secret's name", @"sec", @"ret: velvet-anchor-moss"]];
     for (NSArray<NSString *> *shape in shapes) {
         NSDictionary *json = @{@"id": @"a", @"kind": @"seen", @"title": @"Look",
                                @"why": [NSString stringWithFormat:@"Use %@%@ here.", shape[1], shape[2]]};
@@ -606,7 +733,7 @@ int PrintTasks(NSArray<NSString *> *arguments) {
                                                       : @"", one[@"sent"]]];
         return each.count ? [each componentsJoinedByString:@", "] : @"(none)";
     };
-    NSDictionary *lead = TaskRecordQueue(sendPick(nil, pick(@"j12", 1), @"s-wren", 5000), @[@"j12"], @{}, 5005);
+    NSDictionary *lead = TaskRecordQueue(sendPick(nil, pick(@"j12", 1), @"s-wren", 5000), @[@"j12"], 5005);
     say(@"A pick comes", list(lead));
     say(@"…the same pick, sent again", list(sendPick(lead, pick(@"j12", 1), @"s-wren", 5100)));
     NSString *ignore = nil, *alsoIgnore = nil;
@@ -618,12 +745,12 @@ int PrintTasks(NSArray<NSString *> *arguments) {
     say(@"…answered", TaskRecordSays(lead, @"j12"));
     say(@"…sent again unchanged: it stays answered",
         TaskRecordSays(sendPick(lead, pick(@"j12", 1), @"s-wren", 5300), @"j12"));
-    lead = TaskRecordQueue(sendPick(lead, pick(@"j12", 2), @"s-wren", 5400), @[@"j12"], @{}, 5405);
+    lead = TaskRecordQueue(sendPick(lead, pick(@"j12", 2), @"s-wren", 5400), @[@"j12"], 5405);
     say(@"Its next step, under the same id", [NSString stringWithFormat:@"%@; task-answer says %@", list(lead),
                                                                         TaskRecordSays(lead, @"j12")]);
-    lead = TaskRecordQueue(sendPick(lead, pick(@"j14", 1), @"s-moss", 5500), @[@"j12", @"j14"], @{}, 5505);
+    lead = TaskRecordQueue(sendPick(lead, pick(@"j14", 1), @"s-moss", 5500), @[@"j12", @"j14"], 5505);
     say(@"Another pick, the one before unanswered: both wait, the one before never lost", list(lead));
-    lead = TaskRecordQueue(lead, @[], @{}, 5600);
+    lead = TaskRecordQueue(lead, @[], 5600);
     say(@"The queue names none for a moment: both still wait", list(lead));
     lead = sendPick(lead, pick(@"j12", 2), @"s-wren", 5650);
     say(@"…the one before sent again, unchanged: it stays as it was, no new step", list(lead));
@@ -634,20 +761,20 @@ int PrintTasks(NSArray<NSString *> *arguments) {
     say(@"…the answered one sent again, unchanged: still answered, not back", [NSString stringWithFormat:@"%@; %@",
                                                                         list(lead), TaskRecordSays(lead, @"j14")]);
     lead = TaskRecordAnswer(lead, @"j12", @"Approve", nil, 5680);
-    lead = TaskRecordQueue(lead, @[], @{}, 5690);
+    lead = TaskRecordQueue(lead, @[], 5690);
     say(@"No pick waiting, all answered", list(lead));
     NSDictionary *picked = sendPick(nil, pick(@"j18", 1), @"s-wren", 6100);
     NSString *refusal = nil;
     say(@"The lead's own task with the id of the pick waiting: refused",
         TaskRecordSend(picked, task(@"j18", 0), 4200, 88, 6200, &ignore, &refusal) ? @"taken" : refusal);
     NSDictionary *answered = TaskRecordAnswer(picked, @"j18", @"Approve", nil, 6300);
-    answered = TaskRecordQueue(answered, @[], @{}, 6400);
+    answered = TaskRecordQueue(answered, @[], 6400);
     answered = sendPick(answered, pick(@"j18", 1), @"s-wren", 6500);
     say(@"Answered, gone from the queue for a read, then sent again unchanged: still answered",
         TaskRecordSays(answered, @"j18"));
     NSDictionary *taken = sendPick(nil, pick(@"j40", 1), @"s-wren", 6550);
     taken = sendPick(taken, pick(@"j41", 1), @"s-wren", 6551);
-    taken = TaskRecordQueue(taken, @[@"j40", @"j41"], @{}, 6555);
+    taken = TaskRecordQueue(taken, @[@"j40", @"j41"], 6555);
     NSString *tookSaid = nil;
     taken = TaskRecordTakeBackTask(taken, @"j40", @"answered", 6560, &tookSaid);
     say(@"A pick taken back: what the lead hears, what's kept until the page lets it go, what task-answer says",
@@ -670,10 +797,10 @@ int PrintTasks(NSArray<NSString *> *arguments) {
     NSString *(^shown)(NSDictionary *) = ^NSString *(NSDictionary *kept) {
         NSMutableArray *each = [NSMutableArray array];
         for (NSDictionary *one in TaskRecordWaiting(kept))
-            [each addObject:[NSString stringWithFormat:@"%@%@%@%@%@", one[@"task"][@"id"],
-                             [one[@"shown"] boolValue] ? @" shown" : @" unshown",
-                             one[@"pickAt"] ? [NSString stringWithFormat:@" at %@", one[@"pickAt"]] : @"",
-                             one[@"pickPriority"] ? [NSString stringWithFormat:@" %@", one[@"pickPriority"]] : @"",
+            [each addObject:[NSString stringWithFormat:@"%@%@%@%@", one[@"task"][@"id"],
+                             ![one[@"pick"] boolValue] ? @" (own)"
+                                 : [one[@"shown"] boolValue] ? @" shown" : @" unshown",
+                             one[@"pickAt"] || one[@"pickPriority"] ? @" with a copy of its queue's place" : @"",
                              one[@"shownAt"] ? [NSString stringWithFormat:@" from %@", one[@"shownAt"]] : @""]];
         return each.count ? [each componentsJoinedByString:@", "] : @"(none)";
     };
@@ -682,12 +809,25 @@ int PrintTasks(NSArray<NSString *> *arguments) {
                                                                    TaskRecordSays(picks, @"p1")]);
     picks = sendPick(picks, pick(@"p2", 1), @"s-moss", 7001);
     picks = sendPick(picks, pick(@"p3", 1), @"s-wren", 7002);
-    picks = TaskRecordQueue(picks, @[@"p3", @"p1", @"p9"], @{@"p3": @"critical", @"p1": @"p1"}, 7005);
+    picks = TaskRecordQueue(picks, @[@"p3", @"p1", @"p9"], 7005);
     say(@"Its queue names two of three, and one it never sent", [NSString stringWithFormat:@"%@; p9 %@", shown(picks),
                                                                          TaskRecordSays(picks, @"p9")]);
-    picks = TaskRecordQueue(picks, @[@"p1", @"p2"], @{@"p1": @"p0"}, 7008);
-    say(@"…a new order, its priorities, and one off the queue: it keeps waiting, shown, with no priority of the "
-        "queue's, each still counted from when the queue first named it", shown(picks));
+    picks = TaskRecordQueue(picks, @[@"p1", @"p2"], 7008);
+    say(@"…a new order, and one off the queue: it keeps waiting, shown, each still counted from when the queue first "
+        "named it", shown(picks));
+    NSMutableDictionary *withCopy = [picks mutableCopy];
+    NSMutableArray *old = [Waiting(picks) mutableCopy];
+    NSMutableDictionary *stale = [old[0] mutableCopy];
+    stale[@"pickAt"] = @0;
+    stale[@"pickPriority"] = @"critical";
+    old[0] = stale;
+    withCopy[@"tasks"] = old;
+    say(@"…a copy of its queue's place kept from before: it goes",
+        shown(TaskRecordQueue(withCopy, @[@"p1", @"p2"], 7009)));
+    NSDictionary *owns = TaskRecordSend(nil, task(@"try-it", 0), 4200, 88, 7006, &ignore, &alsoIgnore);
+    owns = TaskRecordQueue(owns, @[@"try-it"], 7007);
+    say(@"The lead's own task its queue names: left as it was, as it shows at once and the page places it",
+        shown(owns));
     NSDictionary *again = sendPick(picks, pick(@"p1", 1), @"s-wren", 7010);
     say(@"…one sent again unchanged", [NSString stringWithFormat:@"%@; %@", pickSaid, again == picks ? @"as it was"
                                                                                                 : @"changed"]);
@@ -724,8 +864,8 @@ int PrintTasks(NSArray<NSString *> *arguments) {
     say(@"…in the middle", takeBack(@"middle"));
     say(@"…at the back, put there with Can't Now", takeBack(@"last"));
     say(@"…a pick its queue never named, never shown: gone at once", takeBack(@"unqueued"));
-    NSDictionary *back = TaskRecordPutBack(TaskRecordQueue(sendPick(nil, pick(@"j19", 1), @"s-wren", 6600), @[@"j19"],
-                                                           @{}, 6605), @"j19", 6700);
+    NSDictionary *back = TaskRecordPutBack(
+        TaskRecordQueue(sendPick(nil, pick(@"j19", 1), @"s-wren", 6600), @[@"j19"], 6605), @"j19", 6700);
     say(@"Put back, then sent again unchanged: still at the back",
         TaskRecordSays(sendPick(back, pick(@"j19", 1), @"s-wren", 6800), @"j19"));
     say(@"…sent for another member: a new send, in front again",
@@ -753,7 +893,7 @@ int PrintTasks(NSArray<NSString *> *arguments) {
         [Line(TaskRecordSeen(read, @"nope", 9670)) isEqual:Line(read)] ? @"yes" : @"no");
     NSDictionary *reworded = TaskRecordSeen(sendPick(nil, pick(@"j30", 1), @"s-wren", 9700), @"j30", 9710);
     reworded = sendPick(reworded, pick(@"j30", 2), @"s-wren", 9720);
-    reworded = TaskRecordQueue(reworded, @[@"j30"], @{}, 9725);
+    reworded = TaskRecordQueue(reworded, @[@"j30"], 9725);
     say(@"The lead's pick, read, then reworded: still read", seenAt(reworded, @"j30"));
     NSDictionary *gone = TaskRecordTakeBackTask(reworded, @"j30", @"parked", 9730, &ignore);
     say(@"…taken back: read again changes nothing",
@@ -766,7 +906,7 @@ int PrintTasks(NSArray<NSString *> *arguments) {
     say(@"A session's own task, read, taken back, then sent again: new to you, unread",
         seenAt(TaskRecordSend(own, task(@"own", 2), 4200, 88, 9790, &ignore, &alsoIgnore), @"own"));
     NSDictionary *queued = TaskRecordSeen(
-        TaskRecordQueue(sendPick(nil, pick(@"p9", 1), @"s-wren", 9800), @[@"p9"], @{}, 9805), @"p9", 9810);
+        TaskRecordQueue(sendPick(nil, pick(@"p9", 1), @"s-wren", 9800), @[@"p9"], 9805), @"p9", 9810);
     say(@"A pick the lead queued, read, then sent again changed: still read",
         seenAt(sendPick(queued, pick(@"p9", 2), @"s-wren", 9820), @"p9"));
 

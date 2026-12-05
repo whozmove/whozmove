@@ -4,6 +4,7 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "Changes.h"
 #import "Files.h"
+#import "Rows.h"
 #import "Git.h"
 #import "CheckoutWatch.h"
 #import "Processes.h"
@@ -24,6 +25,18 @@ BOOL ChangesCountDue(BOOL watched, BOOL changed, BOOL editsMoved, NSTimeInterval
                      NSTimeInterval sinceFirstUnread, NSTimeInterval quietEvery) {
     if (!watched) return since >= kEvery || editsMoved;
     return (changed && since >= kEvery && CheckoutSettled(sinceChange, sinceFirstUnread)) || since >= quietEvery;
+}
+
+BOOL ChangesVisitCountDue(BOOL readSince, BOOL editsMoved, NSTimeInterval sinceEdit, NSTimeInterval sinceFirstUnread,
+                          NSTimeInterval since) {
+    return since >= kEvery && (readSince || (editsMoved && CheckoutSettled(sinceEdit, sinceFirstUnread)));
+}
+
+BOOL ChangesOutgoingDue(NSInteger waiting, NSTimeInterval since, BOOL watched, BOOL visited, BOOL moved,
+                        BOOL readSince, NSTimeInterval quietEvery) {
+    if (waiting <= 0 || since < kEvery) return NO;
+    if (visited) return readSince;
+    return !watched || moved || since >= quietEvery;
 }
 
 // A parsed diff line's LineKey (ParseDiff keeps the whole text's), or nil for a blank one.
@@ -533,7 +546,21 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         [checkouts addObject:root];
         if ([[self editsOf:row][@"files"] count]) [editing addObject:row];
     }
-    WatchCheckouts(@"changes", checkouts);
+    // A checkout only visited, as its row's checkout says (the git module's `visited`), isn't watched: it's counted
+    // after the git module's reads of it, and once its editors' edits there settle (ChangesVisitCountDue), by when
+    // they last edited there, which the mark carries.
+    NSMutableSet<NSString *> *visited = [NSMutableSet set];
+    NSMutableDictionary<NSString *, NSNumber *> *visitEditedAt = [NSMutableDictionary dictionary];
+    for (Row *row in sessions) {
+        NSString *root = self.roots[row.sessionId ?: @""];
+        NSDictionary *mark = row.checkout[@"visited"];
+        if (!root || ![mark isKindOfClass:NSDictionary.class]) continue;
+        [visited addObject:root];
+        visitEditedAt[root] = @([mark[@"editedAt"] doubleValue]);
+    }
+    NSMutableSet<NSString *> *watching = [checkouts mutableCopy];
+    [watching minusSet:visited];
+    WatchCheckouts(@"changes", watching);
     // Each checkout's editors: the sessions running in it that edited files, and any other listed session that edited
     // files in it from elsewhere, whose lines there are as much its own. Those, and the sessions running in it, are
     // the ones whose changes have to be known for it to be complete. Who edited only says whose a line is: every
@@ -592,6 +619,12 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
             [self.settling removeObjectForKey:root];
         }
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    // When each checkout's git status was last read (the git module's, on its rows), which a visited one's counts
+    // follow.
+    NSMutableDictionary<NSString *, NSNumber *> *readAt = [NSMutableDictionary dictionary];
+    for (NSString *sid in self.rows)
+        if (self.roots[sid] && self.rows[sid].checkout[@"checkedAt"])
+            readAt[self.roots[sid]] = @([self.rows[sid].checkout[@"checkedAt"] doubleValue]);
     // A checkout's commits not on GitHub yet are read ahead, while it has some (as a row's ↑N counts them).
     for (NSString *sid in self.rows) {
         Row *row = self.rows[sid];
@@ -604,9 +637,12 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         // they still stand.
         NSString *from = [NSString stringWithFormat:@"%lu %@ %@", (unsigned long)CheckoutRefChanges(root),
                           c[@"upstream"], c[@"baseRef"]];
-        BOOL quiet = CheckoutWatched(root) && [self.outgoingSeen[root] isEqualToString:from]
-            && since < CheckoutQuietEvery(root);
-        if (waiting <= 0 || since < kEvery || quiet) continue;
+        BOOL isVisited = [visited containsObject:root];
+        if (!ChangesOutgoingDue(waiting, since, !isVisited && CheckoutWatched(root), isVisited,
+                                ![self.outgoingSeen[root] isEqualToString:from],
+                                [c[@"checkedAt"] doubleValue] > [self.outgoingLookedAt[root] doubleValue],
+                                CheckoutQuietEvery(root)))
+            continue;
         self.outgoingLookedAt[root] = @(now);
         self.outgoingSeen[root] = from;
         [self workOutgoingAt:root row:row done:nil];
@@ -626,21 +662,27 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         NSArray *changes = @[@(CheckoutFileChanges(root)), @(CheckoutRefChanges(root))];
         BOOL editsMoved = ![editsAt isEqualToString:self.ownersSeen[root]];
         BOOL changed = editsMoved || ![self.changesSeen[root] isEqualToArray:changes];
-        BOOL watched = CheckoutWatched(root);
+        BOOL isVisited = [visited containsObject:root];
+        BOOL watched = !isVisited && CheckoutWatched(root);
         NSTimeInterval editedAt = 0;
-        if (watched) {
+        if (watched || isVisited) {
             // Watched, it isn't counted while nothing in it has changed, as macOS tells it, nor its editors' lines: git
             // would say what it said last time. A burst of changes is counted once it settles, rather than at every
             // look while an agent writes; and every half hour or so anyway, in case an event was missed. When its
-            // editors' lines last moved is known only from a look that saw them move.
+            // editors' lines last moved is known only from a look that saw them move. A visited one isn't watched:
+            // only its editors' lines can move here, settled by when they last edited there (ChangesVisitCountDue).
             NSDictionary *was = self.settling[root];
             editedAt = !was ? 0 : [was[@"edits"] isEqualToString:editsAt] ? [was[@"at"] doubleValue] : now;
             if (changed)
                 self.settling[root] = @{@"since": was[@"since"] ?: @(now), @"edits": editsAt, @"at": @(editedAt)};
             else [self.settling removeObjectForKey:root];
         }
-        if (!ChangesCountDue(watched, changed, editsMoved, since, now - MAX(CheckoutChangedAt(root), editedAt),
-                             now - [self.settling[root][@"since"] doubleValue], CheckoutQuietEvery(root)))
+        if (isVisited ? !ChangesVisitCountDue(readAt[root].doubleValue > [self.lookedAt[root] doubleValue], editsMoved,
+                                              now - [visitEditedAt[root] doubleValue],
+                                              now - [self.settling[root][@"since"] doubleValue], since)
+                      : !ChangesCountDue(watched, changed, editsMoved, since,
+                                         now - MAX(CheckoutChangedAt(root), editedAt),
+                                         now - [self.settling[root][@"since"] doubleValue], CheckoutQuietEvery(root)))
             continue;
         // The files its sessions edited in this checkout, each with whose edits and their lines, newest edit first:
         // copied, as they're read on the queue.
@@ -678,9 +720,15 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
                 // tried again until something changes.
                 NSMutableDictionary *result = [credited mutableCopy]
                     ?: [@{@"files": @[], @"parts": @{}, @"tooMuch": @YES} mutableCopy];
+                NSMutableDictionary *before = [self.results[root] mutableCopy];
+                [before removeObjectForKey:@"v"];
+                BOOL changed = ![before isEqual:result];
                 result[@"v"] = @(++self.version);
                 self.results[root] = result;
                 self.sources[root] = source;
+                // The count lands after the read that set it going: the rows are read again to show it, only when
+                // it says something new.
+                if (changed) [self.core.rows readSoon];
             });
         });
     }

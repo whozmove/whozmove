@@ -163,6 +163,9 @@ cleanPage.turnedOn = false;
 state.cleanUp = { usual: true, tools: false, groups: [] };
 show('nothing in the usual places: the map, for the rest, and never Clean Up 0 GB',
      [cleanBodyHTML(), cleanFootHTML()]);
+state.cleanUp = { usual: false, tools: false, access: 1, groups: [] };
+show('worktrees of a project in a folder macOS guards: they wait for Full Disk Access, with the way to allow it',
+     cleanBodyHTML().match(/<div class="notice[^]*?<\/div>/)[0]);
 const withProjects = { usual: false, tools: false, groups: [...usualList.groups, { id: 'projects',
   title: 'Your projects’ built files', says: 'Built again the next time you build', items: [{ id: 'built:/u/code/app',
   name: 'node_modules', where: 'app · not changed in over a year', size: 8e9, on: true }] }] };
@@ -182,6 +185,9 @@ window.cleanProgress({ id: 'folder:/u/.npm', state: 'stayed', why: 'npm is using
   + 'again' });
 show('one that stayed says why and what to do, in place of where it is', cleanRowHTML(usualList.groups[0].items[0]));
 Object.assign(cleanPage, { cleaning: false, steps: {} });
+show('one kept till Full Disk Access is allowed: the map’s Allow Access is on its row', cleanRowHTML({ id: 'x',
+  name: 'npm’s cache', size: 2e6, allow: true, lock: { kind: 'access', says: 'Part of the checkout in '
+  + 'your home folder: git looks through it once Full Disk Access is allowed' } }));
 window.cleanProgress({ id: 'folder:/u/.npm', state: 'trashed' });
 show('a step told once cleaning is over: nothing', cleanPage.steps);
 // What went stays on the list, each where it was when Clean Up was pressed, a group that all went too, with no box,
@@ -309,7 +315,8 @@ show('a dozen sent to Claude: the head fits the line', keysLineWords(keysFound({
 
 section('Keys: whether a key looks real');
 const DAY = 86400000;
-for (const real of ['sample', 'said', 'made', 'id', 'test', 'shape', 'kept', 'typed', 'sent', 'file', undefined]) {
+for (const real of ['sample', 'said', 'made', 'id', 'test', 'shape', 'kept', 'typed', 'sent', 'held', 'file',
+  undefined]) {
   show(real || 'not said', keysReal({ real }, 0));
 }
 show('a sign-in token past its own end date', keysReal({ real: 'ended', ends: 0 }, 90 * DAY));
@@ -427,6 +434,35 @@ show('Do now’s note: all have left', KEYS_BANDS[0].says([{ left: true }]));
 show('Do now’s note: some about to', KEYS_BANDS[0].says([{ left: true }, { left: false }]));
 show('Do now’s note: all about to', KEYS_BANDS[0].says([{ left: false }]));
 show('When you can’s note, with one that has left but no longer works', KEYS_BANDS[1].says([{ left: true }]));
+
+section('Keys: a key in a message held back, beside one sent');
+const heldPlace = { group: 'held', how: 'held', app: 'Claude Code', file: '/u/t.jsonl', session: 's1',
+  where: 'Your message held back in a Claude Code conversation in ~/code/atlas', can: ['conversation', 'clear'] };
+const held = { id: 'hb', rule: 'github-pat', group: 'held', band: 'held', left: false, real: 'held', name: 'GitHub',
+  masked: 'ghp_…Wq3e', places: [heldPlace],
+  ways: [{ action: 'conversation', title: 'Open the Conversation' },
+         { action: 'clear', title: 'Copy Clear-Up Command' }, { action: 'replace', title: 'Replace at GitHub ↗' }] };
+const sentToo = { id: 'st', rule: 'openai', group: 'claude', band: 'now', left: true, real: 'sent', name: 'OpenAI',
+  masked: 'sk-…Qx7d', places: [{ ...heldPlace, group: 'claude', how: 'sent',
+    where: 'Your message in a Claude Code conversation in ~/code/atlas' }, heldPlace],
+  ways: [{ action: 'replace', title: 'Replace at OpenAI ↗' }] };
+show('a look from before the app said: held is its own band', keysBand({ group: 'held' }));
+show('held only: where it is', keysWhere(held));
+show('held, then sent anyway in the same conversation: one place, said as sent', keysWhere(sentToo));
+show('held only: its grey dot, Open the Conversation first, Replace in its menu', keysKeyHTML(held));
+show('Held back’s note', KEYS_BANDS[2].says([held]));
+show('held only: nothing on the line above the list', keysLineWords({ lookedAt: 0, closed: [], keys: [held] }));
+show('held only: the lede', keysLedeHTML([held]));
+show('the tab count, held only: grey, as its dot', (state.keys = { keys: [held] },
+  mapTabsHTML().match(/<span class="map-tab-count keys[^"]*">[^<]*/)[0]));
+show('the tab count, held and one only on this Mac: your move’s colour', (state.keys = { keys: [held,
+  { ...held, id: 'f', group: 'files', band: 'soon' }] },
+  mapTabsHTML().match(/<span class="map-tab-count keys[^"]*">/)[0]));
+state.keys = { lookedAt: 1, keys: [held, sentToo] };
+const headsAndKeys = /<span class="caps">([^<]*)<\/span><i>([^<]*)<\/i>|data-keys-fix="([^"]*)"/g;
+show('the list: the one sent under Do now, the held one under Held back', [...keysBodyHTML().matchAll(headsAndKeys)]
+  .map((m) => m[3] || `${m[1]}: ${m[2]}`));
+state.keys = null;
 show('a remote’s address, in every copy, said once', keysSpots({ places: ['main', 'wt1', 'wt2'].map((copy) => ({
   group: 'files', remote: 'origin', project: 'shop', repo: '/u/code/shop/repo', copy, where: 'shop · its remote',
   file: '/u/code/shop/repo/settings', line: 8, can: ['open'] })) }).length);
@@ -452,4 +488,7 @@ show('while the disk is measured, Keys’ tab says how far the measuring has got
 state.storage = null;
 state.keys = {};
 show('before the first look: that it looks a moment after Whozmove opens', keysBodyHTML());
+state.keys = { lookedAt: 1, keys: [], access: false, skipped: { protected: 2, downloads: true } };
+show('projects in folders the map leaves closed, without Full Disk Access: said, with the way to allow it',
+  keysFootHTML());
 state.keys = null;

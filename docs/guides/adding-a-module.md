@@ -67,7 +67,7 @@ Then whatever it has, each optional:
 |---|---|
 | `launch` | the app has started: windows, observers, timers and shortcuts start here, never in a print run |
 | `pageLoaded` | the page has loaded, at the start or again: tell it what the module knows |
-| `tick` | once a second, before the rows are read |
+| `tick` | once a second, whether or not the rows are read then, and before each read |
 | `rows:phase:` | its part of every row, in the phase it belongs to (`RowPhase`) |
 | `working` | whether it's still working something out off the main thread, which a print run waits for |
 | `messages` | the page's messages it answers, by type: each type has one module |

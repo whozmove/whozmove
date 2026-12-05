@@ -20,7 +20,7 @@ native code, its page files, its tests and its README.
                     └──────────────────┴───────────────────┴─────────────────┴─────────────┘
                                                     │
  app/core      PanelWindow
- parts/        the list: Rows, once a second: the sessions read on a queue, then each module's part of every row
+ parts/        the list: Rows, on a change or every few seconds: the sessions read on a queue, then each module's part of every row
                the bridge: Page · Modules, the registry
                EdgeIcon · SideCat · Focus · MenuBar · Settings · Send · Work · Builds · Printing
                the glass · the reader and Browser · turn · flick · hover · keyboard · a row's details · the header
@@ -66,8 +66,8 @@ Every module fills in `Module.h`. The agent fills in `Agent.h` too, and a host `
   `Host.h` is an app sessions run in (`Host`, and `TypingHost`, `CommandHost` or `ConversationHost` for what it can
   do); `Row` is one listed session, as [reference/rows.md](../reference/rows.md) describes it field by field; and
   `Reason` says why keys can't go into a session now.
-- **The shared helpers**, in `app/shared`: plain functions that know no app. `Log`, `Files`, `Processes`, `Git`,
-  `CheckoutWatch`, `Text`, `OtherApps`, `AppleEvents`, `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`,
+- **The shared helpers**, in `app/shared`: plain functions that know no app. `Log`, `Files`, `Processes`, `Helper`, `Git`,
+  `CheckoutWatch`, `FolderWatch`, `ProcessWatch`, `Text`, `OtherApps`, `AppleEvents`, `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`,
   `EditKeys`, `Audio`, `UnixSockets`, `Signature` (who signed a running program, from the copy of its signature macOS
   keeps) and `Easing` (the curves the panel moves on).
 - **The modules**, in `modules/`: the agent, the hosts and the features, each with its README (the table in
@@ -75,7 +75,11 @@ Every module fills in `Module.h`. The agent fills in `Agent.h` too, and a host `
 
 ## One second of the panel
 
-1. Each module's `tick` runs, for what it checks that often.
+1. Each module's `tick` runs, for what it checks that often. Then the rows are read if a read is due (`RowsReadDue`):
+   something they're read from changed, as macOS tells it (`ReadsFrom`, app/shared/FolderWatch) or a module says
+   (`readSoon`), a session works, you've used a terminal or Claude Desktop in the last few seconds, or 5 seconds have
+   gone since the last read. Otherwise the session you're looking at is marked as seen, and the page's clocks move on
+   (`tick(now)`), and that's the second.
 2. On a queue of their own, the sessions are read: each agent's running sessions; then what each app that keeps
    conversations of its own knows of them (Claude Desktop's record, and its conversations that aren't running); then
    the agent's terminal sessions that have ended, from the record Whozmove keeps of each while it runs, for 3 days;
@@ -85,7 +89,7 @@ Every module fills in `Module.h`. The agent fills in `Agent.h` too, and a host `
    checkout's state first, then the session's work, then its agent's details, and last, once the rows are whole, what
    a module keeps or sends apart from them: among them, what every module has to tell you, gathered by the
    notifications module and sent to the page (`setNotices`).
-4. The rows go to the page as JSON: `update(rows, now)`.
+4. The rows go to the page as JSON, `update(rows, now)`, when they differ from the last sent; otherwise `tick(now)`.
 5. The page works out what each session is and places its row, newest message first, but for the rows you've pressed,
    which stay where you saw them until you've moved on from the panel. It draws the list again and animates the
    difference (`morph`), each module drawing its parts into the row's places, its cards and its strips. The

@@ -11,8 +11,8 @@
 // closes into the ring and its address comes in; the run's own card put away in each folder, by its key
 // (deployRunCard), and the one at Install First's second step, each by its key, with what its install runs as the app
 // found it, by folder (deployInstallChecked), and whether that changed under a press, so the step shows again; and for each project, the Deployed card that says each checkout runs beside the others, once.
-moduleState({ deploys: { projects: {}, folders: {} }, deployPressed: {}, deploySetup: {}, folderWork: {}, atWork: {},
-              deploySeen: {}, deployUpSeen: {}, deployShut: {}, deploySide: {}, deployInstall: {},
+moduleState({ deploys: { projects: {}, folders: {}, seal: {} }, deployPressed: {}, deploySetup: {}, folderWork: {},
+              atWork: {}, deploySeen: {}, deployUpSeen: {}, deployShut: {}, deploySide: {}, deployInstall: {},
               deployInstallChecks: {}, deployInstallAgain: {} });
 
 // What a row's Deploy knows (deployFor), with when it was pressed here (until the app's run shows), when any session
@@ -158,7 +158,10 @@ function openSetup(sid, then, text, refused) {
   if (!s || s.ask) return;  // a request waiting on the row comes first
   const deploy = deployFor(s, state.deploys);
   openingCard(sid, 'setup');
-  const shown = typeof text === 'string' && text ? text : deploy.command || deploy.suggested || '';
+  // A command Whozmove couldn't check as it started afresh is put in the box whole, as it may be yours, for your Yes;
+  // one another app changed never is: the box holds the suggestion (deploySealNote says why).
+  const offered = deploy.sealed === 'unchecked' ? deploy.offered : '';
+  const shown = typeof text === 'string' && text ? text : deploy.command || offered || deploy.suggested || '';
   state.deploySetup[sid] = { step: 1, text: shown, then };
   if (typeof refused === 'string' && refused) state.deploySetup[sid].refused = refused;
   state.shownAt['setup:' + sid] = Date.now();
@@ -198,7 +201,7 @@ function pressSetup(card, e) {
 // to have gone through for the first time gets its check from now, as the app looks only every couple of seconds:
 // unless it ended longer ago than that, before the page could have seen it (it loaded since).
 window.setDeploys = (deploys) => {
-  state.deploys = { projects: deploys.projects || {}, folders: deploys.folders || {} };
+  state.deploys = { projects: deploys.projects || {}, folders: deploys.folders || {}, seal: deploys.seal || {} };
   const now = Date.now();
   for (const [folder, at] of Object.entries(state.deployPressed)) {
     const run = state.deploys.folders[folder]?.run;

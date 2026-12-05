@@ -42,6 +42,8 @@ NSDictionary *TicketShown(TicketBinding *bound, TicketOffer *offer, TicketDraft 
         if (problem) b[@"problem"] = problem;
         if (bound.moved) b[@"moved"] = bound.moved;
         if (bound.stopped.count) b[@"stopped"] = [bound.stopped copy];
+        // Kept from before Whozmove started again, its conversation ended: read for nothing until it runs.
+        if (bound.fromBefore) b[@"ended"] = @YES;
         shown[@"bound"] = b;
         // A move waiting for your Move It, as its card shows it: where it leads, its note and its fields, whole.
         TicketMove *move = bound.move;
@@ -168,8 +170,10 @@ NSDictionary *TicketKept(TicketBinding *bound, pid_t pid, long long processStart
 
 TicketOffer *TicketKeptOffer(NSDictionary *kept, pid_t pid, long long processStart) {
     NSString *tracker = AsText(kept[@"tracker"]), *key = AsText(kept[@"key"]);
-    if (!tracker.length || !key.length || pid <= 0 || AsNumber(kept[@"pid"]).intValue != pid
-        || AsNumber(kept[@"processStart"]).longLongValue != processStart)
+    BOOL ended = [kept[@"ended"] isEqual:@YES];
+    if (!tracker.length || !key.length || pid <= 0
+        || (!ended && (AsNumber(kept[@"pid"]).intValue != pid
+                       || AsNumber(kept[@"processStart"]).longLongValue != processStart)))
         return nil;
     TicketOffer *offer = [TicketOffer new];
     offer.tracker = tracker;
@@ -177,6 +181,30 @@ TicketOffer *TicketKeptOffer(NSDictionary *kept, pid_t pid, long long processSta
     offer.key = key;
     offer.again = YES;
     return offer;
+}
+
+NSDictionary *TicketMarked(NSDictionary *shown, NSString *says) {
+    if (!says.length || ![shown[@"draft"] isKindOfClass:NSDictionary.class]) return shown;
+    NSMutableDictionary *also = [shown mutableCopy], *draft = [shown[@"draft"] mutableCopy];
+    draft[@"marked"] = says;
+    also[@"draft"] = draft;
+    return also;
+}
+
+NSDictionary *TicketKeptEnded(TicketBinding *bound) {
+    if (!bound.tracker.length || !bound.key.length) return nil;
+    return @{@"tracker": bound.tracker, @"site": bound.site ?: @"", @"key": bound.key, @"ended": @YES};
+}
+
+TicketBinding *TicketKeptEndedBinding(NSDictionary *kept) {
+    NSString *tracker = AsText(kept[@"tracker"]), *key = AsText(kept[@"key"]);
+    if (![kept[@"ended"] isEqual:@YES] || !tracker.length || !key.length) return nil;
+    TicketBinding *bound = [TicketBinding new];
+    bound.tracker = tracker;
+    bound.site = AsText(kept[@"site"]) ?: @"";
+    bound.key = key;
+    bound.fromBefore = YES;
+    return bound;
 }
 
 const NSUInteger kLongestTicketNote = 2000;
@@ -447,11 +475,11 @@ TicketDraftEnd TicketDraftMade(TicketDraft *draft, NSString *key, TrackerAnswer 
         return TicketDraftSentBack;
     }
     // Only the ends known to stop before anything is made (a sign-in, macOS asking first, an admin, a request to slow
-    // down, no such group) are tried again as they are. Any other, a failure on the way back or one this doesn't know,
+    // down, no such group, or one its tracker marks as stopped before it sent anything) are tried again as they are. Any other, a failure on the way back or one this doesn't know,
     // may have been made all the same, so it's never made again without your look first.
     TrackerEnd end = answer.end;
     draft.mayBeMade = answer.ok || !(end == TrackerEndSignIn || end == TrackerEndAsksMac || end == TrackerEndBlocked
-                                     || end == TrackerEndSlowDown || end == TrackerEndNotFound);
+                                     || end == TrackerEndSlowDown || end == TrackerEndNotFound || answer.nothingMade);
     draft.problem = answer.ok ? [TrackerAnswer end:TrackerEndFailed why:@"It didn't say the new ticket's key"] : answer;
     return TicketDraftWaits;
 }

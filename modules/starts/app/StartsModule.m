@@ -65,7 +65,7 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
     return PrintJSON(@{@"has": [worktrees listIn:rest[0]], @"targets": targets});
 }
 
-@interface StartsModule : NSObject <Module>
+@interface StartsModule : NSObject <Module, NewConversations>
 @property (weak) Core *core;
 @property (strong) Starts *starts;      // made as the app starts: it clears the words left from earlier starts
 @property (strong) Shortcut *shortcut;
@@ -178,6 +178,18 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
     }];
 }
 
+// The card opened in a folder, for a press elsewhere whose way forward is a conversation there (contracts/Module.h's
+// NewConversations): as New Conversation, but in that folder.
+- (void)openStartIn:(NSString *)folder {
+    if (!self.core.page.ready || !folder.isAbsolutePath) return;
+    [self.core.window bringUp];
+    __weak typeof(self) weakSelf = self;
+    [self.core.window turnOver:NO then:^{
+        [weakSelf.core.window takeKeyboard:YES];
+        [weakSelf.core.page call:@"openStart" with:@[folder, NSNull.null]];
+    }];
+}
+
 #pragma mark On the panel's back
 
 // "Open new conversations here" on each terminal's page on the panel's back: where a start in a terminal opens, as
@@ -188,7 +200,7 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
     for (id<CommandHost> terminal in self.core.startTerminals) {
         NSString *appId = terminal.appId;
         AppSwitch *here = [AppSwitch switchWithKey:@"startHere" title:@"Open new conversations here"
-                                              help:@"In a new tab, from the new conversation card"
+                                              help:@"From the new conversation card"
                                                 on:^BOOL { return [weakSelf.core.startTerminal.appId isEqual:appId]; }
                                                set:^(BOOL on) { if (on) [weakSelf startIn:appId]; }];
         here.group = @"startTerminal";

@@ -114,6 +114,17 @@ out=$(
   # A new ticket made, whose answer never comes back: it may have been made, so it's never answered as not made.
   talk drop "signin" "create"
   talk noscope "signin" "card" "take PAY-142 31" "card" "signin" "card" "readonly" "read PAY-142" "take PAY-142 31" \
-    "card" "log"
+    "label PAY-142" "card" "log"
+  # Tickets that start by themselves: the projects you can see (one given twice is one), a project's statuses that
+  # aren't done (each once, by id), your labelled tickets a page at a time and only those in one status, a project's
+  # key quoted; a label added keeping the others, and assigned to you only when no one has it, someone else's refused,
+  # and none sent for a ticket whose read doesn't say its labels; and a new ticket labelled and assigned to you.
+  talk labels "signin" "projects" "statuses PAY" "statuses NOPE" "yours PAY" "yours PAY 3" "yours GO" "label PAY-142" \
+    "label PAY-142" "labelled" "log"
+  talk unassigned "signin" "label PAY-142 assign"
+  talk notyours "signin" "label PAY-142 assign" "label PAY-142"
+  talk nolabels "signin" "label PAY-142"
+  # Who you are can't be read: the new ticket isn't sent, and says nothing was.
+  talk noidentity "signin" "labelled"
 )
 compare "Jira" "$HERE/jira.expected.txt" "$out" "${1:-}"

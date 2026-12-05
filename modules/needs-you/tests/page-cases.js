@@ -21,6 +21,18 @@ show('in a session\'s tab: the one you\'re on, seen there 1 second ago, or opene
       sessionLookedAt(session({ sessionId: 'x', focused: true }), NOW, { sid: 'x', ago: 2000 }),
       sessionLookedAt(session({ focused: true, seenAt: min(4 / 60) }), NOW),
       sessionLookedAt(session({ focused: false, seenAt: min(1 / 60) }), NOW)]);
+// The rows are read only every few seconds while nothing works, but the app still moves the seen mark of the session
+// you're on each second, and sends it: so a chat held out while you read its session's tab, typing nothing, stays.
+{
+  const each = [], atReads = [];
+  for (let t = 0; t <= 10; t++) {
+    const now = NOW + t * 1000;
+    each.push(sessionLookedAt(session({ focused: true, seenAt: now }), now));
+    atReads.push(sessionLookedAt(session({ focused: true, seenAt: NOW + Math.floor(t / 5) * 5000 }), now));
+  }
+  show('in its tab for 10s without typing, its mark moved each second: there, each second', each);
+  show('…had the mark moved only at each read, every 5s: it would let go between', atReads);
+}
 
 section('What a module says is new in a session');
 // A module's own word for a session (a reply in its side chat), beside the row's own news: the row's first.

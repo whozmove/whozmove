@@ -11,9 +11,11 @@ moduleState({ keys: null });  // what Keys last found, as the app told it (setKe
 const KEYS_GONE = ['commit', 'pushed', 'claude', 'ai'];
 
 // How soon a key needs you, as the app worked it out: now (it has left this Mac, or is about to), soon (it's only on
-// this Mac), or not at all (sample: most likely made up for a test, which isn't counted). A key from a look before the
-// app said so is placed by its group.
-const keysBand = (key) => key.band || (key.sample ? 'sample' : KEYS_GONE.includes(key.group) ? 'now' : 'soon');
+// this Mac), held (it's only in messages held back, never sent: listed apart, as there's no need to replace it), or not
+// at all (sample: most likely made up for a test, which isn't counted). A key from a look before the app said so is
+// placed by its group.
+const keysBand = (key) => key.band || (key.sample ? 'sample' : KEYS_GONE.includes(key.group) ? 'now'
+  : key.group === 'held' ? 'held' : 'soon');
 
 // The keys that count: all but those most likely made up for a test.
 const keysCounted = (found) => (found?.keys || []).filter((key) => keysBand(key) !== 'sample');
@@ -55,6 +57,7 @@ const KEYS_REAL = {
   kept: ['Looks real', 'it’s a file of sign-ins'],
   typed: ['Looks real', 'you typed it'],
   sent: ['Looks real', 'it was sent in a message'],
+  held: ['Looks real', 'it was in a message you went to send'],
   file: ['Could be real', 'it looks like a key in a file'],
 };
 function keysReal(key, now) {

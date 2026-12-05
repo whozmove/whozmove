@@ -136,7 +136,7 @@ function busyHint(card, sessions) {
 // changed.
 const partsSay = (what, card) => core.startCardParts.map((p) => p[what]?.(card, partApi) || '').filter(Boolean);
 const partApi = { refresh: () => refreshStartCard(), focusBox: () => focusStart(), place: () => cardPlace(state.dock),
-                  useHere: () => useHere(), start: () => sendStart() };
+                  useHere: () => useHere(), start: () => sendStart(), close: () => closeCard() };
 
 // Where a part would have the card start (`where`): the first part's { name } (a worktree by its branch's name, one
 // that's there, a branch with no folder yet, or a new one), { path } (one of the repo's folders) or { here } (its own
@@ -407,7 +407,7 @@ function startCardHTML(card, sessions) {
         ${help && way ? `<div class="notice warn c-busy" data-k="help"><span class="notice-text">${esc(help)}</span>`
           + `<button class="button quiet c-usewt" data-way="${esc(way)}">${esc(wayLabel)}</button></div>`
           : help ? `<div class="c-help${warn ? ' warn' : ''}" data-k="help">${esc(help)}</div>` : ''}
-        <div class="st-foot">${button}</div>
+        <div class="st-foot">${partsSay('foot', card).join('')}${button}</div>
       </div>
     </div>`;
 }

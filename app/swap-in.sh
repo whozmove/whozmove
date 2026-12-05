@@ -18,12 +18,77 @@ program="$app/Contents/MacOS/$exe"
 # reads (the Claude Code module's PluginFolder).
 folder="$HOME/Library/Application Support/$name"
 
+# Your own home folder, from the account's record: a test's throwaway HOME isn't it, so nothing below that only your
+# own copy does (opening the app through macOS, registering it) happens there.
+own_home=$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')
+
 # Said here, and written to the panel's log (in its format) when there is one.
 say() {
   echo "$*"
   [ -d "$folder" ] && echo "$(date -u '+%Y-%m-%d %H:%M:%S +0000')  swap-in: $*" >> "$folder/panel.log"
   return 0
 }
+
+# What macOS says a process was started as (the first of its arguments, which ps shows as a program's command), asked
+# of the kernel directly, so it answers in any sandbox: ps is set-user-id, which a sandbox starts only when it names it,
+# as Whozmove Helper's does (app/helper/Sandbox.h) and a Claude Code session's, where an agent's build runs, doesn't.
+# It stays the path the program was started from after a build has taken that program's place.
+#   processes program PID   prints what PID was started as, or nothing when no process of yours has that pid
+#   processes running PATH  prints the pid of each process of yours started as PATH, one a line
+# When macOS couldn't be asked, it prints nothing, says why here and in the panel's log, and fails: a lookup that went
+# wrong is never taken for an app that isn't running. build.sh asks it too (--program-of).
+processes() {
+  local why
+  { why=$(/usr/bin/python3 -I -c '
+import ctypes, os, sys
+libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+CTL_KERN, KERN_ARGMAX, KERN_PROCARGS2 = 1, 8, 49
+longest, length = ctypes.c_int(0), ctypes.c_size_t(ctypes.sizeof(ctypes.c_int))
+if libc.sysctl((ctypes.c_int * 2)(CTL_KERN, KERN_ARGMAX), 2, ctypes.byref(longest), ctypes.byref(length), None, 0):
+    sys.exit("macOS wouldn\x27t say how long arguments may be (%s)" % os.strerror(ctypes.get_errno()))
+
+def started_as(pid):
+    """What pid was started as, or None with the reason macOS gave. The kernel gives the number of arguments, the
+    path it ran, the padding after it, then the arguments."""
+    args, length = ctypes.create_string_buffer(longest.value), ctypes.c_size_t(longest.value)
+    if libc.sysctl((ctypes.c_int * 3)(CTL_KERN, KERN_PROCARGS2, pid), 3, args, ctypes.byref(length), None, 0):
+        return None, ctypes.get_errno()
+    rest = args.raw[4:length.value].partition(b"\0")[2].lstrip(b"\0")
+    return rest.partition(b"\0")[0].decode(errors="replace"), 0
+
+if sys.argv[1] == "program":
+    # A pid file holding anything but a pid names no process.
+    if not sys.argv[2].isdigit() or int(sys.argv[2]) == 0:
+        sys.exit(0)
+    pid = int(sys.argv[2])
+    program, error = started_as(pid)
+    if program is None:
+        # Not there, or another user\x27s, whose arguments macOS keeps from you: neither runs this app.
+        try:
+            os.kill(pid, 0)
+        except (ProcessLookupError, PermissionError):
+            sys.exit(0)
+        sys.exit("macOS wouldn\x27t say what pid %d runs (%s)" % (pid, os.strerror(error)))
+    print(program)
+else:
+    pids = (ctypes.c_int * 16384)()
+    count = libc.proc_listallpids(pids, ctypes.sizeof(pids))
+    if count <= 0:
+        sys.exit("macOS wouldn\x27t list the processes running (%s)" % os.strerror(ctypes.get_errno()))
+    for pid in pids[:count]:
+        if pid > 0 and started_as(pid)[0] == sys.argv[2]:
+            print(pid)
+' "$@" 2>&1 1>&3 3>&-); } 3>&1 && return 0
+  why=${why%$'\n'}
+  say "Couldn't ask macOS which processes run $name: ${why##*$'\n'}" >&2
+  return 1
+}
+
+# build.sh's question, before it leaves a build to Deploy: what the pid the panel keeps was started as.
+if [ "${1:-}" = "--program-of" ]; then
+  processes program "${2:-}"
+  exit
+fi
 
 if [ "${1:-}" = "--restart" ]; then
   # Stops a running copy, and waits until it has gone: a new copy started while the old one is still there bows out
@@ -36,11 +101,37 @@ if [ "${1:-}" = "--restart" ]; then
     say "Couldn't stop $name (pid $1), so it wasn't restarted: quit it and open it again"
     return 1
   }
+  # The pid of each process running this very app, one a line, by its program's whole path; fails, saying so, when
+  # macOS couldn't be asked.
+  running_this_app() {
+    processes running "$program"
+  }
   # Starts this build on its own, as the login item starts it: with this home folder (a test's throwaway one stays its
   # own) and what macOS gives an app, but nothing else of the shell that ran this. That may be an agent's, and the
-  # panel would pass it on to every deploy. Fails if the copy has ended a second later.
+  # panel would pass it on to every deploy. Fails if the copy has ended a second later. In your own home it's opened
+  # through macOS (open), so launchd starts it, as it starts the login item: started from this shell, which a Deploy
+  # runs through Whozmove Helper, macOS would judge it as the helper, and it would come up without its Accessibility.
+  # A test's throwaway home starts it directly, so a test never opens an app. Opened, the new copy is the one running
+  # this app that wasn't before: a copy still going away (the login item's, as it's loaded again) isn't it, and one
+  # started while that copy runs bows out (main.m), so it's no longer there a second later.
   start_on_its_own() {
     local clean=(HOME="$HOME" USER="$(id -un)" LOGNAME="$(id -un)" PATH=/usr/bin:/bin:/usr/sbin:/sbin) var started
+    if [ -n "$own_home" ] && [ "$HOME" = "$own_home" ]; then
+      local before now
+      before=$(running_this_app) || return 1
+      /usr/bin/open -n -g "$app" || return 1
+      for _ in $(seq 20); do
+        now=$(running_this_app) || return 1
+        for started in $now; do
+          grep -Fxq "$started" <<< "$before" && continue
+          sleep 1
+          kill -0 "$started" 2>/dev/null
+          return
+        done
+        sleep 0.1
+      done
+      return 1
+    fi
     for var in SHELL TMPDIR LANG SSH_AUTH_SOCK __CF_USER_TEXT_ENCODING; do
       [ -n "${!var:-}" ] && clean+=("$var=${!var}")
     done
@@ -53,8 +144,13 @@ if [ "${1:-}" = "--restart" ]; then
   # folder's, so a build for another home (a test's throwaway one) would otherwise restart the panel you're using.
   # The copy running now is found by the pid the app keeps in its folder, checked to be this app's. A copy running from
   # anywhere else is named instead: this build, opened, would only bow out to it (main.m).
+  # Not knowing which copy runs, it restarts none: the build is in place, and runs from the app's next start.
   pid=$(cat "$folder/panel.pid" 2>/dev/null || true)
-  running=$([ -n "$pid" ] && ps -p "$pid" -o comm= 2>/dev/null)
+  running=
+  if [ -n "$pid" ] && ! running=$(processes program "$pid"); then
+    say "So $name wasn't restarted: quit it and open it again to run this build"
+    exit 1
+  fi
   if [ "$running" != "$program" ]; then
     pid=
     if [ "${running##*/}" = "$exe" ]; then
@@ -133,7 +229,6 @@ fi
 rm -rf "$aside"
 # Re-registered so Finder, Spotlight and the Dock pick up the icon of the fresh bundle. Not for a test's throwaway
 # home: macOS would then know two apps with this id.
-own_home=$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')
 if [ "$HOME" = "$own_home" ]; then
   lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   "$lsregister" -f "$app" || true

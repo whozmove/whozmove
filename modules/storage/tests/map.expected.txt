@@ -3,7 +3,7 @@
 {
   "(home)": {
     "lock": "Your home folder: open it to choose",
-    "size": "24.3 MB",
+    "size": "25.3 MB",
     "small": "0, 0.0 MB"
   },
   "Desktop": {
@@ -14,21 +14,33 @@
   },
   "Library": {
     "lock": "keep: Open it to choose what goes",
-    "size": "7.0 MB"
+    "size": "8.0 MB"
+  },
+  "Library/(Other folders)": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
   },
   "Library/Caches": {
     "lock": "keep: Open it to choose what goes",
-    "size": "3.0 MB"
+    "size": "2.0 MB"
   },
-  "Library/Caches/tool": {
-    "size": "3.0 MB"
+  "Library/Caches/(Other folders)": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
   },
-  "Library/Caches/tool/blob": {
-    "size": "3.0 MB"
+  "Library/Caches/Yarn": {
+    "size": "2.0 MB"
+  },
+  "Library/Caches/Yarn/blob": {
+    "size": "2.0 MB"
   },
   "Library/Developer": {
     "lock": "keep: Open it to choose what goes",
-    "size": "4.0 MB"
+    "size": "6.0 MB"
   },
   "Library/Developer/CoreSimulator": {
     "lock": "inside: Holds Devices, which can't go: open it to choose",
@@ -41,6 +53,50 @@
   "Library/Developer/CoreSimulator/Devices/sim.img": {
     "lock": "tool: Xcode keeps its simulators here: Clean up deletes those no longer available",
     "size": "4.0 MB"
+  },
+  "Library/Developer/Xcode": {
+    "lock": "inside: Holds folders Whozmove can't look inside: open it to choose",
+    "size": "2.0 MB"
+  },
+  "Library/Developer/Xcode/(Other folders)": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
+  },
+  "Library/Developer/Xcode/DerivedData": {
+    "size": "2.0 MB"
+  },
+  "Library/Developer/Xcode/DerivedData/App": {
+    "size": "2.0 MB"
+  },
+  "Library/Developer/Xcode/DerivedData/App/build.bin": {
+    "size": "2.0 MB"
+  },
+  "Movies": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
+  },
+  "Music": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
+  },
+  "Pictures": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
+  },
+  "clips": {
+    "size": "5.0 MB",
+    "small": "4, 0.0 MB"
+  },
+  "clips/film.mov": {
+    "size": "5.0 MB"
   },
   "code": {
     "lock": "agent: Claude Code is working in busy now",
@@ -119,12 +175,15 @@
   "code/local/data.bin": {
     "size": "2.0 MB"
   },
-  "movies": {
-    "size": "5.0 MB",
-    "small": "4, 0.0 MB"
+  "media": {
+    "lock": "inside: Holds Old Library.photoslibrary, which can't go: open it to choose",
+    "size": "0.0 MB"
   },
-  "movies/film.mov": {
-    "size": "5.0 MB"
+  "media/Old Library.photoslibrary": {
+    "allow": true,
+    "lock": "unread: Allow Full Disk Access to look inside",
+    "size": "0.0 MB",
+    "unread": true
   },
   "notes": {
     "lock": "inside: Holds shut, which can't go: open it to choose",

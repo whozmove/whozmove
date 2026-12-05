@@ -24,7 +24,8 @@ step pressed on a row
 or in the changes view, `{step, into}`:
 `commit`, `push`, `publish`, `pr` or `draftPR`, asked only if the checkout has it to take; `into`, the branch a pull
 request goes into, one of the repo's on GitHub, else its default), `gitWays` (the ways to commit, in a menu under the
-view's ⌄), `prBranches` (the branches on GitHub, for Create PR's details), `stepMenu` (Deploy's menu, as `step: "deploy"`),
+view's ⌄), `prBranches` (the branches on GitHub, for Create PR's details, and the
+branch's pull request asked again), `stepMenu` (Deploy's menu, as `step: "deploy"`),
 `deploy`, `checkDeployCommand` (a command on Deploy's set-up card, about to be confirmed), `saveDeployCommand`,
 `openAddress` (`{sessionId}`: open the address of the row's build that's up, which the app makes from the port it read),
 `deployCard` (`{sessionId, act}`: a press on Deploy's card, `act` one of close, cancel, ports, next or replace; the app
@@ -63,7 +64,10 @@ session, as `{tickets: {tracker, site, key}}`, or `{tickets: {tracker, site, cre
 `checkWorktreeName` (whether a new worktree can be made, `{folder, name, base}`), the ticket routing module's:
 `ticketRoute` (`{asked, folder, tracker, site, key}`: where the card's ticket starts in its project) and
 `ticketRouteSet` (`{folder, way: {kind, field}}`: the guide's Start, the project's way kept) and `ticketRouteSignIn`
-(`{tracker}`: Sign In on the card's line), the tickets module's: `ticketSearch` (`{words, asked}`: the card's search, as you pause typing), `ticketFind`
+(`{tracker}`: Sign In on the card's line), the pulling module's: `pullingGiveAsk` (`{asked, folder, tracker, site,
+key}`: what Give to Whozmove would do with the card's ticket) and `pullingGive` (`{asked, act, folder, tracker, site,
+key}`: its button pressed, `act` what it said it does: `give`, `ask` to read it again, or `signIn` to sign in again
+first), the tickets module's: `ticketSearch` (`{words, asked}`: the card's search, as you pause typing), `ticketFind`
 (`{text, asked}`: a key or link written or pasted, read for the card's chip), `ticketReadsAsk` (`{folder, asked}`:
 the card's project, with a ticket on the card, asked whether Start would also let its conversations read your
 tickets), `ticketSignIn`, `ticketCancelSignIn` and
@@ -84,7 +88,7 @@ which has the app type Resume's words in, by your press), `startMenu` (the card'
 `playpause`, `next`, `previous`, `seek` with its `fraction`, `open` or `settings`; `folded` once it has folded away;
 `collapsed` `{on}`; and `lyrics` `{on}`, your answer about lyrics), `install` (the setup line's button, `{action}`:
 `tools`, which has macOS show its own installer for Apple's developer tools, `addBack`, `turnOn`, `retry`, or
-`getAgent`, the agent's install page in your browser; `copyUpgrade`, the command that updates Whozmove put on the clipboard, `putAwayUpdate` with `version`, its ×,
+`getAgent`, the agent's install page in your browser; `copyUpgrade`, the command that updates Whozmove put on the clipboard, `putAwayUpdate` with `version`, its ×, `restart`, Restart Now, Restart or Open It once Homebrew has put a newer version in, `copyReinstall`, the command that puts Homebrew's copy in again put on the clipboard,
 `reloadAll`, the line's Reload Them, and `reload` with
 `sessionId`, a row's Reload, for the sessions running since before the hooks went in; the app holds the commands and
 the address, and does nothing for one that no longer fits), `storageNoteClosed` (the low-disk line's ×, or with
@@ -92,10 +96,10 @@ the address, and does nothing for one that no longer fits), `storageNoteClosed` 
 rows opens when `page` names its key,
 then asks to turn), and the map's `storageFolder` (`{id}`, 0 for the disk), `storageMeasure`, `storageTrash` (`{ids,
 keep, measuredAt}`, the map's own, the parts taken back out of a folder collected whole, and the map they're on),
-`storageReveal` (`{id}`), `storageAllow` (Allow Access, on a row the map couldn't look inside, or Keys' Allow Full Disk
-Access), `storageOn` (`{view}`: the low-disk line's press, or Map My Disk, while Storage is off: it turns on and opens
-on that tab) and `storageOff` (Turn Off, where Clean up says Storage just turned on), and Clean up's `storageCleanUp`
-(its list),
+`storageReveal` (`{id}`), `storageAllow` (Allow Access, on a row kept for want of Full Disk Access, on the map or in
+Clean up, or Keys' Allow Full Disk Access), `storageOn` (`{view}`: the low-disk line's press, or Map My Disk, while
+Storage is off: it turns on and opens on that tab) and `storageOff` (Turn Off, where Clean up says Storage just
+turned on), and Clean up's `storageCleanUp` (its list),
 `storageClean` (`{ids, measuredAt}`, the list's own) and `storageOpen` (`{app}`, an app it offers to open), Keys'
 `keysLook`, `keysAction` (`{id, action, place, file}`), `keysMenu` (`{id, x, y}`), `keysClosed` (`{ids}`) and
 `keysAgain`, Messages' `messagesOpen` and `messagesClosed` (it shows beside the list, or no longer does: only while it
@@ -118,7 +122,7 @@ change) (each routed
 by its type to the core or the module that answers it: `Modules`).
 `answerAsk` for a plan carries `message` (your notes) or `stop`; for Claude's questions, `answers`, and with a no,
 `clarify` to chat about them (the hook tells Claude so, with the answers picked so far). Native → page:
-`update(rows, now)`, `panelSeen` (whether anything of the panel can be seen: false while it's hidden from the menu bar,
+`update(rows, now)` (the rows, when they differ from the last sent), `tick(now)` (each second the rows haven't changed: the same update again on the rows the page has, nothing before its first), `panelSeen` (whether anything of the panel can be seen: false while it's hidden from the menu bar,
 or the screen is asleep or locked, when the list isn't drawn; never false while it's flicked off the screen's edge;
 said again each time the page loads), `setRoom(room, most)` (how tall the panel can grow where it is, and the most its header and list take on its screen), `hoverAt`/`hoverEnd` (with `still` while the pointer is off the panel
 without having moved there: the panel's edge went past it, or one of its menus closed there; `hoverEnd` comes again
@@ -157,7 +161,9 @@ sign-in, `[{name, signInName, signIn, sites, why}]`, `signIn` one of `out`, `sig
 conversations read your tickets, else `{}`) and `ticketReadsChanged()` (a project's reading changed: the card asks
 again) (`tickets.js`), `ticketRouted({asked, key, git, project, name, way, place, guide, problem})` (where the
 card's ticket starts by its project's way, or the guide's choices, told again once its fields are read) and
-`ticketRouteAgain()` (signed in: the card asks afresh) (`routing.js`),
+`ticketRouteAgain()` (signed in: the card asks afresh) (`routing.js`), `pullingGiveSaid({asked, offered, line, button,
+act, warn, busy, given})` (what Give to Whozmove does with the card's ticket, as it's read and once it is; `given` once
+it's labelled, which closes the card) (`pulling.js`),
 `setPRBranches(sid, {base, branches})` (`git-steps.js`),
 `openStart`
 (⌃⌥N, New Conversation), `folderChecked` (`{trusted}` or `{gone}`), `startUpdate` (how a start went: `{sessionId}`
@@ -172,16 +178,19 @@ install module's states, since when it has been so, which a × on the line holds
 way, and how the sessions running since before the hooks went in stand: `{open, idle, byHand, first, waiting, going,
 done, total, since}` (`first`, the first left for you to reload, `{sessionId, name, command, held}`), or `{allSet,
 since}` once a press has reloaded the last of them, and `update`, `{version, command}`, a newer Whozmove out
-through Homebrew) (`install-line.js`), `setBesideSeen` (what came out beside the folded panel before, by notice id, as the page loads, or null on a first launch, or when the record keeps nothing that's a notice's) (`notices.js`), `setNotices` (what every module has to tell you now, `[{id, level, text,
+through Homebrew, or `{version, installed}` once Homebrew has put it in, with `waits` (`request`, `session` or `switches`)
+for what its restart waits for, `switches` (`[{name, session}]`), each switch on that a restart turns off, `stillOld`
+and `own` once a restart came up old, or `elsewhere`, where Homebrew's copy is, for a copy it didn't replace, "" with
+`reinstall`, the command that puts it in again, when that isn't Whozmove or can't be found) (`install-line.js`), `setBesideSeen` (what came out beside the folded panel before, by notice id, as the page loads, or null on a first launch, or when the record keeps nothing that's a notice's) (`notices.js`), `setNotices` (what every module has to tell you now, `[{id, level, text,
 button, pressedWord, busy, closes, done, tag, answersYou, session, outFor}]`, `level` being `urgent`, `soon` or `know` and `id` the
 sender and its key, where the panel is, `{shown, parked, quiet}`: not hidden from the menu bar, flicked off the
-screen's edge, and quiet hours (only what's urgent said), and the page senders' notices put away, `{id: since}` or `{id: {since, at, awayFor}}`) (`notices.js`), `setTasks` (the tasks sessions sent that wait, `[{sessionId, task, at, sent, back, pick, for, talk, takenBack, pickAt, pickPriority, shownAt, seenAt}]`,
+screen's edge, and quiet hours (only what's urgent said), and the page senders' notices put away, `{id: since}` or `{id: {since, at, awayFor}}`) (`notices.js`), `setTasks` (the tasks sessions sent that wait, `[{sessionId, task, at, sent, back, pick, for, talk, takenBack, shownAt, seenAt}]`,
 whether One Task is on, the kinds' words by kind, from the task's contract (TaskKindWords), and how it works, as
 its page under Tools sets it: `{why, waitForGo, talk, turnedAway}`, whether each task says why it's where it
 is, whether a task to do now waits for your Go,
-whether the talk (its session's side chat) is under each task, and the sessions that may not hand you tasks now, what they sent waiting unseen, `pickAt` a pick's place in its lead's
-queue, `pickPriority` how pressing its job is there (`critical`, `p0`, `p1` or `p2`), `shownAt` when the queue
-first named it, `takenBack` why its session took it back
+whether the talk (its session's side chat) is under each task, and the sessions that may not hand you tasks now, what they sent waiting unseen, `shownAt` when a pick's lead's
+queue first named it (where the queue places a task, and how pressing its job is there, the page reads from the lead's
+row's `team.queue`), `takenBack` why its session took it back
 (`answered`, `parked` or `dropped`), shown without its buttons until you move on, `talk` being
 what the talk under it needs: `{lead, leadForMember, terminals}`, `lead` the words that open yours, `leadForMember`
 the member's own for a lead's pick, and `terminals` the terminal each session it may be with runs in, by session,
@@ -216,7 +225,8 @@ failed, lost}`; `{reading, agent, now}`, `agent` the agent's own name, or null w
 `openMessages()` and `closeMessages()` (`inbox.js`), and `showCleanUp(list)`,
 `cleanProgress(step)` (each ticked item's step as it's cleaned) and `storageCleaned({freed, trashed, cleaned, failed,
 ran})` (`clean-view.js`), and `setKeys(found)`, `keysActed(id, why)` and `keysAsk(id, place,
-file)` (`keys-view.js`; modules/storage/README.md has their shapes). `setDeploys` gets `{projects: {project: {command}}, folders: {folder:
+file)` (`keys-view.js`; modules/storage/README.md has their shapes). `setDeploys` gets `{projects: {project: {command} or {sealed, offered}}, seal: {says, changed},
+folders: {folder:
 {suggested, port, at, skippedAt, run, asked, card}}}` (`port`, the one a deploy there gets in $PORT; `card`, Deploy's card
 for the folder when a press didn't run: `{kind: clash|held, port, other, otherFolder, fixed, old, next, name, minutes,
 session, sessionName}`), where a run is
@@ -249,7 +259,9 @@ your press, `pressed`: `{gear, atWork, counted, over, room, recommended, notYet,
 as app/contracts/Module.h's `GearFacts` says, the words for it being usage.js's; null, with `off` true, while the gear
 is turned off in Settings), `signInFailed(why)` (its Sign in
 couldn't open a terminal, and why, as the terminal says it, with the command to run yourself), `previewWait` (Working
-on Whozmove's Preview the Wait), `cardPointer` (where the pointer is in its window, `{x, y}` from
+on Whozmove's Preview the Wait), `showCard` (opens the card, as a press on it does, for Show Usage pressed on the
+panel's back, once the panel has turned back to its list), `cardPointer` (where the pointer is in its window, `{x, y}`
+from
 its top-left corner, while it's near, with `from`, `{x, y}` the same way, where it was at the app's look before, even
 outside the window, so the card slides out for a quick hand that crossed the panel's edge between two looks; or null
 once it has gone: its window is never key, so it gets no mouse moves) and
@@ -265,8 +277,9 @@ The panel's back (modules/apps/page/back.html) has a bridge of its own too, in i
 one end of a part of the day, for the app to open its menu of times where it is), `appsChoiceMenu` (`{app, key, x,
 y}`: a choice drawn as one row, for the app to open the Mac's menu of its choices at its button), `appsUseRecommended`
 (`{app}`),
-`appsOpen` and `appsPrivacy` (`{app}`), which the apps module answers, and `appsAction` (`{app, key}`, a card's
-button, or one on a tool's card) and `appsList` (`{app, list, key, ids}`, a press on a list's page: its tray's action,
+`appsOpen` and `appsPrivacy` (`{app}`), and `appsHere` (`{page}`: the page the back shows now, as it changes, for what
+a group reads only while its page is open), which the apps module answers, and `appsAction` (`{app, key}`, a card's
+button, one on a tool's card, or a status row's in one of its groups) and `appsList` (`{app, list, key, ids}`, a press on a list's page: its tray's action,
 a row's way or button, or what was said's, with the ids it's for), which the module whose card or list it is answers;
 and the app calls its `setApps(apps, look, settings)` (each app `{id, name, does, icon, open, switches, groups,
 recommended, statuses, lists, permission, tool, card, hint}`, a group a heading, its rows (switches, choices and parts

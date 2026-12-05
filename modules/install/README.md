@@ -17,7 +17,11 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
   in (`Reloads`), whose rows it marks once the rows are whole; it tells the line how things stand (`setInstall`), takes
   its presses (`install`), and adds its cards to the panel's back (`appEntries`): Apple's command line developer tools
   to Git's page, and Whozmove's plugin to the page the agent's settings go on (the agent's `appId`: Claude's, for Claude
-  Code), under the agent's name. Its print modes are `--print-install`, `--print-updates` and `--print-install-cards`.
+  Code), under the agent's name. Its print modes are `--print-install`, `--print-updates`, `--print-install-cards` and
+  `--print-helper-notice`.
+  At launch it also has Whozmove Helper's copy put in place in Whozmove's folder (`PutHelperInPlaceNow`,
+  app/shared/Helper.h), off the main thread, rather than as the first program starts, and while the copy can't be
+  used (`HelperProblem`) it lists one notice (contracts/Notice.h), below.
 - `app/Install.h/.m`: the check, in this order, on a queue of its own, one at a time, your presses included:
   1. How Apple's developer tools stand, wherever it runs from, for Git's page: in, missing, or installing while
      macOS's installer for them is open. Install has macOS open it (unless it's open, or they're in) and waits a
@@ -47,14 +51,20 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
   Login (`InstallModule`, `MenuSectionApp`, just above Quit) shows and sets it; one you turned off in System Settings'
   Login Items (`SMAppService`) shows unticked, and a press opens Login Items.
 - `app/Updates.h/.m`: a newer Whozmove out, for a copy Homebrew installed (its receipt in the Caskroom names the tap),
-  read from that tap's cask, Homebrew's copy on this Mac and GitHub's raw file, the newer counting, against Info.plist's
-  version, part by part; never for a build from a checkout (its build.json). Looked at as the app opens and every 6
-  hours, on a queue of its own; a missing file, no network or a slow answer finds nothing, said once in the log. The
-  line shows it once setting up needs nothing of you; Copy Command puts the command on the clipboard (it never runs
-  brew), and its × keeps that version away in `updates.json`. `--print-updates <case>…` checks it with sample receipts
-  and casks.
-- `app/HomebrewFacts.h/.m`: what it relies on about Homebrew: its folder, a cask's receipt, a tap's cask on this Mac
-  and on GitHub, the cask's version line, and the commands that update it and install it again.
+read from that tap's cask, Homebrew's copy on this Mac and GitHub's raw file, the newer counting, against Info.plist's
+version, part by part; never for a build from a checkout (its build.json). Looked at as the app opens, every 6 hours,
+and at once when the receipt's date has changed (read once a minute), on a queue of its own; a missing file, no network
+or a slow answer finds nothing, said once in the log. The line shows it once setting up needs nothing of you; Copy
+Command puts the command on the clipboard (it never runs brew), and its × keeps that version away in `updates.json`.
+Once Homebrew has put a newer version in place of this copy (its Caskroom links to it), the app restarts into it by
+itself (`InstallModule`) when nothing waits for it (`RestartWaits`, a plain function), once per version: the version it
+restarted for is kept in `updates.json` (`restartedFor`), so a copy that comes up still old says so rather than
+restarting again, and it doesn't restart by itself when that can't be kept. A copy Homebrew didn't replace is told where
+Homebrew's is. `--print-updates <case>…` checks it with sample receipts, casks and Caskroom links, and what a restart
+waits for with sample rows.
+- `app/HomebrewFacts.h/.m`: what it relies on about Homebrew: its folder, a cask's receipt (written last as a version
+  goes in), a tap's cask on this Mac and on GitHub, the cask's version line, its Caskroom's link to the app, and the
+  commands that update it and install it again.
 - Getting this copy again (`WhozmoveAgain`, contracts/Module.h, in `InstallModule`): what the module offers the others
   for a part of the app that's missing or won't run (Keys' Betterleaks). For a copy Homebrew installed (its receipt),
   the button copies `brew reinstall --cask <tap>/whozmove`, as Copy Command copies the update's; else it opens the
@@ -91,11 +101,16 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
 `tests/test.sh` runs `--print-install`'s cases, each with stand-ins for where the app runs from, whether an agent
 made it, the agent, the developer tools and macOS's installer for them, and compares what each check found (and how
 the tools stood, and whether since when it had been so was kept), what the agent was asked, how macOS was asked about
-the tools and what was noted with `tests/install.expected.txt`, with every card `--print-install-cards` prints; and
+the tools and what was noted with `tests/install.expected.txt`, with every card `--print-install-cards` prints and
+the way forward Whozmove Helper's line offers in each case (`--print-helper-notice`); and
 what the line says for each state (`page-cases.js`, with the page's scripts) with `tests/page.expected.txt`; and
 `--print-updates`' cases, sample Homebrew receipts and casks (Homebrew's copy and GitHub's, from the case), with
 what each finds, and look by look through `Updates` itself: a build from a checkout never looking, a version put
-away staying away until a newer one, and a look GitHub doesn't answer keeping what it said last.
+away staying away until a newer one, a look GitHub doesn't answer keeping what it said last, a version installed from
+your terminal found within a minute and not hidden by a ×, a restart that came up old saying so, a restart that
+can't be noted not counted as done, and a copy Homebrew didn't replace told where Homebrew's is, or, when Homebrew's
+link isn't Whozmove or can't be read, the command that puts it in again; and what a restart waits for
+(`restart-waits`).
 
 ## What the line says
 
@@ -123,25 +138,62 @@ away for the hooks' time, and `added`'s with it; the rows keep their Reload.
 Once setting up needs nothing of you (no line above shows, or you've put it away), a copy Homebrew installed says when
 a newer Whozmove is out: "Whozmove 0.2.1 is out. Run brew upgrade --cask whozmove/tap/whozmove to update.", with
 **Copy Command**, which puts that command on the clipboard (it says Copied a moment), and a × that hides that version
-until a newer one ("Hide until a newer version"). When Homebrew has put the newer one in already, but this copy still
-runs (its quit was refused), it says "Whozmove 0.2.1 is installed: restart it to use it.", with **Restart**, which
-quits it and opens it again from where it is.
+until a newer one ("Hide until a newer version"). When Homebrew has put the newer one in place of this copy, but this
+copy still runs (`brew upgrade` in your terminal quits and reopens it, unless that quit doesn't go through), it says
+"Whozmove 0.2.1 is installed: it restarts once you step off the panel.", with no button and no ×, and restarts by itself
+once you've been off the panel 5 seconds, the panel isn't hidden, nothing waits for your answer, nothing is going into a
+session, and no session has a switch on. While a request or a "Switch model?" question waits for you, it says "…: it
+restarts once you've answered what's waiting for you.", with **Restart Now**; while a pick, words or a reload are going
+into a session, or the hooks are being checked, "…: it restarts once what's going into a session is in."; and while any
+session has a switch on, which a restart turns off, "Whozmove 0.2.1 is installed: Restart Now when you're ready. May
+Answer Questions goes off for “Atlas” until you turn it on again.", with **Restart Now**, as only your press restarts
+it then; with more than one on, "…May Answer Questions and 1 more go off until you turn them on again.". Every button
+that restarts (Restart Now, Restart, Open It) names the switches it turns off that way, and while a request waits with
+a switch on, "…: Restart Now once you've answered what's waiting for you.", as it won't restart by itself then. A
+restart also empties every side chat, which Side Chat keeps in memory only and this module can't see, so it doesn't wait
+for them. The restart waits for this copy to end, then opens the new one in the background, so the app you're typing in
+keeps the keyboard; should this copy still run after 10 seconds, nothing is opened. A copy that restarted and came up
+still old says "Whozmove 0.2.1 is installed, but this copy is still 0.2.0.", with **Restart** and a ×, and never
+restarts by itself again for that version. A copy Homebrew didn't replace says "Whozmove 0.2.1 is installed in
+/Applications: Open It to use it in place of this copy.", with **Open It**, which quits this copy and opens that one,
+and a ×, only when what Homebrew's link leads to is Whozmove (named as this app, and with its bundle id). When it
+isn't, or Homebrew's copy can't be found, it says "Whozmove 0.2.1 is installed, but isn't where this copy runs. Run
+brew reinstall --cask whozmove/tap/whozmove to put it in Applications.", with **Copy Command** and a ×. A × on "is out"
+never hides an installed line.
 
 `added` has a green tick before its words, and puts itself away 4 seconds after it shows, folding as it does for its
 ×. `ready`, `updated` and `agentBuild` show no line of their own (but a new version's). A × keeps that state away, as
 the time it began, so the line comes back only once things have changed (its record keeps that time across launches);
 a new version's, as its version, kept in `updates.json`.
 
+Whozmove Helper's notice, apart from the line above, through the notifications module: while its copy can't be used,
+every program Whozmove starts runs as its own with no permissions at all, so git and your Deploy command are refused
+in Documents, Desktop and Downloads without a word from macOS. It still runs where it can't control another app
+(through sandbox-exec, Processes.m); where sandbox-exec won't run either, macOS asks you, in that program's name,
+whenever one controls another app, so the notice adds "Meanwhile, if macOS asks whether a program may control another
+app, choose Don't Allow: an Allow there holds for every project's programs." (`StartedProgramsMayAskForApps`). The
+box names the program that sends the request, most often the shell or `osascript`, which every project's programs share.
+
+| When | The notice | Its button |
+|---|---|---|
+| The copy can't be put in place, refused to run a program, or macOS refused its sandbox | Whozmove Helper isn't working («why»), so git and your Deploy command can't open projects in Documents, Desktop or Downloads. | Try Again |
+| This copy of Whozmove carries none, or a broken one | The same | Copy Command, or Download Whozmove (`wayToGetWhozmoveAgain`) |
+
 ## Between the page and the app
 
 - The app calls `setInstall({state, detail, since, busy, reload, update})` (`update`: `{version, command}`, a newer
-  Whozmove out) whenever what the check found changes, or how the
+  Whozmove out; `{version, installed}` once Homebrew has put it in, with `waits` (`request`, `session` or `switches`)
+  for what holds the restart, `switches` (`[{name, session}]`) for each switch on that a restart turns off, `stillOld` and `own` once a
+  restart came up old, or `elsewhere`, where Homebrew's copy is, for a copy it didn't replace, "" with `reinstall`
+  when that isn't Whozmove or can't be found) whenever what the check found changes, or how the
   sessions open from before stand (`reload`: `{open, idle, byHand, first, waiting, going, done, total, since}` while
   some need reloading (`idle`, how many the panel can reload now; `byHand`, the ones left for you, the first of them
   `{sessionId, name, command, held}`; `going`, the name of the one going in), `{allSet, since}` once a press has
   reloaded the last of them, and nothing while the hooks aren't in), as a press sets one
   going, and when the page loads: `since` is when it has been so (ms since 1970), `busy` whether a check is under way.
 - The page sends `install` with `{action}`: `copyUpgrade` (Copy Command), `putAwayUpdate` with `version` (its ×),
+  `restart` (Restart Now, Restart, Open It: once Homebrew has put a newer version in), `copyReinstall` (Copy Command,
+  for a copy Homebrew didn't replace when Homebrew's isn't Whozmove),
   `reloadAll` (Reload Them), `reload` with `sessionId` (a row's Reload),
   `tools`, `addBack`, `turnOn`, `retry` or `getAgent` (the agent's install
   page in your browser). The app holds the commands and the address; the page only names the action, and a press that
@@ -153,7 +205,8 @@ a new version's, as its version, kept in `updates.json`.
 - Whozmove sets itself up only from an Applications folder (`InApplications`). A copy opened anywhere else (where it was
   downloaded, a disk image, a build's folder, or the copy macOS runs one of those from) changes nothing: it may be gone
   tomorrow, and the hooks record only while the app noted in Whozmove's folder (`app`) is there. Install on Git's page
-  works wherever it runs from: it only has macOS open its installer.
+  works wherever it runs from: it only has macOS open its installer. Whozmove Helper's copy is put in place wherever
+  it runs from, as every program it starts goes through it: it's always the copy the running app carries.
 - Hooks you took out of the agent are never put back unless you ask (Add Back; `before`, from its record).
 - An agent's build never puts its hooks in place: every session you start would run them.
 - Whozmove runs no git of its own before Apple's developer tools are there. Without them, `/usr/bin/git` (like
@@ -180,7 +233,11 @@ a new version's, as its version, kept in `updates.json`.
   the panel's commands have, and nothing else from the panel types into it meanwhile (Send's `typingInto:`). Never
   with `--force`: a reload Claude Code holds back, because its next message would read the whole conversation again,
   is left for you, its row naming `/reload-plugins --force`, and pointed at, saying what Claude Code said.
-- A new version is only said: nothing runs `brew` or installs anything, and a build from a checkout never looks.
+- Nothing here runs `brew` or installs anything: a new version is said, and a build from a checkout never looks.
+- A version Homebrew put in place of this copy restarts Whozmove by itself only once per version, and never while you
+  use the panel, it's hidden, something waits for your answer, something is going into a session, or a session has a
+  switch on: a restart then would send the question back to the session's own prompt, cut a change off half-way, bring a
+  hidden panel back, or turn off what you've let a session do by itself.
 - At its first open there's nothing to answer: Open at Login goes on by itself, the hooks go in once Claude Code is
   found, saying so in a line that puts itself away, and a line with a button shows only when something needs you. No
   macOS permission is asked for while it sets itself up: each is asked for the first time Whozmove does what needs it.

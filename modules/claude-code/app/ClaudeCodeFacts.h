@@ -66,6 +66,21 @@ extern NSString *const kClaudeCodeEditCopies;
 extern NSString *const kClaudeCodeAttachmentLine;
 extern NSString *const kClaudeCodeQueuedAttachment;
 extern NSString *const kClaudeCodeTypedOrigin;
+// What a copy of a session (--resume) writes for a background task's report, a command or an agent still running in the
+// session or left running when its process ended (checked with 2.1.319 on a virtual Mac): a `system` line of subtype
+// kClaudeCodeReportLine for each, all of them before its first turn; then, before the answer to the message it was
+// sent, a turn for those reports, one per report or several together, whose `result` carries `origin.kind`
+// kClaudeCodeReportOrigin and no `terminal_reason` (the message's own has no `origin`). None seen called the model: each
+// was empty, with nothing used. A report's turn after the first has no report line of its own, so nothing marks its
+// lines before its result.
+extern NSString *const kClaudeCodeReportLine;
+extern NSString *const kClaudeCodeReportOrigin;
+// A transcript's line for a message a UserPromptSubmit hook held back, never sent (checked with 2.1.319): `type`
+// system, `subtype` informational, and `content` the words Claude Code shows of it, starting kClaudeCodeHeldMark, then
+// the hook's reason and "Original prompt: " with the message whole.
+extern NSString *const kClaudeCodeSystemLine;
+extern NSString *const kClaudeCodeInformational;
+extern NSString *const kClaudeCodeHeldMark;
 // The parts of a transcript's message that are a picture or a document (a PDF), as Anthropic's API names them: in what
 // you sent, or in a tool's result.
 extern NSArray<NSString *> *const kClaudeCodePictureParts;
@@ -212,8 +227,8 @@ extern NSString *const kClaudeUsageRequest;
 // and --max-turns counts each message's rounds (kClaudeAsideTurns), not the whole process's. Checked again with 2.1.319
 // (with and without --thinking-display summarized) and 2.1.304, against a stand-in API answering in 2 s, on a session
 // at rest, one in the middle of a turn (a tool call with no result) and one of about 108 MB: one `result` per message,
-// after its answer, and nothing after it. Live, a fresh copy has given a `result` within a second, with no usage and
-// no words, before its real answer a few seconds later (ClaudeAsideEarlyResult), which the stand-in never brought out.
+// after its answer, and nothing after it. A session with background work gives a result before the answer for its
+// reports (kClaudeCodeReportOrigin, above), as a fresh copy of one did live (ClaudeAsideEarlyResult).
 // It may only read: no settings files are read (so no allow rules, plugins, their hooks or MCP servers), it runs in
 // dontAsk, so a tool its --allowedTools doesn't name is refused, and the one hook it has, passed on its command line,
 // runs the checker (kClaudeAsideHook) before every tool. The allow rules alone aren't enough: `git diff
@@ -260,6 +275,20 @@ extern NSString *const kClaudeHookToolName, *const kClaudeHookToolInput;
 extern NSString *const kClaudeToolRead, *const kClaudeToolGrep, *const kClaudeToolGlob, *const kClaudeToolBash;
 extern NSString *const kClaudeToolFilePath, *const kClaudeToolPath, *const kClaudeToolPattern;
 extern NSString *const kClaudeToolCommand, *const kClaudeToolInBackground, *const kClaudeToolGrepFilter;
+// A hook's "ask" on PreToolUse, as Keys' guard asks before a key file is read (checked with 2.1.304 and 2.1.319): it
+// reaches you in every mode, auto and bypassPermissions too, and Whozmove's PermissionRequest hook is called after it,
+// with no reason and no suggestions for always allowing it. Claude Code's own prompt shows the hook's reason only for
+// Bash ("Hook PreToolUse:Bash requires confirmation for this command: …"), never for Read, so the line on the row's
+// request (GuardWhy) is the one place a Read's why shows. Neither prompt offers "don't ask again". Run with -p, the
+// tool is turned down, and Claude reads the reason as its result. Read and Bash are the tools that read a file or run
+// a command: Grep and Glob aren't offered in these versions, and are still matched for one that has them. A Grep over
+// a folder that holds key files isn't found, only its path and file-name filter as given: moot while Grep isn't offered.
+// A UserPromptSubmit hook's "block", as Keys' guard holds a message back (checked with 2.1.304 and 2.1.319): the message
+// isn't sent, not then, not with the next one, nor when the conversation is carried on; Claude Code shows
+// "UserPromptSubmit operation blocked by hook:", the hook's reason and "Original prompt: …", and the message stays in
+// its box, where Enter sends it through the hook again. It isn't in its history file, not then, nor once the session
+// quits with it still in the box (checked with 2.1.319 and 2.1.322), but it is in the conversation's transcript, as a
+// `system` line (subtype `informational`) whose content holds the message whole.
 // What Grep prints (its output_mode): the matching lines, the files that match (what it prints when it isn't given
 // one), or how many lines match in each. Grep searches with ripgrep's --hidden, so over a folder it reads every file in
 // it that git doesn't ignore, dotfiles too, following no link; in no checkout, every file.

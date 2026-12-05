@@ -22,6 +22,10 @@ BOOL AtTheMac(void);
 - (void)start;
 // Marks the session you're on among the rows, once they're whole (Rows), and when you last looked at each.
 - (void)mark:(NSArray<Row *> *)rows;
+// When you last looked at each of the rows' sessions (their seenAt), as mark: does, without asking any app anything:
+// for each second the rows aren't read, so what goes by it (a chat held out while you're in its session's tab, Keep App
+// Switches' looks) sees it move each second while you're there. Whether any row's mark moved.
+- (BOOL)noteSeen:(NSArray<Row *> *)rows;
 // Opens the session of a row the page sent back, when it was pressed (the page's "open"): a terminal session that has
 // ended, in a new tab of the terminal it ran in. With `carryOn` in it (its row's own press, a Resume), a module's words
 // for it go in as its first message (ReopenWords); without it (a press only to look, Take Me There), none.
@@ -30,6 +34,10 @@ BOOL AtTheMac(void);
 // (opensIn), one opened again from here is no longer waited for once it's running, and a row pressed as its session
 // was ending opens it again once it's grey.
 - (void)nameReopens:(NSArray<Row *> *)rows;
+// Whether you're using an app that says which session it shows (a terminal that answers which tab it shows, or Claude
+// Desktop): it's in front, and you've pressed a key or clicked in the last few seconds. While you are, the rows are
+// read each second (Rows), so the session you're on and what you've read follow at once.
+- (BOOL)inUse;
 // The session in the tab the terminal in front shows, as it last said, while that session is listed; nil when the app
 // in front is any other (Claude Desktop's conversation in front is marked as the rows are read).
 - (NSString *)terminalSessionInFront;

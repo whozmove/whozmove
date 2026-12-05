@@ -76,8 +76,9 @@ NSString *TicketKindWord(TicketKind kind);
 @property (strong) TicketRef *parent;
 @property (copy) NSArray<TicketGroup *> *groups;
 @property (copy) NSString *priority, *assignee;
-// Who reported it and who it's assigned to, by their accounts (`assignee` is the second's name alone); its labels; the
-// other tickets it's linked to, each with how; and when it was last changed, as its tracker writes a time (ISO 8601).
+// Who reported it and who it's assigned to, by their accounts (`assignee` is the second's name alone); its labels (nil
+// when its tracker's answer didn't say them, apart from none); the other tickets it's linked to, each with how; and
+// when it was last changed, as its tracker writes a time (ISO 8601).
 @property (strong) TicketPerson *reporter, *assignedTo;
 @property (copy) NSArray<NSString *> *labels;
 @property (copy) NSArray<TicketRef *> *links;
@@ -134,5 +135,10 @@ typedef NS_ENUM(NSInteger, TrackerEnd) {
 @property (copy) NSString *trackerSays;
 // A list it left some out of, cut at the most its tracker reads at once.
 @property BOOL more;
+// A list given a page at a time: where its next page starts, as its tracker names it, nil after the last page.
+@property (copy) NSString *nextPage;
+// It ended before anything was sent to make or change something (a read it needed first didn't answer), so trying again
+// can't make it twice.
+@property BOOL nothingMade;
 @property (readonly) BOOL ok;
 @end

@@ -115,8 +115,13 @@ new version is out for `brew upgrade`.
 
 > [!NOTE]
 > macOS asks for two permissions when they're first needed: **Accessibility**, to use Claude Desktop's message box
-> and buttons, and **Automation**, to switch to and type into Ghostty and iTerm2 tabs and to control Spotify.
-> Storage's map asks for **Full Disk Access** only once it's missing folders for want of it.
+> and buttons and to type into Terminal, and **Automation**, to switch to and type into Ghostty, iTerm2 and Terminal
+> tabs and to control Spotify.
+> Storage's map asks for **Full Disk Access** only once it's missing folders for want of it. Git, your Deploy command
+> and the other programs Whozmove starts for a project run through **Whozmove Helper**, which Whozmove keeps in its own
+> folder: macOS asks once for each of Documents, Desktop and Downloads, or a drive, that holds a project, naming
+> Whozmove Helper, and what you allow there covers every project in it. Whozmove Helper never gets Accessibility or
+> Automation, so a Deploy command can't control other apps.
 
 <table>
   <tr>
@@ -190,8 +195,9 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   questions and their answers again when a fresh copy is asked, and
   the cover of the song Spotify is playing, from Spotify's image server, at the address Spotify gives; and, once
   you've said yes to lyrics, LRCLIB (lrclib.net), told each song's name, artist, album and length to find its lyrics;
-  and, installed with Homebrew, GitHub asked for the tap's cask file (raw.githubusercontent.com) as it opens and
-  every 6 hours, to see whether a new version is out, with no sign-in and nothing of yours in the request; and a
+  and, installed with Homebrew, GitHub asked for the tap's cask file (raw.githubusercontent.com) as it opens, every 6
+  hours and when Homebrew's record of it changes, to see whether a new version is out, with no sign-in and nothing of
+  yours in the request; and a
   page or prototype a session wrote, opened in the reader, loads the scripts, fonts, pictures and frames it names from
   the web, as it would in a browser; and, once
   you sign in with Atlassian, Atlassian's server for AI tools (mcp.atlassian.com, signing in at auth.atlassian.com),
@@ -206,19 +212,39 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   one has worked one of your tickets, or that you've turned reading on for, asks Whozmove for your tickets, every ticket you
   can see, the most recently changed first, with who reported each and who it's
   assigned to, their labels, links and when they changed, and one ticket's history of moves when it asks, held in
-  memory only until that conversation is told, ten minutes at most, and never logged; other Jira tools in Claude Code or
-  Claude Desktop read with their own sign-in, never through Whozmove. Signing in registers Whozmove there, named
+  memory only until that conversation is told, ten minutes at most, and never logged; and once starting tickets for
+  you is on, which it isn't yet: the Jira projects you can see and the picked one's statuses while its page in
+  Settings ▸ Tickets is open, and a search for your own tickets there labelled whozmove while that page is open, at
+  most every five minutes, kept in memory only; as the new conversation card shows a ticket, that ticket read again
+  and your own Jira account's id read (once a sign-in, kept in memory only), to say what Give to Whozmove would do,
+  before any press; a ticket you press Give to Whozmove on, labelled whozmove and assigned to your account if no one
+  has it; a new ticket a conversation makes there, labelled whozmove and assigned to you, as its card says first; and
+  the Jira projects picked and this Mac's mark, kept on this Mac; other Jira tools in Claude Code or Claude Desktop
+  read with their own sign-in, never through Whozmove. Signing in registers Whozmove there, named
   Whozmove, with a return address on this Mac (127.0.0.1) that only that sign-in uses. Everything else stays on this
   Mac.
 - Deploy runs only the command you confirmed for a project, in your own shell; and, when you press Install and
   Deploy on its card, once, the install your checkout's lock file names (`npm ci` and the like), which fetches
   packages from wherever your package manager does.
+- Every program Whozmove starts for you (git, your Deploy command, a side question's copy), but the leak checker's
+  look at your files, runs through Whozmove Helper, which sends nothing anywhere. Whozmove keeps it in its folder
+  (`Whozmove Helper.app`) and puts it back whenever it differs from the one the app carries. Whozmove Helper starts
+  only what Whozmove asks it to, and holds only the folders you allow it. If you build Whozmove yourself
+  without a Developer ID, macOS knows Whozmove and Whozmove Helper by name alone, so another program signed under the
+  same name could use what you allowed them; release builds are tied to the developer's signature.
+- A key Whozmove makes for itself, 32 random bytes, stays in this Mac's Keychain ("Whozmove: what you've allowed"),
+  where macOS gives it only to Whozmove, and never leaves this Mac: Whozmove seals with it what you've allowed (each
+  project's Deploy command, the switches at the foot of a session's mode menu), so a file another program wrote or
+  changed turns nothing on. The seal it gave each of those files last is kept beside it, so an older copy put back
+  turns nothing on either. Whozmove never asks macOS for it: one it can't read without asking is replaced by a new
+  one.
 - Jira's sign-in (its refresh token and the id Whozmove registered with) stays in this Mac's Keychain, with the scopes
   it asked for and which build of Whozmove kept it, where macOS gives it only to that build, and Whozmove never uses an
   entry other apps can read, or one changed since: an updated Whozmove asks once, after your press of Allow. Its
   access token is kept in memory only, and none of them is ever written to a file or a log. Which ticket each
   conversation works on (its tracker, site and key, with that conversation's process) is kept in Whozmove's folder,
-  `tickets/`, only to offer it back after Whozmove starts again; a ticket's words are never kept or logged. Its
+  `tickets/`, only to offer it back after Whozmove starts again, and, for a conversation that has ended, without a
+  process, to show on its row while it's listed; a ticket's words are never kept or logged. Its
   description goes to the conversation working on it, when that conversation asks for its ticket, or to a
   conversation that reads that ticket whole, and that conversation sends it to Anthropic as part of the conversation,
   as a session does with anything it reads, as it does with the tickets it reads, the names and account ids on them
@@ -287,7 +313,9 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   Downloads; and who can read your credential files, never what's in them, but for whether Docker's settings hold a
   sign-in at all. It looks with the Betterleaks the app carries, offline, and checks no
   key with anyone. The only file it changes outside its own folder is Whozmove's record of a session, where it masks a
-  key at once; anything else changes only when you press its fix.
+  key at once; anything else changes only when you press its fix. While you have Hold back messages with keys on, each
+  message you send a session is checked for a key the same way, on your Mac, before it goes, and nothing of it is
+  kept: only, for 2 minutes, a fingerprint of one it held back, so sending it again lets it go.
 - Sessions, on the panel's back, reads which conversations Claude Code keeps (their folder, title and when they last
   moved) and which of them Claude Desktop keeps, even while its sessions aren't tracked, never what they say. It moves
   a conversation's files only to the Trash, never deletes them, and only when you press Move to Trash; one still open
@@ -314,7 +342,8 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   get them. `build.sh` signs a build of your own with your Developer ID once you've set one up
   ([Signing your own builds](docs/guides/signing.md)), and otherwise ad hoc, with its bundle id as its identity, so
   a rebuild keeps the permissions there too, though any other app signed ad hoc as `com.whozmove.app` would get them
-  as well, which your own Developer ID closes. Every program in the app runs with macOS's hardened runtime.
+  as well, which your own Developer ID closes. Whozmove Helper is signed the same way, as `com.whozmove.app.helper`.
+  Every program in the app runs with macOS's hardened runtime.
 
 </details>
 

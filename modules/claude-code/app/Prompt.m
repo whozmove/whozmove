@@ -49,8 +49,9 @@ void DeleteFiller(id<TypingHost> terminal, NSString *tab) {
 }
 
 // What the checks below share: the session is still listed as itself, isn't paused in its terminal (Ctrl+Z, where its
-// keys would go to the shell), is in one of `statuses` by Claude Code's own registry, read now (a row is up to a second
-// old), and has no permission request pending. With `alone`, its conversation runs in no other terminal either.
+// keys would go to the shell), is in one of `statuses` by Claude Code's own registry, read now (a row is up to a few
+// seconds old), and has no permission request pending. With `alone`, its conversation runs in no other terminal
+// either.
 static Reason *WhyNoKey(NSString *sessionId, pid_t pid, NSArray<NSString *> *statuses, BOOL alone) {
     NSDictionary *live = ReadJSON(ClaudeDir([kClaudeCodeRegistry
         stringByAppendingPathComponent:[NSString stringWithFormat:@"%d.json", pid]]));

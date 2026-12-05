@@ -82,11 +82,13 @@ const mapMeasuringWords = () => (state.storage?.scanning ? 'Measuring your disk.
 
 // The three tabs, Clean up first, with how much can come back ("so far" while the disk is still measured, as
 // projects' built files join it), and Keys' with how many keys count (all but those most likely made up), in the
-// colour of something wrong while one has left this Mac, else your move's, so the two counts never read alike.
+// colour of something wrong while one has left this Mac, grey while every one is only in a message held back (never
+// sent, as its grey dot says), else your move's, so the two counts never read alike.
 function mapTabsHTML() {
   const all = state.cleanUp ? cleanSums(state.cleanUp, cleanPage.ticked).all : 0;
   const counted = keysCounted(state.keys), keys = counted.length;
-  const soon = counted.every((key) => keysBand(key) !== 'now') ? ' soon' : '';
+  const soon = counted.every((key) => keysBand(key) === 'held') ? ' held'
+    : counted.every((key) => keysBand(key) !== 'now') ? ' soon' : '';
   const tab = (view, words) => `<button data-map-view="${view}" aria-pressed="${mapPage.view === view}">${words}`
     + '</button>';
   return `<div class="tabs" role="group">`

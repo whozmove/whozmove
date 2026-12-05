@@ -25,6 +25,14 @@ int PrintSeats(NSArray<NSString *> *arguments);
 - (void)refresh;
 // Whether a read is under way, which a print run waits for.
 @property (readonly) BOOL working;
+// Called on the main thread when the file may have changed (the folder it's in had a file put in, taken out or renamed,
+// as the kernel tells it), and when a read off it found the file changed what it says (who's who, the seats, the
+// teams): either way the rows are read, to look at it, and then to show it.
+@property (copy) void (^changed)(void);
+// Watches the file's folder, or stops watching it. The file is written whole and renamed into place, so each change to
+// it is one to the folder's list of files; other files rewritten in place there, and the folders inside it, aren't. A
+// folder not there yet is looked for again at the next call. Main thread only.
+- (void)watch:(BOOL)on;
 // Each row's place in the team, as the page gets it (docs/reference/rows.md's `team`), in the rows' order, NSNull for
 // none: all at once, as who holds a member's seat in its workspace depends on who else runs there.
 - (NSArray *)placesOf:(NSArray<Row *> *)rows;

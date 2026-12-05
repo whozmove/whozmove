@@ -16,7 +16,8 @@ const TEAM_ROLES = ['front', 'lead', 'member'];
 // talk to, then the lead unless the file puts it in a group, on top with no header; a group for each name the file
 // gives members, or the lead behind the session you talk to (`group`), in its order (`groupAt`); and its other members
 // (Team), after those groups unless the file places it among them (its members' `groupAt`). Everything else is yours,
-// handed back (`rest`) to go under its project. A tag is only a mark: it moves no row. In each group the rows keep the
+// handed back (`rest`) to go under its project, and so is a member in one of its project's areas, for its area's row
+// there (areaGroups, areas.js). A tag is only a mark: it moves no row. In each group the rows keep the
 // order the list placed them in, newest message first, as in every project: nothing is lifted, as what waits on you
 // says so in its bubble. A folded group hides all its rows, even one that needs you, and its header says how many wait
 // on you. Null while no session listed is one of the team, so the list is its projects alone.
@@ -38,7 +39,10 @@ function teamGroups(placed) {
   // The session you talk to and the lead keep their places on top, the session you talk to first.
   const head = [...placed.filter((p) => roleOf(p) === 'front'),
                 ...placed.filter((p) => roleOf(p) === 'lead' && !groupOf(p))];
-  const team = placed.filter((p) => roleOf(p) === 'member' && !groupOf(p));
+  // A member in one of its project's areas (`team.area`) is left with the rest, for its area's row in its project
+  // (areaGroups, areas.js), once the ended conversations in members' folders are left out and what waits is marked.
+  const inArea = (p) => roleOf(p) === 'member' && !!p.s.team.area;
+  const team = placed.filter((p) => roleOf(p) === 'member' && !groupOf(p) && !inArea(p));
   const named = [...new Map(placed.filter(groupOf).map((p) => [groupOf(p), p.s.team.groupAt ?? Infinity])).entries()];
   const teamAt = team.find((p) => p.s.team.groupAt != null)?.s.team.groupAt ?? Infinity;
   const inOrder = [...named, [null, teamAt]].sort(([a, at], [b, bt]) => at - bt || (a == null) - (b == null)
@@ -49,7 +53,7 @@ function teamGroups(placed) {
       : { key: `team:group:${name}`, name, rows: placed.filter((p) => groupOf(p) === name) })),
   ];
   return { groups: groups.filter((g) => g.rows.length),
-           rest: placed.filter((p) => !TEAM_ROLES.includes(roleOf(p))) };
+           rest: placed.filter((p) => !TEAM_ROLES.includes(roleOf(p)) || inArea(p)) };
 }
 
 // The kind of wait a job is, as its colour says it: a Critical or P0 one in the colour of something to put right
@@ -137,8 +141,9 @@ const teamActNote = (a) => a && { want: a.want,
 // member at work on one job while another of its own waits on you (the app's `alsoAsks`) asks for that one the same
 // way, its track still the job at work's; its class is `talso` rather than `task`, as the details that open from the
 // row are the job at work's (core.cards below). Otherwise, only when no module has anything to say on the row, where
-// its job stands (teamStatusNote).
-function teamNote(team, sid = '', nameOf = () => '') {
+// its job stands (teamStatusNote). Drawn on a row that isn't the session's own (an area's, `own` false), its action
+// takes you to the session, as there's no Deploy or plan of that session's there.
+function teamNote(team, sid = '', nameOf = () => '', own = true) {
   const asked = (html, priority, act, cls = 'task') => {
     const look = waitLook(priority);
     return { html, cls: `ask-note ${cls}`, look, act, line: true, quiet: false,
@@ -156,12 +161,13 @@ function teamNote(team, sid = '', nameOf = () => '') {
     const counts = teamCountsHTML(team.counts);
     return counts ? { html: counts, cls: 'tsum', quiet: true } : null;
   }
-  const ask = teamAskHTML(team?.job);
+  const asking = askingJob(team);
+  const ask = asking?.you && !asking.also ? teamAskHTML(team.job) : null;
   const step = team?.job?.steps.find((st) => st.id === team.job.at);
-  if (ask) return asked(ask, team.job.priority, teamActNote(teamAct(step?.kind, sid, team.name)));
-  const also = team?.alsoAsks;
+  if (ask) return asked(ask, team.job.priority, teamActNote(teamAct(step?.kind, sid, team.name, own)));
+  const also = asking?.also ? team.alsoAsks : null;
   return also?.short ? asked(teamAskLineHTML(also.short, also.priority), also.priority,
-                             teamActNote(teamAct(also.kind, sid, team.name)), 'talso') : null;
+                             teamActNote(teamAct(also.kind, sid, team.name, own)), 'talso') : null;
 }
 
 // Where a member's job stands, in a few words after its stage's: "Up next: after the search box", or the stage's word
@@ -225,20 +231,66 @@ const priorityPlace = (priority) => {
   const ladder = Object.keys(PRIORITY_WORDS), at = ladder.indexOf(priority);
   return { at: at < 0 ? ladder.indexOf('p1') : at, of: ladder.length, look: waitLook(priority) };
 };
+// A job's pipeline (the pipeline part's pipelineHTML), from the steps its file gives while it's under way: those before
+// the one it's at done ("Done", as the file says when the job reached its step, never when each before it was done);
+// the one it's at drawn in its track's look, and said as the job stands (yours, waiting its turn, else at work,
+// whatever its session is doing this moment), worked on by you on a step that waits on you, else by its member while at
+// work, by no one while it waits its turn; those after to come, You picking up a step that's yours, and no one named on
+// the others, as the file names no one for them. A step on you moves on by its kind, in the team's words. A job with no
+// steps, or not at one of them, has none. Its key (teamPipelineKey) is its member's session's (`owner`) and the job's
+// id, as a job's id is only one team's: the same for the card that draws it and the press that picks one of its stages.
+const teamPipelineKey = (owner, job) => `job:${owner}:${job.id}`;
+const TEAM_STEP_MOVES = { try: 'You say it works', approve: 'You approve it', pick: 'You pick one',
+                          answer: 'You answer it', run: 'You run it', do: 'You do it', seen: 'You see it' };
+function teamPipeline(job, member, kind, owner) {
+  const at = job?.steps?.findIndex((st) => st.id === job.at) ?? -1;
+  if (at < 0) return null;
+  const look = trackNow(job, kind), whose = job.you ? 'you' : job.waits ? 'turn' : 'work';
+  return { key: teamPipelineKey(owner, job), stages: job.steps.map((st, i) => {
+    const stage = { name: st.word, state: i < at ? 'done' : i === at ? 'now' : i === at + 1 ? 'next' : 'later' };
+    if (stage.state === 'done') return stage;
+    if (stage.state === 'now') Object.assign(stage, { look, whose });
+    if (st.you) stage.who = [{ name: 'You', kind: 'you' }];
+    else if (stage.state === 'now' && whose === 'work' && member) {
+      stage.who = [{ name: member, kind: 'agent', kindWord: 'agent' }];
+    }
+    if (st.you && TEAM_STEP_MOVES[st.kind]) stage.moves = TEAM_STEP_MOVES[st.kind];
+    return stage;
+  }) };
+}
+// The job a row asks you about, the one rule for its ask's line (teamNote) and for what else reads it (One Task places
+// a session's task by its priority): its job when that waits on you, else another of its jobs waiting on you while it's
+// at work on that one (`alsoAsks`, `also`), else the job it's on, which doesn't (`you` false); null with none, the
+// lead's own row among them. { id, priority, you, also }.
+const askingJob = (team) => {
+  if (team?.job?.you) return { id: team.job.id, priority: team.job.priority, you: true, also: false };
+  if (team?.alsoAsks) return { id: team.alsoAsks.job, priority: team.alsoAsks.priority, you: true, also: true };
+  return team?.job ? { id: team.job.id, priority: team.job.priority, you: false, also: false } : null;
+};
 core.teamJob = { track: jobTrack, stageWord: (stage) => STAGE_WORDS[stage] || '',
-                 doNow: (priority) => waitLook(priority) === 'urgent', priorityWord, priorityPlace };
+                 doNow: (priority) => waitLook(priority) === 'urgent', priorityWord, priorityPlace, askingJob,
+                 pipeline: (job, kind, owner) => teamPipeline(job, job?.member, kind, owner) };
 
-// A job's details, as rested on: a head line, the step it's at and for how long, and whether that waits on you or is at
-// work; the job as its title; and what's wanted of you, in the colour of the kind of wait. The row already says whose
-// it is.
+// A job's details, as rested on: a head line, the step it's at and for how long, and whether it waits its turn or is
+// at work, or, while its step waits on you, how long it has waited on you ("Waiting on you for 22m"); the job as its
+// title, after its ticket's key when the session has one (the tickets module's, rows.md); what's wanted of you, in the
+// colour of the kind of wait; and its pipeline (teamPipeline); then, in an area, a file another session there is
+// changing too (areaClashHTML). The row already says whose it is.
+const titledHTML = (s, title, jobId) => {
+  const key = s.ticket?.bound?.key || jobId;
+  return detailsTitleHTML(title, key ? `${key} · ` : '');
+};
 function teamCardHTML(s, now) {
   const job = s.team.job, step = job.steps.find((st) => st.id === job.at);
   const since = job.stageAt ? ` for ${ago(now - job.stageAt)}` : '';
-  return `<div class="card-head"><span>${esc(step?.word || '')}${since}</span>`
-    + `<span class="end">${job.you ? 'needs you' : job.waits ? 'waiting' : 'moving'}</span></div>`
-    + detailsTitleHTML(job.title)
+  const head = job.you ? `<span>Waiting on you${since}</span>`
+    : `<span>${esc(step?.word || '')}${since}</span><span class="end">${job.waits ? 'waiting' : 'moving'}</span>`;
+  return `<div class="card-head">${head}</div>`
+    + titledHTML(s, job.title, job.id)
     + (job.you && job.ask
-      ? `<div class="card-lead ${waitLook(job.priority) === 'urgent' ? 'warn' : 'turn'}">${esc(job.ask)}</div>` : '');
+      ? `<div class="card-lead ${waitLook(job.priority) === 'urgent' ? 'warn' : 'turn'}">${esc(job.ask)}</div>` : '')
+    + pipelineHTML(teamPipeline(job, s.team.name, state.kinds[s.sessionId], s.sessionId), now)
+    + areaClashHTML(s);
 }
 
 // A member's details while its job isn't under way, or has no steps: where it stands and for how long, the job, and
@@ -246,8 +298,9 @@ function teamCardHTML(s, now) {
 function teamStatusCardHTML(s, now) {
   const status = s.team.status, since = status.stageAt ? ` for ${ago(now - status.stageAt)}` : '';
   return `<div class="card-head"><span>${esc(stageWord(status))}${since}</span></div>`
-    + (status.title ? detailsTitleHTML(status.title) : '')
-    + (status.words ? `<div class="card-lead">${esc(status.words)}</div>` : '');
+    + (status.title ? titledHTML(s, status.title, status.job) : '')
+    + (status.words ? `<div class="card-lead">${esc(status.words)}</div>` : '')
+    + areaClashHTML(s);
 }
 
 // The details of the lead while it names what's next for you: a head line, "Next for you" (in the colour of something
@@ -321,6 +374,15 @@ core.slots.brief.push((row) => {
   const part = team.inFolderOf ? `In ${team.inFolderOf}'s folder` : team.part;
   return part ? `<span class="tpart">${esc(part)}</span>` : '';
 });
+// Its work's id after its name, where a ticket's key would be, in the same look: a row of the team with a job (the one
+// it speaks for) and no ticket shows its job's id ("j12"), so every row with work says which; one with a ticket shows
+// the ticket's key instead (the tickets module's), and one with neither nothing. On a short row and a whole one.
+function workIdHTML(row) {
+  const team = row.s.team, id = team?.job?.id || team?.status?.job;
+  if (!id || row.s.ticket?.bound?.key || row.s.ticket?.creating) return '';
+  return `<span class="tag tag-key tjid" aria-label="${esc(`Job ${id}`)}">${esc(id)}</span>`;
+}
+core.slots.key.push(workIdHTML);
 // A job's track at the title line's end, before the time: the row puts a gap before it, so the tracks line up from row
 // to row whatever follows the words.
 core.slots.titleTrail.push((row) => (row.brief && row.s.team?.job
@@ -332,6 +394,8 @@ core.rowNotes.push((row) => {
   const nameOf = (id) => state.last.sessions?.find((x) => x.sessionId === id)
     ?.team?.name || '';
   const sid = row.s.sessionId, team = row.s.team;
+  // A row with no place in the team (an area's own, whose note is its own: areas-view.js) is left alone.
+  if (!team) return null;
   const note = row.brief ? teamNote(team, sid, nameOf) : null;
   // Its action waits to be seen before it takes a press: when it first shows, and each time it's for another job, step
   // or session, or does another thing (`teamActs`, what it was last drawn for), the other job waiting on you among them.
@@ -370,6 +434,13 @@ core.cards.push({
     const team = s?.team;
     return team?.next ? teamNextCardHTML(s) : team?.job ? teamCardHTML(s, state.last.now)
       : team?.status ? teamStatusCardHTML(s, state.last.now) : '';
+  },
+  // A press on a circle of the job's pipeline ("pl:<i>"): that stage shows, and the details are drawn again.
+  press(key, act) {
+    const s = state.last.sessions.find((x) => 'team:' + x.sessionId === key), job = s?.team?.job;
+    if (!job || !act.startsWith('pl:')) return false;
+    pipelinePress(teamPipelineKey(s.sessionId, job), act.slice(3));
+    return true;
   },
 });
 // The track and the second line cross-fade as the job moves on.

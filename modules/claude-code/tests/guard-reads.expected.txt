@@ -1,0 +1,192 @@
+{
+  "A brace glob that takes in the .env": {
+    "paths": [
+      {
+        "path": "{.env,README.md}",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "A file's words posted by curl": {
+    "paths": [
+      {
+        "path": ".env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "A glob from the top of the disk, not looked through": {
+    "paths": [],
+    "why": null
+  },
+  "A glob over hundreds of names that reaches key files": {
+    "paths": [],
+    "why": "Keys are often kept in Claude Code's settings: what Claude reads goes to Anthropic."
+  },
+  "An env file for docker": {
+    "paths": [
+      {
+        "path": ".env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "Dot your shell's settings": {
+    "paths": [
+      {
+        "path": "~/.zshrc",
+        "use": "sourced"
+      }
+    ],
+    "why": null
+  },
+  "Grep for .env files": {
+    "paths": [
+      {
+        "path": "T/guard-home/project",
+        "use": "read"
+      },
+      {
+        "path": "T/guard-home/project/**/.env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "Grep the .env": {
+    "paths": [
+      {
+        "path": ".env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "No key file named": {
+    "paths": [],
+    "why": null
+  },
+  "Read Claude Code's settings": {
+    "paths": [
+      {
+        "path": "~/.claude/settings.json",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in Claude Code's settings: what Claude reads goes to Anthropic."
+  },
+  "Read a link to AWS credentials": {
+    "paths": [
+      {
+        "path": "T/guard-home/project/aws-link",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in AWS credentials: what Claude reads goes to Anthropic."
+  },
+  "Read its template": {
+    "paths": [
+      {
+        "path": "T/guard-home/project/.env.example",
+        "use": "read"
+      }
+    ],
+    "why": null
+  },
+  "Read the .env": {
+    "paths": [
+      {
+        "path": "T/guard-home/project/.env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "Read the README": {
+    "paths": [
+      {
+        "path": "T/guard-home/project/README.md",
+        "use": "read"
+      }
+    ],
+    "why": null
+  },
+  "Sign in with an SSH key": {
+    "paths": [
+      {
+        "path": "~/.ssh/id_ed25519",
+        "use": "sshKey"
+      }
+    ],
+    "why": null
+  },
+  "Source the .env and show a key": {
+    "paths": [
+      {
+        "path": ".env",
+        "use": "sourced"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "Source your shell's settings": {
+    "paths": [
+      {
+        "path": "~/.zshrc",
+        "use": "sourced"
+      }
+    ],
+    "why": null
+  },
+  "Words that are no file": {
+    "paths": [],
+    "why": null
+  },
+  "cat AWS credentials": {
+    "paths": [
+      {
+        "path": "$HOME/.aws/credentials",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in AWS credentials: what Claude reads goes to Anthropic."
+  },
+  "cat a glob that takes in the .env": {
+    "paths": [],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "cat a link with an ordinary name": {
+    "paths": [],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "cat an SSH key": {
+    "paths": [
+      {
+        "path": "~/.ssh/id_ed25519",
+        "use": "read"
+      }
+    ],
+    "why": "It's an SSH private key: what Claude reads goes to Anthropic."
+  },
+  "cat the .env": {
+    "paths": [
+      {
+        "path": ".env",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in a .env file: what Claude reads goes to Anthropic."
+  },
+  "cat your shell's settings": {
+    "paths": [
+      {
+        "path": "~/.zshrc",
+        "use": "read"
+      }
+    ],
+    "why": "Keys are often kept in your shell's settings: what Claude reads goes to Anthropic."
+  }
+}

@@ -12,8 +12,9 @@ tests/panel.sh        # the page's labels, colours, sorting and row HTML (macOS'
                       # tests/panel.expected.txt
 tests/build.sh        # build.sh against a throwaway HOME: when a build waits and when it goes in, the hooks it
                       # carries, sealed in its signature, the hardened runtime and the entitlements it's signed with,
-                      # swap-in.sh putting it in place, what it restarts, no build on a Mac older than the app needs,
-                      # and with a signing keychain, an agent's build kept out and a broken one stopping the build,
+                      # Whozmove Helper inside signed the same way under its own id, swap-in.sh putting it in place,
+                      # what it restarts, no build on a Mac older than the app needs, and with a signing keychain, an
+                      # agent's build kept out and a broken one stopping the build,
                       # vs tests/build.expected.txt
 tests/browser.sh      # where each kind of address goes from a Browser's sample setups, and the folders, stores and
                       # names it keeps to, for a sample folder, vs tests/browser.expected.txt
@@ -28,8 +29,14 @@ tests/ticked.sh       # the switches kept only while Whozmove runs, or for a fol
                       # after a restart, in a throwaway home: what is written, what waits, what one press turns on and
                       # what it refuses, who in a folder holds a switch kept for it, and what a Quit, a restart and a
                       # print run leave, vs tests/ticked.expected.txt
+tests/sealed.sh       # the seal on the switches kept in files: one another program edited, stripped, copied or sealed
+                      # under another key, or an older copy put back, counts for nothing, at once and after a restart,
+                      # and its row says so; a key Whozmove can't use replaced quietly, once, what was sealed before
+                      # offered back; nothing replaced while the Keychain is locked, vs tests/sealed.expected.txt
 tests/sandbox.sh      # what the sandbox every test runs in lets a test reach over a Unix socket: one in a folder of its
-                      # own, and none in another it may write in, vs tests/sandbox.expected.txt
+                      # own, and none in another it may write in; and which programs that take more rights than yours
+                      # start there, as in Whozmove Helper's: the read-only tools, never sudo, crontab or at,
+                      # vs tests/sandbox.expected.txt
 tests/checks.sh       # the checks that keep the parts and modules apart, each a file of its own in tests/checks/
                       # (prints only problems): no page function
                       # in two scripts, every page call and message has its other end, no module imports another,
@@ -51,9 +58,9 @@ tests/checks.sh       # the checks that keep the parts and modules apart, each a
 tests/outside.sh      # what goes outside this Mac, the files that start programs and what isn't the project's own,
                       # against tests/outside.txt (--update takes off the ones gone), and none of what's never
                       # allowed: a certificate check turned off, a plain http:// address, a program started outside
-                      # app/shared/Processes.m, an action not GitHub's own and pinned, an import from outside
-                      # Python's own library; it needs no build, and checks itself on made-up files first, vs
-                      # tests/outside.expected.txt
+                      # app/shared/Processes.m and Whozmove Helper (app/helper/main.c), an action not GitHub's own
+                      # and pinned, an import from outside Python's own library; it needs no build, and checks itself
+                      # on made-up files first, vs tests/outside.expected.txt
 tests/energy-tool.sh  # tools/energy.sh against a stand-in app: its helpers built with every warning an error, the
                       # programs it starts named with the folder each git and gh ran in, never another of their
                       # arguments; a made-up week's power log; each report's figures against their targets;
@@ -67,14 +74,17 @@ modules/*/tests/test.sh  # each module's own tests, with its own recorded output
                          # stand-in session holds the switches kept for a folder (stand-in.c's sessions); the install
                          # module's, how the app sets itself up as it opens; the usage module's, what the usage card
                          # shows and the vine's reset, with its page's scripts; the commands module's, how the log
-                         # says each command, never its words; and the Claude Desktop module's, how it says what's
+                         # says each command, never its words, when a terminal row asks "Switch model?", and that
+                         # Keep there presses one Backspace; and the Claude Desktop module's, how it says what's
                          # written in a conversation's message box and what Claude's window shows; the waits module's,
                          # waits begun and woken as the gear has room, what's kept across a restart, and ask-panel.sh's
                          # wait waiting through the panel being away; the git module's, what wakes a session
                          # waiting on a pull request; and the process-notes module's, a project's note kept only by
                          # Keep It, the same lines not asked again after Not Now, and the Keep It card in each state;
                          # and the ticket routing module's, where a ticket starts by its project's way, the guide,
-                         # what's kept, and Settings' before and after
+                         # what's kept, and Settings' before and after; and the pulling module's, a project's Jira
+                         # project and status picked, the Now line through each of its checks, Give to Whozmove in
+                         # each state, what a new ticket is given, and nothing at all without a project's level
 modules/claude-code/tests/real.sh --throwaway-mac
                          # a real Claude Code (the version modules/claude-code/tests/claude-code.txt pins, or
                          # --newest) against a stand-in for Anthropic's servers, driven through what the panel does,

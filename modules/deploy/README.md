@@ -7,12 +7,15 @@ menu; and Let It Deploy, which lets a session you allow ask for its project's De
 ## Its pieces
 
 - `app/DeployModule.m`: its face for the core (contracts/Module.h): the round button's presses, the set-up card's
-  messages, each row's project and folder kept fresh, and the print modes the tests check. It adds Show Deploy to Git's
-  page on the panel's back (`appEntries`). Its round button sits among a row's next steps, so the switch is on only
-  while they show, and turning it on turns Show Next Steps on too; Show Next Steps turned off leaves Deploy's own choice
-  for when it's back on. Like Show Next Steps, it waits for Apple's developer tools. It registers Let It Deploy
-  (`sessionSwitches`, at the foot of a session's mode menu, which the core keeps: Allowed) and the words a session
-  asks with (`sessionAsks`: `put-in-place` and `status`).
+  messages, each row's project and folder kept fresh (as the rows are read, and each second while a run goes in a
+  listed folder, `tick`, as the rows are read only every few seconds while nothing else works; what a press or a run
+  changed asks the rows for a read at the next second, `Deploys.readSoon`, or once a read of Deploy's own that's out
+  ends), and the print modes the tests check. It adds Show Deploy to Git's page on the panel's back (`appEntries`).
+  Its round button sits among a row's next steps, so the switch is on only while they show, and turning it on turns
+  Show Next Steps on too; Show Next Steps turned off leaves Deploy's own choice for when it's back on. Like Show Next
+  Steps, it waits for Apple's developer tools. It registers Let It Deploy (`sessionSwitches`, at the foot of a
+  session's mode menu, which the core keeps: Allowed) and the words a session asks with (`sessionAsks`: `put-in-place`
+  and `status`).
 - `app/Deploys.m`: the commands you've saved, by project, in Whozmove's own folder (`deploy.json`), never in the
   project; the one it suggests, from the project's own files; running one detached with a log, noting the commit it
   starts from and how many files aren't committed (`BuildNow`); the port each checkout's build gets in $PORT
@@ -76,9 +79,14 @@ reader's to ask git, in the project's main checkout, which has a removed worktre
   (`{sessionId, words, hash}`: what that step showed, which the app checks is still what the install runs),
   `saveDeployCommand`
   (`{sessionId, command, deployNow}`), `checkDeployCommand`
-  (`{sessionId, command}`: a command on the set-up card, about to be confirmed) and `stepMenu` (`{step: "deploy",
-  sessionId, x, y}`: its menu).
-- The app calls `setDeploys({projects, folders})`, `openDeploySetup(sid, then, command, refused)` (`command` and
+  (`{sessionId, command}`: a command on the set-up card, about to be confirmed) and
+  `stepMenu` (`{step: "deploy", sessionId, x, y}`: its menu).
+- The app calls `setDeploys({projects, folders, seal})` (a project whose command doesn't count has `{sealed, offered}`
+  in its place: `sealed` changed (by another app: the row says so, and the card's box holds the suggestion), unchecked
+  (Whozmove couldn't check it as it started afresh: `offered` is the command it had, put in the card's box whole for
+  your Yes, with a quiet line to check it's yours while the box holds it) or waiting; `seal` is what's said, `says`
+  while the key waits, and `changed` of a command another app changed, by the row, the card and the ▾ menu alike, worded
+  once in Deploys.m, `DeployChangedSays`), `openDeploySetup(sid, then, command, refused)` (`command` and
   `refused` only when macOS refused to save the one just confirmed: the card shows it in place of the saved one, and
   "Not saved: " and macOS's reason until it closes or saves) and `deployChecked(sid, {command,
   production, runs, cut, files, unsure, others})`. A folder has `port`, the one a deploy there gets in $PORT; its run has `by` when a
@@ -87,7 +95,19 @@ reader's to ask git, in the project's main checkout, which has a removed worktre
 ## Rules
 
 - Deploy runs only what you confirmed. A project's command is saved only through the set-up card's two steps, in
-  Whozmove's own folder (never in the project, which an agent or a clone could change), and runs only when you press
+  Whozmove's own folder (never in the project, which an agent or a clone could change), sealed (app/shared/Sealed.h:
+  an HMAC of `deploy.json`'s name and bytes under a key in your Keychain, on the file itself, and the seal Whozmove gave
+  it last kept beside the key, in the same entry), so a command another program wrote or changed, or an older copy of
+  the file put back, seal and all, is never run, and the row and the card say another app changed it. The key is never
+  asked for: one Whozmove can't use is replaced by itself, at most once a launch and never while the Keychain is
+  locked, and a command kept before then is shown whole on the card at the next press, for your Yes. Three things the
+  seal can't stop: a program that takes the key away from your Keychain, after which Whozmove makes a new one and the
+  card shows that program's command as the one it had (read it before Yes); your whole login Keychain put back from
+  before along with an older copy; and a switch turned off
+  (`allowed/`) while the key waits (the Keychain locked or refusing the change), if Whozmove quits before it's in hand:
+  its file goes at once, but the entry is told only once the key is in hand, so a copy put back counts once it is in
+  the next run. A save the Keychain refuses leaves the key waiting, looked at again each minute, and a Forget or Skip
+  pressed then is kept and saved once it's in hand. It runs only when you press
   Deploy, or a session you turned Let It Deploy on for asks for it (below), the same way, the same command. Install
   First runs, before it, only the install the checkout's lock file names (`DeployInstallWords`: fixed words, never
   text from the project), on your press of Install and Deploy alone, never from an ask or a kept press, and only as
@@ -124,12 +144,12 @@ reader's to ask git, in the project's main checkout, which has a removed worktre
   first, 3000, for its main checkout, and the next one no other checkout of any project has for each worktree, kept,
   and given back once the worktree has gone); the port the card showed is kept as it's confirmed. One confirmed before
   runs exactly as it was confirmed, without one.
-- The run goes detached (`SpawnDetached`, in a session of its own, with signals as a new program has them and no
-  descriptor of the panel's), through your login shell started as your terminal starts it (`-l -i`, job control off so
-  Stop Deploy reaches all it started, and a trap so the shell itself ends on it), from a clean environment
-  (`DeployEnvironment`: nothing of the panel's, which is an agent's if an agent's build restarted it, so no
-  `CLAUDECODE` mark either), so it survives the panel restarting (launchd stopping the login item takes its process
-  group too) and `build.sh` treats it as yours.
+- The run goes detached (`SpawnDetached`, in a process group of its own, through Whozmove Helper, with signals as a new
+  program has them and no descriptor of the panel's), through your login shell started as your terminal starts it
+  (`-l -i`, job control off so Stop Deploy reaches all it started, and a trap so the shell itself ends on it), from a
+  clean environment (`DeployEnvironment`: nothing of the panel's, which is an agent's if an agent's build restarted it,
+  so no `CLAUDECODE` mark either), so it survives the panel restarting (launchd stopping the login item takes its
+  process group too) and `build.sh` treats it as yours.
 - A run counts as running for as long as its own process does (pid and start time), whatever its files say, so a pid
   handed to another process later can't hold Deploy up, and a stopped run can't be started again over itself; or, once
   its shell has gone, for as long as a member of its process group noted while it ran is still the process it was (a
@@ -165,5 +185,5 @@ reader's to ask git, in the project's main checkout, which has a removed worktre
   session's agent is at work there (not waiting for the asking session's own turn to end, as it asks once its change is
   ready), no run is going, and you've been off the panel 5 seconds; just before, everything is checked again, and the
   command must still be the one the switch was given for. Which session asks is found from its process, never from
-  what it sends. What you've allowed is kept in Whozmove's folder, where any program running as you could change it, as
-  it could `deploy.json`.
+  what it sends. What you've allowed is kept in Whozmove's folder, sealed as `deploy.json` is (Rules, above), so one
+  another program wrote or changed turns nothing on.

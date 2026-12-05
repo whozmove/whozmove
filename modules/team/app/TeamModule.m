@@ -4,6 +4,7 @@
 #import <Cocoa/Cocoa.h>
 #import "Module.h"
 #import "Core.h"
+#import "Rows.h"
 #import "Row.h"
 #import "Team.h"
 #import "Printing.h"
@@ -33,12 +34,16 @@ static BOOL ShowTeams(void) {
     if (!(self = [super init])) return nil;
     self.core = core;
     self.team = [Team new];
+    __weak typeof(self) weakSelf = self;
+    self.team.changed = ^{ [weakSelf.core.rows readSoon]; };
     return self;
 }
 
 // Who each session is in the team, read again whenever the file changes, and who holds each member's seat now.
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase {
     if (phase != RowPhaseWork) return;
+    // The file's folder is watched while it's read, so a change to it reads the rows, rather than every few seconds.
+    [self.team watch:[self reading] && !self.core.printing];
     if (![self reading]) {
         for (Row *row in rows) row.team = nil;
         return;
@@ -71,8 +76,8 @@ static BOOL ShowTeams(void) {
     return [self reading] ? self.team.teams : @[];
 }
 
-// Working on Whozmove ▸ Show Teams: ticked while the team file is read. A press takes effect with the next pass
-// over the rows, which is every second.
+// Working on Whozmove ▸ Show Teams: ticked while the team file is read. A press reads the rows at once, so it takes
+// effect then.
 - (NSArray<MenuEntry *> *)menuEntries {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"Show Teams" action:@selector(toggleReading)
                                            keyEquivalent:@""];
@@ -84,6 +89,7 @@ static BOOL ShowTeams(void) {
 
 - (void)toggleReading {
     [NSUserDefaults.standardUserDefaults setBool:!ShowTeams() forKey:kShowTeams];
+    [self.core.rows refresh];
 }
 
 + (NSDictionary<NSString *, PrintMode> *)printModes {

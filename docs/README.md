@@ -50,7 +50,7 @@ between the page and the app, and its rules.
 | [claude-desktop](../modules/claude-desktop/README.md) | Claude Desktop's conversations, its message box, new conversations, and "Switch model?" |
 | [ghostty](../modules/ghostty/README.md) | sessions in Ghostty: a session's tab, which tab it shows, and typing into it |
 | [iterm2](../modules/iterm2/README.md) | sessions in iTerm2: a session's window, tab and pane, which tab it shows, typing into a session through its Python API, or alone in its window, and new tabs |
-| [terminal-app](../modules/terminal-app/README.md) | macOS's Terminal, which only runs a command: Sign in on a Mac without Ghostty or iTerm2 |
+| [terminal-app](../modules/terminal-app/README.md) | sessions in macOS's Terminal: a session's tab, which tab it shows, typing into it, and new windows |
 | [git](../modules/git/README.md) | each row's checkout, its next steps and Create PR, and the PRs |
 | [deploy](../modules/deploy/README.md) | Deploy: each project's command, run on this Mac when you press it |
 | [changes](../modules/changes/README.md) | what a session changed, line by line: a row's numbers and the changes view |

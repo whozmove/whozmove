@@ -104,7 +104,7 @@ elif [ -n "$identity" ]; then
   # Your signing keychain is locked again as soon as signing ends, however it ends (tools/signing.sh).
   trap 'lock_signing; rm -rf "$work"' EXIT
   echo "Signing with your Developer ID: macOS asks for your signing keychain's password a few times now, as it signs"
-  echo "Betterleaks and Whozmove. Press Allow each time, never Always Allow."
+  echo "Betterleaks, Whozmove Helper and Whozmove. Press Allow each time, never Always Allow."
   sign_bundle "$app" "$identity" "$keychain" ||
     { echo "Signing wasn't allowed, so nothing was made: run it again to try again."; exit 1; }
   lock_signing
@@ -137,7 +137,7 @@ PY
 
 # What every copy of a release must be, checked on the build and again on the copy unpacked from its zip.
 check() {
-  local app=$1 program=$1/Contents/MacOS/$exe said hooks inside
+  local app=$1 program=$1/Contents/MacOS/$exe said hooks inside helper helper_id
   codesign --verify --strict "$app" || { echo "$app: its signature doesn't hold"; return 1; }
   # Privacy grants (Accessibility) are kept by this requirement, so every release must have the same one: signed with
   # a Developer ID, Apple's own rule for it, naming the team; ad hoc, the bundle id alone. Compared without printing
@@ -186,6 +186,26 @@ check() {
     cmp -s <(plutil -convert xml1 -o - "$hooks/.claude-plugin/plugin.json") \
       <(plutil -convert xml1 -o - "$app/Contents/Resources/plugin/.claude-plugin/plugin.json") ||
     { echo "$app: the hooks inside differ from this checkout's"; return 1; }
+  # Whozmove Helper, signed as Whozmove is, under its own bundle id (macOS keeps the folders you allow it by this
+  # requirement), asking for nothing, for Apple silicon and the same oldest macOS. The copy the app keeps in
+  # Whozmove's folder and runs is only ever this one, by its code hash (app/shared/Helper.m), so this is the copy's
+  # requirement too: with a Developer ID, it names the team.
+  helper="$app/Contents/Helpers/Whozmove Helper.app"
+  codesign --verify --strict "$helper" 2>/dev/null || { echo "$app: Whozmove Helper inside isn't signed"; return 1; }
+  helper_id=$(plist "$helper/Contents/Info.plist" CFBundleIdentifier)
+  said=$(codesign --display --requirements - "$helper" 2>/dev/null | sed -n 's/^designated => //p' | tr -d '"')
+  if [ -n "$identity" ]; then
+    [ "$said" = "identifier $helper_id and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = $team" ] ||
+      { echo "$app: Whozmove Helper's requirement isn't Apple's Developer ID rule for the team"; return 1; }
+  else
+    [ "$said" = "identifier $helper_id" ] || { echo "$app: Whozmove Helper's requirement is '$said'"; return 1; }
+  fi
+  asks_exactly "$helper" || return 1
+  program="$helper/Contents/MacOS/$(plist "$helper/Contents/Info.plist" CFBundleExecutable)"
+  said=$(lipo -archs "$program")
+  [ "$said" = arm64 ] || { echo "$app: Whozmove Helper inside is for $said, not Apple silicon alone"; return 1; }
+  said=$(vtool -show-build "$program" | awk '$1 == "minos" { print $2 }')
+  [ "$said" = "$oldest" ] || { echo "$app: Whozmove Helper inside asks for macOS $said, not $oldest"; return 1; }
   # Betterleaks, signed, for Apple silicon, and the version tools/betterleaks.txt names for releases.
   helper=$app/Contents/Helpers/betterleaks
   codesign --verify --strict "$helper" 2>/dev/null || { echo "$app: Betterleaks inside isn't signed"; return 1; }

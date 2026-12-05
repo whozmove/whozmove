@@ -9,7 +9,8 @@
 #import "Agent.h"
 
 // Where a key is, most exposed first: in a commit not pushed yet, already pushed, sent to Claude, in another AI tool's
-// records, in a file other accounts can read, and in your files.
+// records, in a file other accounts can read, in your files, and in a message held back before it was sent, which an
+// agent's record keeps on this Mac.
 extern NSArray<NSString *> *const kKeyGroups;
 
 @interface KeyScan : NSObject
@@ -37,8 +38,8 @@ extern NSArray<NSString *> *const kKeyGroups;
 // Whether macOS lets Whozmove look in Downloads (Full Disk Access), as last told.
 @property (assign) BOOL fullDiskAccess;
 // What the last look found, kept in found.json (nil for one a build that kept another shape left, `shape`): {lookedAt,
-// shape, keys: [{id, rule, name, masked, group, band (now, soon or
-// sample), left, sample, real (sample, ended, test, shape, kept, typed, sent or file), ends, shaped, actions, ways:
+// shape, keys: [{id, rule, name, masked, group, band (now, soon, held or
+// sample), left, sample, real (sample, ended, test, shape, kept, typed, sent, held or file), ends, shaped, actions, ways:
 // [{action, place, title, menu}], places: [{group, how, where, file, line, checkout, project, repo, copy, inProject,
 // commit, history, named, app, kind, session, folder, clear, downloads, trash, item, can, keep (why its file doesn't
 // go to the Trash)}]}], putAway (the keys marked replaced or not a key, the same way, each
@@ -72,6 +73,28 @@ extern NSArray<NSString *> *const kKeyGroups;
 // first: with `file`, the place must still be about that file. On the main thread.
 - (NSString *)act:(NSString *)action on:(NSString *)keyId place:(NSInteger)index file:(NSString *)file
             busy:(NSArray<NSString *> *)busy;
+// A message held back in a session went after all (AgentGuard's sentAnyway): a key found only in held messages, one of
+// them that session's, is taken as sent there at once (its places there as your message, Do now) and kept so; a look
+// that started before the send, which may have read that record from before it, is taken the same way, until one that
+// started after it has read the record again. On the main thread; `at` in ms since 1970, now unless a print run says.
+- (void)sentAnywayIn:(NSString *)sessionId;
+- (void)sentAnywayIn:(NSString *)sessionId at:(double)at;
+// Whether the last look, kept from before this launch, said a key was only in messages held back: taken as sent until
+// a look of this launch (which should start as soon as it may), as it may have gone since while Whozmove wasn't there
+// to see it.
+@property (readonly) BOOL heldBefore;
+// The keys in one text, for holding back a message that has one: Betterleaks run on it alone, judged as a look judges
+// a line (an id, words joined by dashes, a run inside a picture's data and one the text calls made up left out), each
+// {kind, masked} as Keys shows a key, never more of it; an empty list for none, nil when it couldn't tell within
+// `seconds`, or when another text's check (or the version's ask) is running, which it never waits behind. Nothing is
+// kept: not the text, nor a fingerprint. On a queue of its own at the priority of what you're waiting on, never the
+// look's, with Betterleaks' version asked there once and kept, so it answers before the first look and while one runs.
+// `done` is told on that queue; no thread waits for it. And the same, waited for, for a print run.
+- (void)keysInText:(NSString *)text within:(NSTimeInterval)seconds done:(void (^)(NSArray<NSDictionary *> *keys))done;
+- (NSArray<NSDictionary *> *)keysInText:(NSString *)text within:(NSTimeInterval)seconds;
+// Asks Betterleaks its version for keysInText now, on that queue, without waiting: as holding is turned on, so the
+// first message isn't held up by it (a fresh copy's first start can take seconds while macOS checks it).
+- (void)readyForText;
 @end
 
 // For the tests: how Keys judges a find in a line, as Betterleaks would report `match` (a part of `line`) under `rule`,

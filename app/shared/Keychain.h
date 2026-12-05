@@ -39,8 +39,9 @@ void KeychainQuietly(void (^work)(void));
 // Keeps `secret` for `account` under `service` as a new entry that names only this build, in place of every one kept
 // before, whoever kept it and whatever its access was, and records which build kept it (its code's own hash, in the
 // entry's attributes, which aren't secret), so a read can tell this build's entry changed from another build's.
-// macOS may ask you first, so only after your press, and off the main thread. NO, with the problem logged, if it
-// couldn't: an entry that couldn't be cleared is left, and nothing is added beside it.
+// macOS may ask you first, so only after your press, and off the main thread, or inside KeychainQuietly, where it never
+// asks (an entry under a name that's free, as Sealed keeps a new key). NO, with the problem logged, if it couldn't: an
+// entry that couldn't be cleared is left, and nothing is added beside it.
 BOOL KeychainKeepAfresh(NSString *service, NSString *account, NSData *secret);
 // Changes the secret of the entry kept for `account` under `service`, and only an entry that KeychainLook calls this
 // app's alone and that this build reads without macOS asking: else NO, with nothing written. The build it records
@@ -49,10 +50,16 @@ BOOL KeychainUpdateQuietly(NSString *service, NSString *account, NSData *secret)
 // Forgets what's kept for `account` under `service`, if anything is. macOS may ask you first, for an entry another
 // build kept, so only after your press, and off the main thread.
 void KeychainForget(NSString *service, NSString *account);
+// Forgets what's kept for `account` under `service`, with macOS kept from asking: YES once none is kept there. An entry
+// macOS would ask to clear is left: NO. Another build's entry clears without asking (checked on virtual Macs, macOS 15 and 26), so this
+// is for a new key's entry, made in place of one that can't be used. Not inside KeychainQuietly.
+BOOL KeychainForgetQuietly(NSString *service, NSString *account);
 // Where the secrets are kept while the home folder isn't your own (a test's throwaway home): a file of its own in that
 // home, readable only by you, so a test never reads or writes your login keychain. Nil while it's your own. A service
 // its "asks" list names stands for an entry macOS would ask about, until a read that may ask reads it; one its "others"
 // list names, for an entry other apps can read, until it's kept afresh. Its "builds" record says which build kept each
 // service's entry: "this build" once this one kept it afresh, so one its "asks" list names too stands for an entry
-// something else changed since, as macOS gives this build its own entry without asking.
+// something else changed since, as macOS gives this build its own entry without asking. Its "stuck" record, {service:
+// [account]}, names entries that can't be cleared quietly, which macOS would ask about too; its "locked" list, services
+// whose every look, read and change fails, as they do in a locked keychain.
 NSString *KeychainStandInPath(void);

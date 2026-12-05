@@ -19,8 +19,9 @@ session waits on and what has come since its wait began, and never reads a sourc
     come, then "woke: " and what came as one line of JSON, once the gear has room for it. `now` answers at once,
     "nothing yet: …" when nothing has come. `askShowing:`, as it only reads back what came, and `logsItself`, as it's
     asked every 10 seconds.
-  - Each second (`tick`, which comes before every read of the rows, so it asks for no read of its own), a pass over the
-    rows, once they've been read at least once: a wait ends when its row goes, or when its command hasn't asked for a
+  - Each second (`tick`, on the rows as last read, and asking for a read at the next second, `readSoon`, when the pass
+    changes what a row shows of its wait, as the rows are read only every few seconds while nothing works), a pass over
+    the rows, once they've been read at least once: a wait ends when its row goes, or when its command hasn't asked for a
     minute of the Mac being awake while it runs (killed, or `/clear`); one whose conversation closes is kept, and
     watched, for Resume; one run again in a new process that hasn't asked within two minutes (opened only to look) is
     kept too, its row offering Resume's words, typed in by your press; each source not watching a wait yet is asked to,

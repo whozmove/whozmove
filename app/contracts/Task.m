@@ -101,13 +101,13 @@ static NSString *WebLink(id value) {
     return url.host.length && [scheme isEqual:@"https"] ? text : nil;
 }
 
-// Whether anything in the task as sent is shaped like a key, a token or a private key (LooksLikeSecret): a task is shown
-// on the panel and kept, so it never holds one.
-static BOOL HoldsKey(id json) {
+// What in the task as sent is shaped like a key, a token or a private key (SecretShape), in a few words, or nil: a task
+// is shown on the panel and kept, so it never holds one, and its refusal says which shape, never any of it.
+static NSString *KeyIn(id json) {
     NSData *data = [NSJSONSerialization isValidJSONObject:json]
-        ? [NSJSONSerialization dataWithJSONObject:json options:0 error:nil] : nil;
+        ? [NSJSONSerialization dataWithJSONObject:json options:NSJSONWritingWithoutEscapingSlashes error:nil] : nil;
     NSString *text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
-    return LooksLikeSecret(text);
+    return SecretShape(text);
 }
 
 static NSArray *Items(id value) {
@@ -295,8 +295,11 @@ NSDictionary *TaskFrom(NSDictionary *json, NSString **why) {
         *why = @"send the task as one JSON object";
         return nil;
     }
-    if (HoldsKey(json)) {
-        *why = @"it holds something shaped like a key, token or password: never put one in a task, as the panel shows it";
+    NSString *key = KeyIn(json);
+    if (key) {
+        *why = [NSString stringWithFormat:@"it has something shaped like a key, token or password in it (%@): the "
+                                          @"panel shows a task, so take it out, and say where it's kept instead (as "
+                                          @"${NAME}, or the file it's in)", key];
         return nil;
     }
     if (!PlainId(json[@"id"], 64)) {

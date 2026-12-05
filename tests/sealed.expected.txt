@@ -1,0 +1,451 @@
+== 1. Switches turned on, sealed; then another program edits each session's file by hand
+> row s-good P
+> row s-edited P
+> row s-stripped P
+> row s-copied P
+> row s-other-key P
+> row s-tampered P
+> on s-good convA
+told: convA s-good on
+on
+> on s-good procB
+told: procB s-good on
+on
+> on s-edited convA
+told: convA s-edited on
+on
+> on s-edited procB
+told: procB s-edited on
+on
+> on s-stripped convA
+told: convA s-stripped on
+on
+> on s-stripped procB
+told: procB s-stripped on
+on
+> on s-other-key convA
+told: convA s-other-key on
+on
+> on s-other-key procB
+told: procB s-other-key on
+on
+> on s-tampered convA
+told: convA s-tampered on
+on
+> on s-tampered procB
+told: procB s-tampered on
+on
+> ask s-tampered convA
+on
+> tamper s-tampered
+rewritten
+> ask s-tampered convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-tampered convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-good on
+told: procB s-good on
+told: convA s-stripped on
+told: procB s-stripped on
+told: convA s-edited on
+told: procB s-edited on
+told: convA s-other-key on
+told: procB s-other-key on
+told: convA s-tampered off
+told: procB s-tampered off
+   (a file Whozmove wrote: 5 sessions, each sealed: 5)
+== 2. A restart: only the file Whozmove wrote, untouched, counts
+> row s-good P
+> row s-edited P
+> row s-stripped P
+> row s-copied P
+> row s-other-key P
+> row s-tampered P
+> key
+in hand
+> ask s-good convA
+on
+> ask s-good procB
+on
+> menu s-good convA
+line: its own; greyed: no; row: nothing; Turn Back On: none
+> has s-good convA
+a record
+> ask s-edited convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> ask s-edited procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-edited convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-edited off
+told: procB s-edited off
+> has s-edited convA
+none
+> ask s-stripped convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> ask s-stripped procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-stripped convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-stripped off
+told: procB s-stripped off
+> has s-stripped convA
+none
+> ask s-copied convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> ask s-copied procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-copied convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-copied off
+told: procB s-copied off
+> has s-copied convA
+none
+> ask s-other-key convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> ask s-other-key procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-other-key convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-other-key off
+told: procB s-other-key off
+> has s-other-key convA
+none
+> ask s-tampered convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> ask s-tampered procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-tampered convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+> has s-tampered convA
+none
+> on s-edited convA
+told: convA s-edited on
+on
+> ask s-edited convA
+on
+> ask s-edited procB
+Switch B isn't on for this session
+> leave s-stripped
+left off
+> menu s-stripped convA
+line: its own; greyed: no; row: nothing; Turn Back On: none
+> leave s-good
+nothing to leave
+seal: a new key made
+seal: allowed/s-copied.json was changed by another app, so what it allows doesn't count
+seal: allowed/s-edited.json was changed by another app, so what it allows doesn't count
+seal: allowed/s-other-key.json was changed by another app, so what it allows doesn't count
+seal: allowed/s-stripped.json was changed by another app, so what it allows doesn't count
+seal: allowed/s-tampered.json was changed by another app, so what it allows doesn't count
+seal: the new key kept in the Keychain
+== 3. A build macOS asks about first (another team's, or one without a Developer ID): the key is replaced at
+   once, quietly; what each file held is offered back in its mode menu, never on by itself, and Turn Back On
+   brings it back
+> row s-good P
+> row s-edited P
+> key
+in hand
+> entries
+Whozmove: what you've allowed / seal
+> ask s-good convA
+Switch A is off, as Whozmove couldn't check it: the user turns it back on with one press in this session's mode menu
+> menu s-good convA
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A and Switch B
+told: convA s-good off
+told: procB s-good off
+told: convA s-tampered off
+told: procB s-tampered off
+told: convA s-copied off
+told: procB s-copied off
+told: convA s-edited off
+told: procB s-edited off
+told: convA s-other-key off
+told: procB s-other-key off
+> has s-good convA
+none
+> back s-good
+told: convA s-good on
+told: procB s-good on
+Switch A and Switch B
+> ask s-good convA
+on
+> ask s-good procB
+on
+> menu s-good convA
+line: its own; greyed: no; row: nothing; Turn Back On: none
+> menu s-edited convA
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A
+   (a restart: what was brought back counts)
+> row s-good P
+> key
+in hand
+> ask s-good convA
+on
+> ask s-good procB
+on
+== 4. The key kept where other apps can read it: replaced quietly too; one switch ticked by hand is taken off
+   what's offered, and the other stays offered after a restart
+> row s-good P
+> key
+in hand
+> menu s-good convA
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A and Switch B
+told: convA s-good off
+told: procB s-good off
+told: convA s-edited off
+told: procB s-edited off
+> on s-good convA
+told: convA s-good on
+on
+> menu s-good procB
+line: its own; greyed: no; row: nothing; Turn Back On: Switch B
+> row s-good P
+> menu s-good procB
+line: its own; greyed: no; row: nothing; Turn Back On: Switch B
+> ask s-good procB
+Switch B is off, as Whozmove couldn't check it: the user turns it back on with one press in this session's mode menu
+== 5. The key changed since this build kept it: replaced quietly, as above
+> row s-good P
+> key
+in hand
+> ask s-good convA
+Switch A is off, as Whozmove couldn't check it: the user turns it back on with one press in this session's mode menu
+> menu s-good procB
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A and Switch B
+told: convA s-good off
+told: procB s-good off
+told: convA s-edited off
+told: procB s-edited off
+== 6. An entry that can't be cleared without asking: the new key is kept beside it, under the next name, and
+   the next start takes that one
+> row s-good P
+> key
+in hand
+> entries
+Whozmove: what you've allowed / seal, Whozmove: what you've allowed / seal 2
+> menu s-good procB
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A and Switch B
+told: convA s-good off
+told: procB s-good off
+told: convA s-edited off
+told: procB s-edited off
+> on s-good procB
+told: procB s-good on
+on
+> row s-good P
+> key
+in hand
+> entries
+Whozmove: what you've allowed / seal, Whozmove: what you've allowed / seal 2
+> ask s-good procB
+on
+== 7. No key kept yet, beside files from before seals: what they held is offered back, but one written after the
+   key was made counts as changed by another app. The next start: a file without a seal then counts as changed,
+   and one offered before is still offered
+> row s-old P
+> row s-old-too P
+> row s-after P
+> key
+in hand
+> ask s-old convA
+Switch A is off, as Whozmove couldn't check it: the user turns it back on with one press in this session's mode menu
+> menu s-old convA
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A
+told: convA s-old-too off
+told: procB s-old-too off
+told: convA s-old off
+told: procB s-old off
+> on s-old convA
+told: convA s-old on
+on
+> ask s-old convA
+on
+> tamper s-after
+written
+> ask s-after convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-after convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-after off
+told: procB s-after off
+> row s-later P
+> row s-old-too P
+> key
+in hand
+> menu s-old-too convA
+line: its own; greyed: no; row: nothing; Turn Back On: Switch A
+> ask s-later convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-later convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-later off
+told: procB s-later off
+== 8. An older copy put back, its seal Whozmove's own: a copy of each file kept while its switch was on, then
+   the switch turned off (s-gone's file taken away, s-less's saved again with Switch B alone) and the copy put
+   back; s-now's copy is the one Whozmove saved last. A restart: only s-now's counts
+> row s-gone P
+> row s-less P
+> row s-now P
+> on s-gone convA
+told: convA s-gone on
+on
+> on s-less convA
+told: convA s-less on
+on
+> on s-now convA
+told: convA s-now on
+on
+> on s-less procB
+told: procB s-less on
+on
+> row s-gone P
+> row s-less P
+> off s-gone convA
+told: convA s-gone off
+off
+> off s-less convA
+told: convA s-less off
+off
+   (s-gone's file: gone)
+   (each put back with its seal: 3 of 3)
+> row s-gone P
+> row s-less P
+> row s-now P
+> ask s-gone convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-gone convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-gone off
+told: procB s-gone off
+> ask s-less convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-less convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-less off
+told: procB s-less off
+> ask s-now convA
+on
+> menu s-now convA
+line: its own; greyed: no; row: nothing; Turn Back On: none
+> ask s-less procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> on s-gone convA
+told: convA s-gone on
+on
+> ask s-gone convA
+on
+seal: a new key made
+seal: allowed/s-gone.json isn't the copy Whozmove saved last, so what it allows doesn't count
+seal: allowed/s-less.json isn't the copy Whozmove saved last, so what it allows doesn't count
+seal: the new key kept in the Keychain
+== 9. The Keychain locked as Whozmove starts (at login, say): nothing is replaced, nothing counts, and a
+   switch is greyed; one turned off meanwhile has its file go at once. Whozmove quitting before the Keychain
+   unlocks is the limit its README names: the next run doesn't know, so the copy put back counts there
+> row s-wait P
+> on s-wait convA
+told: convA s-wait on
+on
+> on s-wait procB
+told: procB s-wait on
+on
+> row s-wait P
+> key
+waiting
+> menu s-wait procB
+line: Off for now: Whozmove can't check it just now, and tries again by itself; greyed: yes; row: nothing; Turn Back On: none
+> ask s-wait procB
+Switch B is off until Whozmove can check what the user allowed, which it tries again by itself
+> off s-wait convA
+told: convA s-wait off
+off
+> entries
+Whozmove: what you've allowed / seal
+   (s-wait's file: gone; the copy put back; unlocked; a restart)
+> row s-wait P
+> key
+in hand
+> ask s-wait convA
+on
+   (in one run: locked, taken away, the copy put back, then unlocked: it counts for nothing, then and after a
+   restart, and its row says another app changed it)
+> row s-wait P
+> key
+waiting
+> off s-wait convA
+told: convA s-wait off
+off
+> put s-wait
+put back
+> ask s-wait convA
+Switch A is off until Whozmove can check what the user allowed, which it tries again by itself
+> keychain unlocked
+unlocked
+> look
+in hand
+> ask s-wait convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> row s-wait P
+> key
+in hand
+> ask s-wait convA
+Switch A is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-wait convA
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+== 10. The Keychain refusing as Whozmove saves: the key waits, and an untick still holds, the whole file going
+   with the session's other switch. Looked at again (a minute on), the entry can't be used, so the key in hand is
+   kept there again, the same key: the copy put back meanwhile counts as changed; and once more after the entry
+   is taken away
+> row s-lock P
+> on s-lock convA
+told: convA s-lock on
+on
+> on s-lock procB
+told: procB s-lock on
+on
+> row s-lock P
+> key
+in hand
+> keychain refuse
+refuse
+> off s-lock convA
+told: procB s-lock off
+told: convA s-lock off
+off
+> key
+waiting
+> menu s-lock procB
+line: Whozmove can't check what you've allowed just now, and tries again by itself; greyed: yes; row: nothing; Turn Back On: none
+> put s-lock
+put back
+> ask s-lock procB
+Switch B is off until Whozmove can check what the user allowed, which it tries again by itself
+> look
+in hand
+> ask s-lock procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-lock procB
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+told: convA s-lock off
+told: procB s-lock off
+> keychain gone
+gone
+> look
+in hand
+> ask s-lock procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> entries
+Whozmove: what you've allowed / seal
+   (a restart)
+> row s-lock P
+> key
+in hand
+> ask s-lock procB
+Switch B is off: another app changed what allowed it, so the user turns it on again in this session's mode menu
+> menu s-lock procB
+line: Changed by another app, so it's off; greyed: no; row: changed by another app; Turn Back On: none
+seal: a new key made
+seal: allowed/s-lock.json isn't the copy Whozmove saved last, so what it allows doesn't count
+seal: the key's entry in the Keychain was gone or couldn't be used, so the key was kept there again
+seal: the Keychain didn't take what Whozmove saved last, so nothing sealed counts until it does
+seal: the new key kept in the Keychain

@@ -5,8 +5,9 @@
 # answers would be read, and what it would be told to type and press there, only into a session alone in its window
 # (Whozmove --print-iterm2-typing, compared with typing.expected.txt); and what it would be asked for a cookie for its
 # Python API, the request that opens a connection, what would be sent there for text and keys, and how its answers
-# would be read (Whozmove --print-iterm2-api, compared with api.expected.txt). Nothing is sent to iTerm2, so it needn't
-# be on the Mac.
+# would be read (Whozmove --print-iterm2-api, compared with api.expected.txt); and how a session's process is found in
+# its session, walked once and then kept, and walked again once its first process has ended (Whozmove
+# --print-iterm2-walk, compared with walk.expected.txt). Nothing is sent to iTerm2, so it needn't be on the Mac.
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Prints the difference and exits 1 if anything changed.
@@ -64,4 +65,18 @@ echo "== A name that isn't a session's id"
 HOME="$T" "$APP" --print-iterm2-api all "x"
 } 2>&1 | LC_ALL=C sed $'s/\r$/\\\\r/')
 compare "iTerm2's Python API" "$HERE/api.expected.txt" "$out" "${1:-}" || status=1
+
+# How a session's process is found in its session, kept rather than walked again each time iTerm2's tab is looked at,
+# with this script standing for iTerm2: its child for the session's first process, which ends once the print run has
+# looked twice (it makes a file then; 20 seconds at most), and that one's own child for the session's `claude`, which
+# then carries on outside it, so it's found in none (walk.expected.txt). Both are stopped as the test ends.
+sh -c 'sleep 30 & echo $! > "$1"; i=0; while [ ! -e "$2" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done' \
+  _ "$T/claude.pid" "$T/looked" &
+first=$!
+echo "$first" >> "$T/pids"
+for _ in $(seq 50); do [ -s "$T/claude.pid" ] && break; sleep 0.1; done
+claude=$(cat "$T/claude.pid")
+[ -n "$claude" ] && echo "$claude" >> "$T/pids"
+out=$(HOME="$T" "$APP" --print-iterm2-walk $$ "$first" "$claude" "$T/looked" 2>&1)
+compare "iTerm2's sessions found" "$HERE/walk.expected.txt" "$out" "${1:-}" || status=1
 exit ${status:-0}

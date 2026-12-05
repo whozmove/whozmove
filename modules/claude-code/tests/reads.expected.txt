@@ -258,6 +258,7 @@
     "a sub-agent's record gone" : "its sub-agent's record agent-a1.jsonl has gone",
     "a sub-agent's record replaced" : "its sub-agent's record agent-a1.jsonl is another file now",
     "a writing's title shaped like a key" : "not kept, and what was kept before has gone",
+    "a writing's title with a password in a link" : "not kept, and what was kept before has gone",
     "as kept" : "goes on",
     "its transcript gone" : "its transcript has gone",
     "its transcript replaced" : "its transcript is another file now",

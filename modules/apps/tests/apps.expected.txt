@@ -52,7 +52,7 @@
     "switches" : [
       {
         "group" : "startTerminal",
-        "help" : "In a new tab, from the new conversation card",
+        "help" : "From the new conversation card",
         "key" : "startHere",
         "title" : "Open new conversations here"
       }
@@ -83,7 +83,7 @@
       },
       {
         "group" : "startTerminal",
-        "help" : "In a new tab, from the new conversation card",
+        "help" : "From the new conversation card",
         "key" : "startHere",
         "title" : "Open new conversations here"
       }
@@ -92,8 +92,8 @@
   },
   {
     "card" : false,
-    "does" : "Brings a session that runs in it forward. On a Mac without Ghostty or iTerm2, it runs Sign in, and carries on a conversation that has ended, in a new window.",
-    "for" : null,
+    "does" : "Lists the Claude Code sessions in its tabs and opens them, types the panel's commands while a session waits at its prompt, and starts new conversations in a new window. On a Mac without Ghostty or iTerm2, it runs Sign in, and carries on a conversation that has ended, in a new window too.",
+    "for" : "Finds each session's tab, and types into it",
     "id" : "com.apple.Terminal",
     "listed" : "when on this Mac",
     "lists" : [
@@ -101,12 +101,21 @@
     ],
     "name" : "Terminal",
     "order" : 40,
-    "permission" : null,
+    "permission" : "automation",
     "statuses" : [
-
+      {
+        "key" : "accessibility",
+        "section" : null,
+        "title" : "Accessibility"
+      }
     ],
     "switches" : [
-
+      {
+        "group" : "startTerminal",
+        "help" : "From the new conversation card",
+        "key" : "startHere",
+        "title" : "Open new conversations here"
+      }
     ],
     "tool" : false
   },
@@ -265,7 +274,7 @@
   {
     "card" : true,
     "does" : "Shows what fills your disk, tells you before it's full, and finds keys left where they shouldn't be.",
-    "for" : "Lets the map look inside Desktop, Documents, Downloads and other apps' folders",
+    "for" : "Lets the map look inside Desktop, Documents, Downloads, Music, Movies, Pictures and other apps' folders",
     "id" : "storage",
     "listed" : "always",
     "lists" : [
@@ -289,6 +298,18 @@
         "help" : "A line above your sessions, under 25 GB free, or under 50 GB and a week from full",
         "key" : "warn",
         "title" : "Tell me when space runs low"
+      },
+      {
+        "group" : null,
+        "help" : ".env files, your shell's settings and sign-in files. Works only while Whozmove is running.",
+        "key" : "askKeyFiles",
+        "title" : "Ask before Claude reads key files"
+      },
+      {
+        "group" : null,
+        "help" : "A message you send with a key in it waits for you. Works only while Whozmove is running.",
+        "key" : "holdKeys",
+        "title" : "Hold back messages with keys"
       }
     ],
     "tool" : true

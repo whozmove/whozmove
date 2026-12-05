@@ -30,27 +30,34 @@ static NSSet<NSNumber *> *ITerm2Processes(void) {
                                    valueForKey:@"processIdentifier"]];
 }
 
-// The first process of the iTerm2 session a process runs in, the one iTerm2 started for the session: under its server,
-// or under iTerm2 itself when it keeps none. 0 when the process isn't in an iTerm2 session. `apps` are the running
-// iTerm2s' processes.
+// Whether a process's parent is where iTerm2 starts a session: iTerm2's server, or iTerm2 itself when it keeps none.
+// `apps` are the running iTerm2s' processes.
+static BOOL StartsSessions(pid_t parent, NSSet<NSNumber *> *apps) {
+    return [apps containsObject:@(parent)] || [ProcessPath(parent).lastPathComponent hasPrefix:kITerm2ServerPrefix];
+}
+
+// The first process of the iTerm2 session a process runs in, the one iTerm2 started for the session. 0 when the process
+// isn't in an iTerm2 session.
 static pid_t SessionStart(pid_t pid, NSSet<NSNumber *> *apps) {
-    for (pid_t up = pid; up > 1;) {
-        pid_t parent = ProcessParent(up);
-        if ([apps containsObject:@(parent)] || [ProcessPath(parent).lastPathComponent hasPrefix:kITerm2ServerPrefix])
-            return up;
-        up = parent;
-    }
-    return 0;
+    return FirstProcessUnder(pid, ^BOOL(pid_t parent) { return StartsSessions(parent, apps); });
+}
+
+// SessionStart, and that first process's terminal device (*device), kept for each process (KeptFirstProcessUnder): the
+// tab iTerm2 shows is looked at each second while you use it, for every row in iTerm2. *walked says whether it walked,
+// for the tests.
+static pid_t KeptSessionStart(pid_t pid, NSSet<NSNumber *> *apps, dev_t *device, BOOL *walked) {
+    return KeptFirstProcessUnder(kITerm2AppId, pid, ^BOOL(pid_t parent) { return StartsSessions(parent, apps); },
+                                 device, walked);
 }
 
 // The terminal device of the iTerm2 session a process runs in: the one iTerm2 gave the session, which its first
 // process holds, so a `claude` on a terminal of its own inside the session (under `script`, say) is found by the
 // session's. NODEV while the process isn't in its own terminal's foreground, as a `claude` suspended in its shell has
-// no tab, and when it isn't in an iTerm2 session.
+// no tab, which is asked each time, as Ctrl+Z and `fg` change it; and when it isn't in an iTerm2 session.
 static dev_t SessionTerminal(pid_t pid, NSSet<NSNumber *> *apps) {
     if (ProcessTerminal(pid, YES) == NODEV) return NODEV;
-    pid_t start = SessionStart(pid, apps);
-    return start > 0 ? ProcessTerminal(start, NO) : NODEV;
+    dev_t device;
+    return KeptSessionStart(pid, apps, &device, NULL) > 0 ? device : NODEV;
 }
 
 // A terminal device's path, if it's one a script may name: /dev/ttys and digits, as every iTerm2 session's is.
@@ -364,10 +371,37 @@ static NSData *FromHex(NSString *hex) {
 // would be told to find the session on that terminal device, how each answer to it would be read, and what it would be
 // told to type the text into the session with that id and to press each key. `Whozmove --print-iterm2-api <session
 // id> <text> <answer in hex>…`: what iTerm2 would be asked for a cookie, the request that opens a connection to its
-// Python API, what would be sent for the text and for two keys, and how each answer would be read. Nothing is written,
-// and nothing is sent to iTerm2.
+// Python API, what would be sent for the text and for two keys, and how each answer would be read. `Whozmove
+// --print-iterm2-walk <app pid> <first pid> <pid> <file>`: how a process's session is found, with the app pid taken for
+// iTerm2's and the first pid for its session's first process: walked, then kept, then the file made (so the first
+// process can end), then, once it has ended (waited for, 10 seconds at most), walked again and found in none, which is
+// kept. Nothing is sent to iTerm2, and nothing is written but that file.
 + (NSDictionary<NSString *, PrintMode> *)printModes {
-    return @{@"--print-iterm2-tab": ^(Core *core, NSArray<NSString *> *a) {
+    return @{@"--print-iterm2-walk": ^(Core *core, NSArray<NSString *> *a) {
+        if (a.count != 4) {
+            fprintf(stderr, "usage: Whozmove --print-iterm2-walk <app pid> <first pid> <pid> <file>\n");
+            return 2;
+        }
+        NSSet<NSNumber *> *apps = [NSSet setWithObject:@(a[0].intValue)];
+        pid_t first = a[1].intValue, pid = a[2].intValue;
+        void (^look)(const char *) = ^(const char *when) {
+            dev_t device;
+            BOOL walked;
+            pid_t start = KeptSessionStart(pid, apps, &device, &walked);
+            printf("-- %s: %s, %s\n", when, walked ? "walked up its parents" : "kept",
+                   start != first ? (start ? "in another's session" : "in no session")
+                   : device == ProcessTerminal(first, NO) ? "in the session of its first process, on its terminal"
+                                                          : "in the session of its first process, on another terminal");
+        };
+        look("looked for");
+        look("looked for again");
+        [NSData.data writeToFile:a[3] atomically:NO];
+        long long firstStarted = ProcessStartedAt(first);
+        for (int i = 0; i < 100 && ProcessStillRunning(first, firstStarted); i++) [NSThread sleepForTimeInterval:0.1];
+        look("once its first process has ended");
+        look("looked for again");
+        return 0;
+    }, @"--print-iterm2-tab": ^(Core *core, NSArray<NSString *> *a) {
         if (a.count != 4) {
             fprintf(stderr, "usage: Whozmove --print-iterm2-tab <shell> <file> <folder> <command>\n");
             return 2;
@@ -807,12 +841,13 @@ static NSData *FromHex(NSString *hex) {
     return @"iTerm2 didn't open a tab for it";
 }
 
-// The panel asks this on every tick while iTerm2 is in front, so the answer is waited for on a queue of iTerm2's own:
-// the ttys of the sessions in its current window's current tab, and when the tab is split, the one with the keyboard.
-// Each session's own terminal is found there too, as that takes a few system calls for each process up its tree, and
-// devices are compared as numbers. The tab marks the session with the keyboard, else the only one of these in it; none
-// of them in it says it's certainly none; two of them, neither with the keyboard, can't be told apart. Its Python API
-// is connected meanwhile, if it can be, once it's switched on in iTerm2 in front.
+// The panel asks this on each read of the rows while iTerm2 is in front, so the answer is waited for on a queue of
+// iTerm2's own: the ttys of the sessions in its current window's current tab, and when the tab is split, the one with
+// the keyboard. Each session's own terminal is found there too, as the first look at a process walks up its tree, a few
+// system calls for each process there (kept afterwards: KeptSessionStart), and devices are compared as numbers. The tab
+// marks the session with the keyboard, else the only one of these in it; none of them in it says it's certainly none;
+// two of them, neither with the keyboard, can't be told apart. Its Python API is connected meanwhile, if it can be,
+// once it's switched on in iTerm2 in front.
 - (void)whichShows:(NSArray<Row *> *)rows done:(void (^)(Row *row))done {
     pid_t pid = ITerm2Process();
     if (pid <= 0 || self.asking) return;

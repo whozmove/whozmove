@@ -17,6 +17,8 @@
 #import "DeployKept.h"
 #import "Allowed.h"
 #import "Files.h"
+#import "Sealed.h"
+#import "Keychain.h"
 #import "Git.h"
 #import "SessionAsks.h"
 #import "Work.h"
@@ -71,6 +73,42 @@ static int PrintDeployChecks(NSArray<NSString *> *arguments) {
 
 static int PrintDeployAsks(Core *core, NSArray<NSString *> *arguments);
 static int PrintBuildsUp(Core *core, NSArray<NSString *> *arguments);
+static int PrintDeploySealed(Core *core, NSArray<NSString *> *arguments);
+
+// `Whozmove --print-deploy-resend`: whether what a press or a run changed (Deploys' resend) asks the rows for a read at
+// the next second, as with nothing at work they're otherwise read only every few seconds: at once with no read of
+// Deploy's own out; with one out, only once it ends, so what changed is read again rather than lost; and that the read
+// after it, with nothing new, asks nothing, so nothing goes round. It reads only the folders of the home in $HOME, and
+// no project's, as no row is given.
+static int PrintDeployResend(Core *core) {
+    Deploys *deploys = [[Deploys alloc] initWithPage:nil];
+    deploys.readSoon = ^{ [core.rows readSoon]; };  // as the module sets it at launch
+    const char *(^asked)(NSUInteger) = ^const char *(NSUInteger before) {
+        return core.rows.readsSoonAsked > before ? "the rows read at the next second" : "not read for it";
+    };
+    // Its own read ends on the main thread, which this waits on, at most 10 seconds.
+    void (^readEnds)(void) = ^{
+        for (int i = 0; i < 100 && deploys.reading; i++)
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    };
+    NSUInteger before = core.rows.readsSoonAsked;
+    [deploys resend];
+    printf("a press, with no read of Deploy's own out: %s\n", asked(before));
+    before = core.rows.readsSoonAsked;
+    [deploys refreshFor:@[]];
+    if (!deploys.reading) printf("no read of Deploy's own went out\n");
+    [deploys resend];
+    printf("a press while one is out: %s\n",
+           core.rows.readsSoonAsked > before ? "the rows read before it ends" : "waits for it to end");
+    readEnds();
+    printf("  then, once that read ends: %s\n", asked(before));
+    before = core.rows.readsSoonAsked;
+    [deploys refreshFor:@[]];
+    printf("  the read that follows: %s\n", deploys.reading ? "goes out at once" : "held back");
+    readEnds();
+    printf("  and once it ends, with nothing new: %s\n", asked(before));
+    return 0;
+}
 
 // Why Whozmove's folder in $HOME refuses a save made as Deploy makes its own (atomically, through a temporary copy,
 // which Claude Code's sandbox refuses), or nil: tried with an empty file, taken away after. A print run that saves asks
@@ -117,6 +155,8 @@ static int SaysSavesRefused(NSString *why) {
 
 - (void)launch {
     self.deploys = [[Deploys alloc] initWithPage:self.core.page];
+    __weak typeof(self) weakSelf = self;
+    self.deploys.readSoon = ^{ [weakSelf.core.rows readSoon]; };
     self.asks = [[DeployAsks alloc] initWithCore:self.core deploys:self.deploys];
     self.kept = [[DeployKept alloc] initWithCore:self.core deploys:self.deploys];
     self.menu = [[DeployMenu alloc] initWithCore:self.core deploys:self.deploys asks:self.asks kept:self.kept];
@@ -128,12 +168,24 @@ static int SaysSavesRefused(NSString *why) {
         @"--print-deploy-checks": ^(Core *core, NSArray *a) { return PrintDeployChecks(a); },
         @"--print-deploy-asks": ^(Core *core, NSArray *a) { return PrintDeployAsks(core, a); },
         @"--print-builds-up": ^(Core *core, NSArray *a) { return PrintBuildsUp(core, a); },
+        @"--print-deploy-sealed": ^(Core *core, NSArray *a) { return PrintDeploySealed(core, a); },
+        @"--print-deploy-resend": ^(Core *core, NSArray *a) { return PrintDeployResend(core); },
     };
 }
 
+// While a run goes in a listed folder, it's read each second (every couple, as Deploys reads at most), as the rows are
+// then read only every few seconds while nothing else works: so its states (starting, up, how it went) show as soon
+// as they do with agents at work.
 - (void)tick {
     [self.asks tick];
     [self.kept tick];
+    if (self.core.printing) return;
+    NSArray<Row *> *rows = self.core.rows.byId.allValues;
+    for (Row *row in rows)
+        if ([[self.deploys stateOf:row][@"running"] boolValue]) {
+            [self.deploys refreshFor:rows];
+            break;
+        }
 }
 
 #pragma mark What a session may do
@@ -485,11 +537,11 @@ static int PrintDeployAsks(Core *core, NSArray<NSString *> *arguments) {
     NSNumber *started = AsNumber(record[@"processStart"]) ?: @0;
     record[@"processStart"] = @(started.longLongValue + 1);
     records[kLetItDeploy] = record;
-    [[NSJSONSerialization dataWithJSONObject:records options:0 error:nil] writeToFile:file atomically:YES];
+    [allowed writeRecordsForPrinting:records session:@"s-asker"];
     say(@"With another process given its pid", [allowed whyOff:kLetItDeploy for:asker] ?: @"on");
     record[@"processStart"] = started;
     records[kLetItDeploy] = record;
-    [[NSJSONSerialization dataWithJSONObject:records options:0 error:nil] writeToFile:file atomically:YES];
+    [allowed writeRecordsForPrinting:records session:@"s-asker"];
     say(@"Its own process again", [allowed whyOff:kLetItDeploy for:asker] ?: @"on");
     // Deploy hidden (Show Deploy off), which a print run's switch never is: as the switch then says it isn't shown.
     BOOL (^shown)(Row *) = deploy.shown;
@@ -541,6 +593,88 @@ static int PrintDeployAsks(Core *core, NSArray<NSString *> *arguments) {
     say(@"A made-up token in the command, run and failed, then status and put-in-place asked",
         [NSString stringWithFormat:@"status's answer %@, put-in-place's %@, panel.log %@", status, asked,
                                    [log containsString:token] ? @"has it" : @"hasn't it"]);
+    return 0;
+}
+
+// `Whozmove --print-deploy-sealed <project> <step>…`: the seal on deploy.json (app/shared/Sealed.h) in a sample
+// project, one step after another, as one copy of the panel would, for the module's tests, which edit the file by hand
+// between copies, a restart each. A step: `confirm <command…>` (the card's two steps, saved), `state` (what ▾ and the
+// set-up card are told: the command, or why it doesn't count, what the card's box holds for one Whozmove couldn't
+// check, and what's said while the key waits), `run` (why a press wouldn't run it, or that it would, without running
+// it), `forget`, `skip`, `key` (where the key stands), `unlock` (the Keychain's stand-in, locked by the test, unlocked)
+// and `look` (the key looked at again at once, as it is each minute while it waits). It refuses your own home.
+static int PrintDeploySealed(Core *core, NSArray<NSString *> *arguments) {
+    if (arguments.count < 1) return 2;
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-deploy-sealed changes Whozmove's folder in $HOME: give it a throwaway one\n");
+        return 2;
+    }
+    [NSFileManager.defaultManager createDirectoryAtPath:AppDir(nil) withIntermediateDirectories:YES
+                                             attributes:@{NSFilePosixPermissions: @0700} error:nil];
+    DeployModule *module = nil;
+    for (id each in core.modules.all)
+        if ([each isKindOfClass:DeployModule.class]) module = each;
+    [module readyForPrinting:@[]];
+    Deploys *deploys = module.deploys;
+    NSString *project = arguments[0];
+    Row *row = [[Row alloc] initWithFields:@{@"sessionId": @"s-print", @"cwd": project}];
+    row.git = @{@"root": project, @"mainRoot": project};
+    NSArray *keyWords = @[@"in hand", @"waiting", @"not here"];
+    NSArray<NSString *> *steps = [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)];
+    for (NSString *step in steps) {
+        NSArray<NSString *> *w = [step componentsSeparatedByString:@" "];
+        NSString *what = w[0];
+        printf("> %s\n", step.UTF8String);
+        if ([what isEqual:@"confirm"] && w.count > 1) {
+            NSString *command = [[w subarrayWithRange:NSMakeRange(1, w.count - 1)] componentsJoinedByString:@" "];
+            [deploys check:command forRow:row];
+            [deploys settle];
+            [deploys save:command forRow:row thenDeploy:NO];
+            [deploys settle];
+            [deploys readNowFor:@[row]];
+            printf("%s\n", [deploys commandFor:row] ? "saved" : "not saved");
+        } else if ([what isEqual:@"state"]) {
+            [deploys readNowFor:@[row]];
+            NSDictionary *state = [deploys stateOf:row];
+            printf("command: %s; mark: %s; the box holds: %s; key says: %s\n",
+                   state[@"command"] ? "one" : "none", (AsText(state[@"sealed"]) ?: @"none").UTF8String,
+                   (AsText(state[@"offered"]) ?: @"the suggestion").UTF8String,
+                   (AsText(state[@"seal"][@"says"]) ?: @"nothing").UTF8String);
+        } else if ([what isEqual:@"run"]) {
+            [deploys readNowFor:@[row]];
+            // Asked of runIn: only while no command counts, so nothing runs here.
+            if ([deploys commandFor:row]) printf("it would run\n");
+            else printf("not run: %s\n", ([deploys runIn:project project:project expecting:nil by:nil reconfirm:NULL]
+                                              ?: @"(nothing said)").UTF8String);
+        } else if ([what isEqual:@"forget"] || [what isEqual:@"skip"]) {
+            if ([what isEqual:@"forget"]) [deploys forget:row];
+            else [deploys skip:row];
+            [deploys settle];
+            NSDictionary *saved = AsRecord(ReadJSON(AppDir(@"deploy.json")));
+            printf("in the file: %s\n", AsRecord(saved[@"projects"][RealPath(project)]) ? "the project" : "no project");
+        } else if ([what isEqual:@"key"]) {
+            printf("%s\n", [keyWords[SealedKeyNow()] UTF8String]);
+        } else if ([what isEqual:@"unlock"]) {
+            // The Keychain's stand-in unlocked, as you'd unlock the real one.
+            NSString *path = KeychainStandInPath();
+            NSMutableDictionary *all = [AsRecord(ReadJSON(path)) mutableCopy];
+            all[@"locked"] = @[];
+            NSData *json = all ? [NSJSONSerialization dataWithJSONObject:all options:0 error:nil] : nil;
+            printf("%s\n", [json writeToFile:path atomically:YES] ? "unlocked" : "no stand-in");
+        } else if ([what isEqual:@"look"]) {
+            // As a minute's wait would: the key looked at again, and what it set going (what was pressed while it
+            // waited, saved) run.
+            SealedLookNow();
+            [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+            [deploys settle];
+            NSDictionary *saved = AsRecord(ReadJSON(AppDir(@"deploy.json")));
+            printf("%s; in the file then: %s\n", [keyWords[SealedKeyNow()] UTF8String],
+                   AsRecord(saved[@"projects"][RealPath(project)]) ? "the project" : "no project");
+        } else {
+            printf("not a step\n");
+        }
+        fflush(stdout);
+    }
     return 0;
 }
 
@@ -631,8 +765,8 @@ static int PrintBuildsUp(Core *core, NSArray<NSString *> *arguments) {
     void (^keepOnly)(NSDictionary *) = ^(NSDictionary *entry) {
         NSMutableDictionary *store = EditableRecord(ReadJSON(AppDir(@"deploy.json")));
         store[@"projects"] = @{RealPath(project): entry};
-        [[NSJSONSerialization dataWithJSONObject:store options:0 error:nil] writeToFile:AppDir(@"deploy.json")
-                                                                           atomically:YES];
+        // Sealed, as the app saves it, so the entry counts as one Deploy saved.
+        SealedWrite(AppDir(@"deploy.json"), [NSJSONSerialization dataWithJSONObject:store options:0 error:nil]);
     };
 
     say(@"The card in the main checkout shows it runs", showCard(project, command));

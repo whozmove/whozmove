@@ -16,7 +16,7 @@ failed=()
 run() { "$1" || failed+=("$1"); }
 if [ -n "${WHOZMOVE_APP:-}" ] && [ -x "$WHOZMOVE_APP" ]; then
   :
-elif tools/compile.sh "$B/Whozmove" -O0; then
+elif tools/compile.sh "$B/Whozmove" -O0 && tools/compile.sh --helper "$B/Whozmove Helper" -O0; then
   export WHOZMOVE_APP="$B/Whozmove"
 else
   echo "The app didn't compile (above): the tests that run it fail, and the others run."
@@ -30,6 +30,7 @@ run tests/browser.sh
 run tests/edges.sh
 run tests/keys.sh
 run tests/ticked.sh
+run tests/sealed.sh
 run tests/sandbox.sh
 run tests/checks.sh
 run tests/outside.sh

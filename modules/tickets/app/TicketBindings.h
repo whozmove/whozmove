@@ -36,6 +36,9 @@
 @property (strong) TicketMove *move;
 @property (copy) NSDictionary *moved, *told;
 @property (strong) NSMutableDictionary<NSString *, NSString *> *stopped;
+// Kept from before Whozmove restarted for a session that had ended: shown on its row while it's listed, read for
+// nothing, and only offered once it runs again.
+@property BOOL fromBefore;
 @end
 
 // A ticket a session asked to work on (ticket-use), or one it had before Whozmove restarted (`again`), shown on its row
@@ -66,12 +69,18 @@
 @property BOOL sitesLooked;
 @property (strong) TrackerAnswer *toldProblem;
 @property (strong) TrackerAnswer *problem;
+// What it's given as it's made, for its project, as the module that keeps that says (contracts/Module.h's TicketMarks):
+// {labels, assignToYou, says}, or nil. Said on its card (`marked`) before your Create Ticket.
+@property (copy) NSDictionary *marks;
 @end
 
 // The row's `ticket`: {bound, offer, move, draft, creating}, each only when there is one (docs/reference/rows.md); nil
 // with none. The move is only one waiting for your Move It, never one the session takes by itself; `creating` is the
 // tracker a session started from Create a ticket makes its new ticket in, until it has one.
 NSDictionary *TicketShown(TicketBinding *bound, TicketOffer *offer, TicketDraft *draft, NSString *creating);
+// The same with what a new ticket is given as it's made said on its draft's card (`marked`), for your Create Ticket:
+// as it was, with no draft or no words.
+NSDictionary *TicketMarked(NSDictionary *shown, NSString *says);
 
 // What `ask-panel.sh ticket` answers, at once, from what was last read: the ticket as one line of JSON; or "waiting: …"
 // while it's read or your answer is waited for (which --wait waits through); "not used: …" once you said Not Now;
@@ -130,3 +139,9 @@ TicketDraftEnd TicketDraftMade(TicketDraft *draft, NSString *key, TrackerAnswer 
 // processStart}), and the offer read back from one, for the same process only; nil for anything else.
 NSDictionary *TicketKept(TicketBinding *bound, pid_t pid, long long processStart);
 TicketOffer *TicketKeptOffer(NSDictionary *kept, pid_t pid, long long processStart);
+// What's kept of a binding once its session has ended, so its row, listed for Resume, still shows its ticket after a
+// restart (and nothing starts that ticket a second time): no process, as none runs it; and the binding such a record
+// holds, `fromBefore`, or nil for any other. TicketKeptOffer offers one to its session once it runs again, whatever its
+// process.
+NSDictionary *TicketKeptEnded(TicketBinding *bound);
+TicketBinding *TicketKeptEndedBinding(NSDictionary *kept);

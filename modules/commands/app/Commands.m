@@ -87,7 +87,7 @@ static BOOL ShowsPick(NSString *now, NSString *field, NSString *value) {
 // "Switch model?" asked on a session's row, by sessionId: Claude Desktop's question, {from, to, tokens, never}, and the
 // /model it's for, before it's sent (switchesToAsk) or while Claude's own box asks it (switchesAsked); a terminal
 // session's /model whose agent's hook asks it (switchesAsked too), its question read from the hook; and when an answer
-// to a hook's question went from here, until the hook has taken it.
+// to a hook's question went from here, let go once the hook asks it no more, which is at once.
 @property (strong) NSMutableDictionary<NSString *, NSDictionary *> *switchQuestions;
 @property (strong) NSMutableDictionary<NSString *, Command *> *switchesToAsk, *switchesAsked;
 @property (strong) NSMutableDictionary<NSString *, NSDate *> *switchesAnswered;
@@ -271,7 +271,7 @@ NSDictionary *TurnBackOnItem(Allowed *allowed, Row *row) {
     NSString *title = [@"Turn Back On " stringByAppendingString:[Allowed namesOf:able.count ? able : waiting]];
     if (folder) title = [title stringByAppendingFormat:@" for %@", folder.lastPathComponent];
     return @{@"title": title,
-             @"line": able.count ? @"They went off as Whozmove restarted"
+             @"line": able.count ? @"They went off as Whozmove restarted, or couldn't check them"
                                  : [why stringByAppendingString:@", then this brings them back"],
              @"greyed": @(!able.count)};
 }
@@ -289,6 +289,11 @@ static NSString *KeptOffLine(Allowed *allowed, SessionSwitch *each, Row *row, NS
     NSString *why = each.whyNot ? each.whyNot(row) : nil;
     return [NSString stringWithFormat:@"Kept for %@, off now: %@. It comes back on by itself once that's done; press "
                                       @"to stop keeping it", name, AfterColon(why) ?: @"this session can't hold it now"];
+}
+
+NSString *SwitchesChangedLine(Allowed *allowed, Row *row) {
+    return [allowed switchesFor:row].count && [allowed changedByAnotherApp:row]
+        ? @"Its switches were changed by another app, so they're off" : nil;
 }
 
 BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
@@ -318,6 +323,15 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
         item.enabled = ![turnBack[@"greyed"] boolValue];
         SayInMenu(menu, turnBack[@"line"]);
     }
+    // Another app changed what allowed them, so they're off, and the row says so: ticking one turns it on again, and
+    // this leaves them off and takes the row's line away.
+    if ([self.core.allowed changedByAnotherApp:row]) {
+        NSMenuItem *item = [menu addItemWithTitle:@"Leave Them Off" action:@selector(leaveSwitchesOff:)
+                                    keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = row.sessionId ?: @"";
+        SayInMenu(menu, @"Another app changed them: tick one to turn it on again");
+    }
     for (SessionSwitch *each in switches) {
         BOOL on = [self.core.allowed isOn:each.key for:row];
         NSString *kept = on ? nil : [self.core.allowed keptFolder:each.key for:row];
@@ -326,9 +340,14 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
         item.target = self;
         item.representedObject = @{@"key": each.key, @"sessionId": row.sessionId ?: @""};
         item.state = on ? NSControlStateValueOn : kept ? NSControlStateValueMixed : NSControlStateValueOff;
-        item.enabled = kept || !cause;
+        // Off as its file's seal didn't hold: another app changed it, so a tick turns it on again; or Whozmove can't
+        // check it just now, so a tick couldn't be saved, and it's greyed until Whozmove looks again by itself. Said in
+        // its line, after its own reason, which comes first.
+        BOOL sealGreys = NO;
+        NSString *sealed = on || cause ? nil : [self.core.allowed sealLineFor:row key:each.key greyed:&sealGreys];
+        item.enabled = kept || (!cause && !sealGreys);
         if (kept) SayInMenu(menu, KeptOffLine(self.core.allowed, each, row, kept));
-        else SayInMenu(menu, ThenTick(each, cause) ?: (on && each.says ? each.says(row) : nil) ?: each.line);
+        else SayInMenu(menu, ThenTick(each, cause) ?: sealed ?: (on && each.says ? each.says(row) : nil) ?: each.line);
         // A way past why it can't be on, when its module has one, right under the reason, so the menu never leaves you
         // with only a reason: under a dash too.
         NSString *wayTitle = cause ? WayTitle(each, row) : nil;
@@ -345,6 +364,20 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
     Row *row = self.core.rows.byId[which[@"sessionId"]];
     SessionSwitch *each = [self.core.allowed switchWithKey:which[@"key"]];
     if (row && each.way) each.way(row);
+}
+
+// Your press of Leave Them Off: the switches another app changed stay off, and the row's line about them goes.
+- (void)leaveSwitchesOff:(NSMenuItem *)item {
+    Row *row = self.core.rows.byId[item.representedObject];
+    if (row && [self.core.allowed leaveOff:row]) {
+        [self.core.rows readSoon];
+        return;
+    }
+    if (!row) {
+        NSBeep();
+        return;
+    }
+    [self cantPick:row.sessionId why:@"Leave Them Off couldn't be saved: try again" way:@"Open the Menu" go:@"modeMenu"];
 }
 
 // Your press on the item that turns back on what was ticked before Whozmove restarted. Allowed checks again what
@@ -381,7 +414,12 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
         // its process gone, which may pass. The button opens the menu again: to press it there, or for the way past
         // its reason the menu offers right under it (a reason with none has nothing more in the menu either).
         SessionSwitch *each = [self.core.allowed switchWithKey:which[@"key"]];
-        NSString *why = on && each.whyNot ? ThenTick(each, each.whyNot(row)) : nil;
+        // While Whozmove can't check the session's switches just now, it's greyed, and that's why: it looks again by
+        // itself. Another app having changed them is no reason a tick didn't go through, so it isn't given as one.
+        NSString *cause = on && each.whyNot ? ThenTick(each, each.whyNot(row)) : nil;
+        BOOL sealGreys = NO;
+        NSString *sealed = on && !cause ? [self.core.allowed sealLineFor:row key:which[@"key"] greyed:&sealGreys] : nil;
+        NSString *why = cause ?: sealGreys ? sealed : nil;
         BOOL menuHasMore = !why || WayTitle(each, row);
         [self cantPick:row.sessionId
                    why:why ?: [item.title stringByAppendingString:@" couldn't be changed: try again"]
@@ -584,9 +622,20 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
     [self changed];
 }
 
+// What a terminal session's row asks as "Switch model?", from what its hook asked and when it was answered on the row:
+// nothing while no question is asked, or for ten seconds after an answer given here, should the hook still ask it. Its
+// agent counts the question answered as the answer goes, so it's gone with the answer, and the card with it: the ten
+// seconds are only a guard. With no answer given here, there's no time to count from, and the question shows.
+NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NSDate *now) {
+    if (!asked) return nil;
+    if (answeredAt && [now timeIntervalSinceDate:answeredAt] < 10) return nil;
+    return @{@"from": asked[@"from"] ?: @"", @"to": asked[@"to"] ?: @"", @"tokens": asked[@"tokens"] ?: NSNull.null,
+             @"never": @NO};
+}
+
 // "Switch model?" as a session's row asks it: Claude Desktop's, or a terminal session's hook's, read from the hook
 // itself, so it's there for as long as the hook asks (one asking for a panel that has restarted meanwhile included),
-// and gone once it stops; but not once it's been answered here, while the hook takes the answer.
+// and gone once it stops, which an answer given here does at once (TerminalSwitchQuestion).
 - (NSDictionary *)switchQuestionFor:(Row *)row {
     NSString *sid = row.sessionId;
     if (!sid) return nil;
@@ -597,9 +646,7 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
         [self.switchesAnswered removeObjectForKey:sid];
         return nil;
     }
-    if (-[self.switchesAnswered[sid] timeIntervalSinceNow] < 10) return nil;
-    return @{@"from": asked[@"from"] ?: @"", @"to": asked[@"to"] ?: @"", @"tokens": asked[@"tokens"] ?: NSNull.null,
-             @"never": @NO};
+    return TerminalSwitchQuestion(asked, self.switchesAnswered[sid], NSDate.date);
 }
 
 // The answer to "Switch model?" given on a row: for Claude Desktop, before /model is sent (then it's sent, or not), or
@@ -859,8 +906,11 @@ BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row) {
 }
 
 // Watches for the command's result: every quarter second for a minute, then every 2s for ten more (the row goes
-// back meanwhile), since a question Claude Code asked first ("Switch model?") can be answered late.
+// back meanwhile), since a question Claude Code asked first ("Switch model?") can be answered late. Once the command is
+// over (Keep pressed on "Switch model?", which takes its filler out itself), it's looked for no more: its result, or
+// the next command's, would press a Backspace that takes a character of the draft.
 - (void)awaitResult:(Command *)command tries:(int)tries {
+    if (command.ended) return;
     command.stage = CommandWaiting;
     id<ConversationHost> host = command.conversationHost;
     BOOL desktop = host != nil, late = tries > 240;

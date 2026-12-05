@@ -380,9 +380,11 @@ static const NSTimeInterval kHandoverKept = 24 * 3600;
         NSMutableArray<SessionSwitch *> *held = [NSMutableArray array];
         NSString *folder = nil;
         for (NSString *key in @[kSendBackKey, kAnswerQuestionsKey, kApprovePlansKey]) {
+            // The session it was ticked in is skipped first: that's no handover, and it skips the check whether the
+            // switch is on, which asks the system about the process on every read.
             NSDictionary *ticked = [self.core.allowed tickedIn:key for:row];
-            if (!ticked || ![self.core.allowed isOn:key for:row]) continue;
-            if ([ticked[@"session"] isEqual:sessionId] && [ticked[@"pid"] intValue] == row.pid) continue;
+            if (!ticked || ([ticked[@"session"] isEqual:sessionId] && [ticked[@"pid"] intValue] == row.pid)) continue;
+            if (![self.core.allowed isOn:key for:row]) continue;
             [held addObject:[self.core.allowed switchWithKey:key]];
             folder = [self.core.allowed keptFolder:key for:row];
         }

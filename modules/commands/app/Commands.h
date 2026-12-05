@@ -42,11 +42,19 @@
 // Why a session's model, effort or mode can't be changed from its menu now, as the menu says it, or nil. `cycles` are
 // a terminal session's possible Shift+Tab cycles, for its mode menu.
 NSString *WhyNoPick(Row *row, NSString *field, id<Reach> reach, NSArray<NSArray<NSString *> *> *cycles);
+// What a terminal session's row asks as "Switch model?", {from, to, tokens, never}, from what its hook `asked` and when
+// it was `answeredAt` on the row (nil if it wasn't): nil while nothing is asked, or for ten seconds after the answer,
+// should the hook still ask it (its agent counts the question answered as the answer goes, so it's gone at once).
+NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NSDate *now);
 // The item at the foot of a session's mode menu that turns back on the switches that went off as Whozmove restarted, for
 // a row, as {title, line, greyed}: its title names each switch it would turn on now (and the folder, for those kept for
-// one), its line is "They went off as Whozmove restarted", or, greyed only when none can come back, the first reason
-// (as the press would give it, Allowed's bringableFor:among:why:). Nil while nothing waits for the row.
+// one), its line is "They went off as Whozmove restarted, or couldn't check them", or, greyed only when none can come
+// back, the first reason (as the press would give it, Allowed's bringableFor:among:why:). Nil while nothing waits for
+// the row.
 NSDictionary *TurnBackOnItem(Allowed *allowed, Row *row);
+// The row's line when another app changed what allowed the switches at the foot of its mode menu, so they're off
+// (Allowed's changedByAnotherApp:), in plain words, or nil: only on a row that has those switches.
+NSString *SwitchesChangedLine(Allowed *allowed, Row *row);
 // Whether your press on a switch turns it on: only when it's neither on nor kept for the row's folder, so a press on a
 // dash, as on a tick, turns it off.
 BOOL SwitchPressTurnsOn(Allowed *allowed, NSString *key, Row *row);

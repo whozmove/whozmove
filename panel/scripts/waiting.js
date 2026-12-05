@@ -62,10 +62,13 @@ function waitingLook(ws, waiting, { lastAnswer, card, keys, settled, pointer }) 
 
 const waitingEls = { top: document.getElementById('waiting-top'), bottom: document.getElementById('waiting-bottom') };
 
-// A session's row as the list shows it, or null: not one in a folded group, nor what's left of one fading out.
+// A session's row as the list shows it, or null: not one in a folded group, nor what's left of one fading out. A
+// session with no row of its own in view is found on the row that speaks for it (data-for: a module's row that stands
+// for several sessions), so a request lent to that row is brought into view and named at the list's edge as on its own.
 function waitingRow(sid) {
-  return [...document.getElementById('list').querySelectorAll('.row[data-id]')]
-    .find((r) => r.dataset.id === sid && !r.closest('.prows.closed') && !r.matches('.fading')) || null;
+  const rows = [...document.getElementById('list').querySelectorAll('.row[data-id]')]
+    .filter((r) => !r.closest('.prows.closed') && !r.matches('.fading'));
+  return rows.find((r) => r.dataset.id === sid) || rows.find((r) => r.dataset.for === sid) || null;
 }
 
 // The requests waiting on you that the list shows, the one waiting longest first, each { id, sid, row }: a request is
@@ -187,7 +190,8 @@ function waitingBring(w) {
 // on, or the one under the pointer as they fold), as the list is about to be drawn again: where its row is now, if
 // it's on the list (a card answered in a place beside it, core.keyPlaces, keeps none here).
 function waitingHold() {
-  const pointed = state.pointer && pointedAt()?.closest?.('#list .perm'), still = detailsHeldRow();
+  const pointed = state.pointer && pointedAt()?.closest?.('#list .perm');
+  const still = detailsHeldRow() || core.keepStill.map((kept) => kept()).find(Boolean);
   const row = (waitingBusyCard() || pointed)?.closest('#list .row[data-id]') || (still && waitingRow(still));
   state.waiting.anchor = row ? { sid: row.dataset.id, top: row.getBoundingClientRect().top } : null;
 }

@@ -9,7 +9,9 @@
 #import <fcntl.h>
 #import <unistd.h>
 #import "ScannerParts.h"
+#import "Reach.h"
 #import "StorageFacts.h"
+#import "CleanUpFacts.h"
 #import "Files.h"
 #import "Git.h"
 #import "Processes.h"
@@ -28,7 +30,11 @@ static const NSTimeInterval kRepoFor = 60;
 static const CFAbsoluteTime kTellEvery = 0.4;
 static const size_t kBuffer = 128 * 1024;
 // The shape of what's kept in map.json: a map kept in another shape is measured again.
-static const NSInteger kKeptShape = 2;
+static const NSInteger kKeptShape = 3;
+// What a folder holding Other folders holds, which its lock says in words of its own.
+static NSString *const kHoldsClosed = @"folders Whozmove can't look inside";
+// What the first pass calls the checkout a usual place is in, when it's your home folder.
+static NSString *const kHomeCheckout = @"your home folder";
 
 
 
@@ -40,10 +46,8 @@ static const NSInteger kKeptShape = 2;
 - (instancetype)init {
     if (!(self = [super init])) return nil;
     self.fullDiskAccess = FullDiskAccess();
-    NSMutableSet *protected = [NSMutableSet set], *cloud = [NSMutableSet set];
-    for (NSString *each in kProtectedFolders) [protected addObject:[Home() stringByAppendingPathComponent:each]];
+    NSMutableSet *cloud = [NSMutableSet set];
     for (NSString *each in kCloudFolders) [cloud addObject:[Home() stringByAppendingPathComponent:each]];
-    self.protectedPaths = self.fullDiskAccess ? [NSSet set] : protected;
     self.cloudPaths = cloud;
     self.linked = [NSMutableSet set];
     return self;
@@ -144,10 +148,13 @@ static BOOL HoldsLater(MapNode *n) {
     return NO;
 }
 
-// Measures what's in a folder, and in each folder in it, staying on the disk it's on: a folder macOS protects isn't
-// opened without Full Disk Access, one kept in the cloud never is, and one that refuses is one it can't look inside.
-// Then the folder keeps its biggest things, and counts the rest together.
-static void MeasureInto(MapNode *node, NSString *path, dev_t dev, Measure *m) {
+// Measures what's in a folder, and in each folder in it, staying on the disk it's on: without Full Disk Access, a
+// folder ReachWithoutAccess closes isn't opened, one kept in the cloud never is, and one that refuses is one it can't
+// look inside. A folder on the way to Clean up's stores keeps the folders it didn't open as one part, Other folders.
+// Then the folder keeps its biggest things, and counts the rest together. `reach` is the folder's own: below an open
+// one that isn't the home folder, only a media library is closed, so the rule is worked out in full only where it can
+// say more.
+static void MeasureInto(MapNode *node, NSString *path, dev_t dev, Reach reach, Measure *m) {
     int fd = open(path.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0) {
         node.unread = node.denied = YES;
@@ -190,18 +197,34 @@ static void MeasureInto(MapNode *node, NSString *path, dev_t dev, Measure *m) {
         }
     });
     close(fd);
+    BOOL onTheWay = !m.fullDiskAccess && reach == ReachOnTheWay;
+    BOOL whole = !m.fullDiskAccess && (reach != ReachOpen || [path isEqualToString:HomeFolder()]);
+    MapNode *others = nil;
     for (NSArray *each in folders) {
         if (m.stopped) return;
         NSString *name = each[0], *inside = [path stringByAppendingPathComponent:name];
         if ([name isEqualToString:@".git"]) node.repo = YES;
+        Reach its = m.fullDiskAccess ? ReachOpen : whole ? ReachWithoutAccess(inside)
+                  : IsMediaLibrary(name) ? ReachClosed : ReachOpen;
+        BOOL closed = its == ReachClosed;
+        if (closed && onTheWay && ![m.cloudPaths containsObject:inside]) {
+            if (!others) {
+                others = [MapNode new];
+                others.name = @"Other folders";
+                others.kids = [NSMutableArray array];
+                others.unread = others.others = YES;
+                [kids addObject:others];
+            }
+            continue;
+        }
         MapNode *kid = [MapNode new];
         kid.name = name;
         kid.fileId = [each[1] unsignedLongLongValue];
         kid.kids = [NSMutableArray array];
         if ([m.cloudPaths containsObject:inside]) kid.unread = kid.cloud = YES;
-        else if ([m.protectedPaths containsObject:inside]) kid.unread = YES;
+        else if (closed) kid.unread = YES;
         else if ([m.skipped containsObject:inside]) kid.later = YES;
-        else MeasureInto(kid, inside, dev, m);
+        else MeasureInto(kid, inside, dev, its, m);
         [kids addObject:kid];
     }
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
@@ -247,7 +270,7 @@ MapNode *MeasureTop(NSString *path, NSString *name, Measure *m) {
     node.path = path;
     node.fileId = st.st_ino;
     node.kids = [NSMutableArray array];
-    MeasureInto(node, path, st.st_dev, m);
+    MeasureInto(node, NoEndSlash(path), st.st_dev, m.fullDiskAccess ? ReachOpen : ReachWithoutAccess(path), m);
     return node;
 }
 
@@ -292,7 +315,7 @@ MapNode *MeasureUsual(Measure *m) {
         if (!each) continue;
         NSString *checkout = CheckoutAbove(place);
         if (checkout)
-            each.inCheckout = [checkout isEqualToString:Home()] ? @"your home folder" : checkout.lastPathComponent;
+            each.inCheckout = [checkout isEqualToString:Home()] ? kHomeCheckout : checkout.lastPathComponent;
         each.parent = usual;
         [usual.kids addObject:each];
         usual.size += each.size;
@@ -380,6 +403,7 @@ static NSDictionary *Kept(MapNode *n) {
     }
     if (n.unread) d[@"u"] = @1;
     if (n.cloud) d[@"o"] = @1;
+    if (n.others) d[@"x"] = @1;
     if (n.denied) d[@"d"] = @1;
     if (n.repo) d[@"g"] = @1;
     if (n.kids) {
@@ -402,6 +426,7 @@ static MapNode *FromKept(NSDictionary *d, MapNode *parent) {
     n.restCount = AsNumber(d[@"c"]).integerValue;
     n.unread = [AsNumber(d[@"u"]) boolValue];
     n.cloud = [AsNumber(d[@"o"]) boolValue];
+    n.others = [AsNumber(d[@"x"]) boolValue];
     n.denied = [AsNumber(d[@"d"]) boolValue];
     n.repo = [AsNumber(d[@"g"]) boolValue];
     n.parent = parent;
@@ -458,13 +483,16 @@ static MapNode *FromKept(NSDictionary *d, MapNode *parent) {
         n.nodeId = n == root ? 0 : next;
         if (n != root) next += step;
         nodes[@(n.nodeId)] = n;
-        if (path) n.path = path;
+        // Other folders stands for many, so it has no path: nothing on the disk is found, shown or moved by it.
+        if (path && !n.others) n.path = path;
         NSString *holds = nil;
         NSMutableArray<MapNode *> *repos = [NSMutableArray array];
         for (MapNode *kid in n.kids) {
             kid.parent = n;
             walk(kid, kid.path && !n.path ? kid.path : n.path ? [n.path stringByAppendingPathComponent:kid.name] : nil);
-            if (!holds) holds = kid.unread || [self toolStoreSays:kid.path] ? kid.name : kid.holds;
+            if (!holds)
+                holds = kid.others ? kHoldsClosed
+                      : kid.unread || [self toolStoreSays:kid.path] ? kid.name : kid.holds;
             if (kid.repo) [repos addObject:kid];
             [repos addObjectsFromArray:kid.reposBelow ?: @[]];
         }
@@ -639,10 +667,6 @@ static MapNode *FromKept(NSDictionary *d, MapNode *parent) {
     return nil;
 }
 
-BOOL Within(NSString *path, NSString *folder) {
-    return [path isEqualToString:folder] || [path hasPrefix:[folder stringByAppendingString:@"/"]];
-}
-
 // git, asked about a checkout the map found, which may be any on the disk: never running a program its own settings
 // name to watch its files (core.fsmonitor), and only the developer tools' own (RunGit), so nothing runs before Apple's
 // developer tools are there; nil until then.
@@ -667,6 +691,14 @@ static NSString *GitOut(NSDictionary *run) {
     if (known && now - [known[@"at"] doubleValue] < kRepoFor && !(waited && DeveloperToolsReady())) {
         if (waited) self.toolsWanted = YES;
         return known[@"state"] == NSNull.null ? nil : known[@"state"];
+    }
+    // Without Full Disk Access, git isn't asked about your home folder, which holds macOS's own folders, nor about a
+    // checkout the map couldn't open whole: git looks through all of a checkout, and macOS would ask you about what's
+    // guarded in it. It keeps all it holds until Full Disk Access is allowed.
+    GitWaits waits = self.fullDiskAccess ? GitWaitsNot : [self whyGitWaits:root];
+    if (waits != GitWaitsNot) {
+        self.repos[root] = @{@"at": @(now), @"state": NSNull.null, @"access": @(waits)};
+        return nil;
     }
     // Without Apple's developer tools, git isn't asked: the checkout keeps all it holds until they're in.
     if (!DeveloperToolsReady()) {
@@ -700,9 +732,58 @@ static NSString *GitOut(NSDictionary *run) {
     return state;
 }
 
-// Whether git wasn't asked about the checkout at `root` for want of Apple's developer tools, as repoState kept it.
+// Whether git wasn't asked about the checkout at `root` for want of Apple's developer tools, or of Full Disk Access, as
+// repoState kept it.
 - (BOOL)waitsForTools:(NSString *)root {
-    return [self.repos[root][@"tools"] boolValue];
+    return root && [self.repos[root][@"tools"] boolValue];
+}
+
+- (BOOL)waitsForAccess:(NSString *)root {
+    return [self waitedForAccess:root] != GitWaitsNot;
+}
+
+// Why git wasn't asked about the checkout at `root` for want of Full Disk Access, as repoState: last found it.
+- (GitWaits)waitedForAccess:(NSString *)root {
+    return root ? (GitWaits)[self.repos[root][@"access"] integerValue] : GitWaitsNot;
+}
+
+// Whether a part holds one left closed for want of Full Disk Access (not one that refused, nor one in the cloud).
+static BOOL HoldsClosed(MapNode *n) {
+    for (MapNode *kid in n.kids)
+        if ((kid.unread && !kid.denied && !kid.cloud) || (kid.kids && HoldsClosed(kid))) return YES;
+    return NO;
+}
+
+// Where a checkout git waits on is, or what it holds, in words: "in a folder macOS guards".
+static NSString *WhereGitWaits(GitWaits waits) {
+    if (waits == GitWaitsHome) return @"in your home folder";
+    return waits == GitWaitsGuarded ? @"in a folder macOS guards" : @"holding a Photos, Music or TV library";
+}
+
+// What a part git waits on for Full Disk Access says (WhyGitWaitsWithoutAccess's reason), so it says why git matters.
+static NSString *WhyGitWaits(GitWaits waits, BOOL itself) {
+    NSString *what = waits == GitWaitsHome ? (itself ? @"The checkout that is your home folder"
+                                                     : @"Part of the checkout in your home folder")
+                   : [NSString stringWithFormat:@"%@ %@", itself ? @"A checkout" : @"Part of a checkout",
+                                                WhereGitWaits(waits)];
+    return [what stringByAppendingString:@": git looks through it once Full Disk Access is allowed"];
+}
+
+// What a folder holding a checkout git waits on says: which checkout, and why. No map reaches it today, so no test
+// records it: a checkout git waits on always holds a part the map left closed (its library, or its .git in a folder
+// macOS guards), and "Holds folders Whozmove can't look inside" comes first. It's here so the words stay right if
+// that order changes.
+static NSString *HoldsWaiting(NSString *name, GitWaits waits) {
+    return [NSString stringWithFormat:@"Holds %@, %@ %@, which git looks through once Full Disk Access is allowed: "
+                                      @"open it to choose", name,
+                                      waits == GitWaitsHome ? @"the checkout" : @"a checkout", WhereGitWaits(waits)];
+}
+
+// Without Full Disk Access, what keeps git from the checkout at `root`, as Keys decides it too, from what the map
+// measured of it when it's on the map: what it left closed there, below an open folder, is a library.
+- (GitWaits)whyGitWaits:(NSString *)root {
+    MapNode *n = self.disk ? [self nodeAt:root] : nil;
+    return WhyGitWaitsWithoutAccess(root, n ? @(HoldsClosed(n)) : nil);
 }
 
 - (void)askGitAgain {
@@ -756,7 +837,8 @@ static NSString *Unsaved(NSDictionary *state, BOOL waits) {
     if ([n.kind isEqualToString:@"aside"])
         return @{@"kind": @"aside", @"says": self.fullDiskAccess
             ? @"Other accounts, macOS's own records and Time Machine's snapshots"
-            : @"Desktop, Documents, Downloads, other apps' data and other accounts: allow Full Disk Access to see them"};
+            : @"Desktop, Documents, Downloads, Music, Movies, Pictures, most of Library, other apps' data and other "
+              @"accounts: allow Full Disk Access to see them"};
     if (n.unread)
         return @{@"kind": @"unread", @"says": n.cloud ? @"Kept in the cloud by its app"
                  : n.denied ? @"Whozmove isn't allowed to look inside it"
@@ -780,15 +862,23 @@ static NSString *Unsaved(NSDictionary *state, BOOL waits) {
             return @{@"kind": @"agent", @"says": [NSString stringWithFormat:@"%@ is working in %@ now",
                                                   self.busyHere[folder], folder.lastPathComponent]};
     }
+    if ([n.holds isEqualToString:kHoldsClosed])
+        return @{@"kind": @"inside", @"says": @"Holds folders Whozmove can't look inside: open it to choose"};
     if (n.holds) return @{@"kind": @"inside", @"says": [NSString stringWithFormat:@"Holds %@, which can't go: open it "
                                                         @"to choose", n.holds]};
-    for (MapNode *each = n; each; each = each.parent)
-        if (each.inCheckout)
-            return @{@"kind": @"measuring", @"says": [NSString stringWithFormat:@"Part of the checkout in %@: git is "
-                                                      @"asked about it once your disk is measured", each.inCheckout]};
+    for (MapNode *each = n; each; each = each.parent) {
+        if (!each.inCheckout) continue;
+        // Without Full Disk Access, git never looks through your home folder, measured or not.
+        if ([each.inCheckout isEqualToString:kHomeCheckout] && !FullDiskAccess())
+            return @{@"kind": @"access", @"says": WhyGitWaits(GitWaitsHome, NO)};
+        return @{@"kind": @"measuring", @"says": [NSString stringWithFormat:@"Part of the checkout in %@: git is "
+                                                  @"asked about it once your disk is measured", each.inCheckout]};
+    }
     MapNode *repo = RepoOf(n);
     if (repo) {
         NSDictionary *state = [self repoState:repo.path];
+        if (!state && [self waitsForAccess:repo.path])
+            return @{@"kind": @"access", @"says": WhyGitWaits([self waitedForAccess:repo.path], repo == n)};
         if (!state && [self waitsForTools:repo.path])
             return @{@"kind": @"repo", @"says": @"Git can't say what this checkout holds until Apple's developer tools "
                                                 @"are in"};
@@ -806,6 +896,8 @@ static NSString *Unsaved(NSDictionary *state, BOOL waits) {
                                                 (unsigned long)kAskGitMost]};
     for (MapNode *below in n.reposBelow) {
         NSDictionary *state = [self repoState:below.path];
+        if (!state && [self waitsForAccess:below.path])
+            return @{@"kind": @"inside", @"says": HoldsWaiting(below.name, [self waitedForAccess:below.path])};
         if (!state || [state[@"dirty"] boolValue] || [state[@"ahead"] boolValue])
             return @{@"kind": @"inside", @"says": [NSString stringWithFormat:@"Holds %@, with %@: open it to choose",
                 below.name, Unsaved(state, [self waitsForTools:below.path])]};
@@ -836,10 +928,15 @@ static NSComparisonResult (^const BySize)(MapNode *, MapNode *) = ^NSComparisonR
     return a.size == b.size ? [a.name compare:b.name] : a.size > b.size ? NSOrderedAscending : NSOrderedDescending;
 };
 
-// Whether a part has the map's one way to allow Full Disk Access: one it couldn't look inside for want of it, and what
-// isn't counted, which holds those.
+// Whether a part has the map's one way to allow Full Disk Access: one it couldn't look inside for want of it, what
+// isn't counted, which holds those, and a part of a checkout git looks inside only once it's allowed.
 - (BOOL)allows:(MapNode *)n {
-    return !self.fullDiskAccess && ((n.unread && !n.cloud && !n.denied) || [n.kind isEqualToString:@"aside"]);
+    if (self.fullDiskAccess || n.cloud || n.denied) return NO;
+    if (n.unread || [n.kind isEqualToString:@"aside"] || [self waitsForAccess:RepoOf(n).path]) return YES;
+    // The first pass's part in your home folder's checkout waits for Full Disk Access too, as its lock says.
+    for (MapNode *each = n; each; each = each.parent)
+        if ([each.inCheckout isEqualToString:kHomeCheckout]) return YES;
+    return NO;
 }
 
 // A part as the page shows it, and what's inside it to two more levels, leaving out what's too thin to see.
@@ -942,15 +1039,20 @@ static NSComparisonResult (^const BySize)(MapNode *, MapNode *) = ^NSComparisonR
 }
 
 - (NSString *)whyNotIn:(MapNode *)n at:(NSString *)path {
+    // Measured just now, a checkout may hold what the map left closed since: git isn't asked to look through it.
+    if (n.repo && !self.fullDiskAccess && HoldsClosed(n))
+        return @"Holds folders Whozmove can't look inside: open it to choose";
     if (n.repo) {
         [self.repos removeObjectForKey:path];
         NSDictionary *state = [self repoState:path];
+        if (!state && [self waitsForAccess:path]) return HoldsWaiting(n.name, [self waitedForAccess:path]);
         if (!state || [state[@"dirty"] boolValue] || [state[@"ahead"] boolValue])
             return [NSString stringWithFormat:@"Holds %@, with %@: open it to choose", n.name,
                     Unsaved(state, [self waitsForTools:path])];
     }
     for (MapNode *kid in n.kids) {
         if (!kid.kids) continue;
+        if (kid.others) return @"Holds folders Whozmove can't look inside: open it to choose";
         if (kid.unread)
             return [NSString stringWithFormat:@"Holds %@, which Whozmove can't look inside: open it to choose", kid.name];
         NSString *why = [self whyNotIn:kid at:[path stringByAppendingPathComponent:kid.name]];
@@ -1094,7 +1196,10 @@ static BOOL Holds(MapNode *n, NSSet<MapNode *> *kept) {
 - (void)describe:(MapNode *)n into:(NSMutableDictionary *)out {
     NSSet *ignored = [self ignoredAmong:n.kids ?: @[]];
     for (MapNode *kid in n.kids) {
-        NSString *rel = [kid.path substringFromIndex:MIN(kid.path.length, Home().length + 1)];
+        // Other folders has no path of its own: it's printed in brackets, in the folder it stands in.
+        NSString *path = kid.path
+            ?: [n.path stringByAppendingPathComponent:[NSString stringWithFormat:@"(%@)", kid.name]];
+        NSString *rel = [path substringFromIndex:MIN(path.length, HomeFolder().length + 1)];
         NSMutableDictionary *d = [@{@"size": @(kid.size)} mutableCopy];
         if (kid.restSize || kid.restCount) d[@"small"] = [NSString stringWithFormat:@"%ld, %lld bytes",
                                                            (long)kid.restCount, kid.restSize];

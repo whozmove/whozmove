@@ -568,6 +568,12 @@
     "went in" : "recorded"
   }
 ]
+== Whozmove Helper's line: no line while it works or a restart is due; getting Whozmove again when the copy it
+   carries is what's wrong; else Try Again
+works: no line
+its copy couldn't be put in place: Try Again
+this copy of Whozmove carries none, or a broken one: get Whozmove again
+a new version in place waits for a restart: no line
 == Install without the agent, and from outside an Applications folder: for Git's page, it opens the installer all
    the same
 [
@@ -1000,13 +1006,19 @@
   },
   {
     "asked GitHub" : null,
+    "case" : "dash-tap",
+    "found" : null,
+    "said" : "not installed by Homebrew, so no new version is looked for"
+  },
+  {
+    "asked GitHub" : null,
     "case" : "installed-not-restarted",
     "found" : {
       "installed" : true,
       "tap" : "whozmove\/tap",
       "version" : "0.2.1"
     },
-    "said" : "0.2.1 is installed, and this is 0.2.0: restart it to use it"
+    "said" : "0.2.1 is installed, and this is 0.2.0"
   },
   {
     "asked GitHub" : "https:\/\/raw.githubusercontent.com\/whozmove\/homebrew-test\/HEAD\/Casks\/whozmove.rb",
@@ -1025,35 +1037,151 @@
   {
     "asked GitHub" : 0,
     "case" : "checkout-never-looks",
-    "looks" : [
-      "none"
+    "steps" : [
+      "look: none"
     ]
   },
   {
     "asked GitHub" : 2,
     "case" : "put-away-stays-away",
-    "looks" : [
-      "0.2.1",
-      "put away, then none",
-      "none"
+    "steps" : [
+      "look: 0.2.1 out",
+      "putAway: none",
+      "reopen: none",
+      "look: none"
     ]
   },
   {
     "asked GitHub" : 2,
     "case" : "newer-after-put-away",
-    "looks" : [
-      "0.2.1",
-      "put away, then none",
-      "0.2.2"
+    "steps" : [
+      "look: 0.2.1 out",
+      "putAway: none",
+      "look: 0.2.2 out"
     ]
   },
   {
     "asked GitHub" : 2,
     "case" : "offline-keeps-what-github-said",
-    "looks" : [
-      "0.2.1",
-      "0.2.1"
+    "steps" : [
+      "look: 0.2.1 out",
+      "look: 0.2.1 out"
     ]
+  }
+]
+== Installed from your terminal: a × doesn't hide it; restarted once, a copy that comes up old says so; and found
+   within a minute, as Homebrew's receipt changes; a copy Homebrew didn't replace is told where its copy is, or,
+   when Homebrew's link isn't Whozmove or can't be read, the command that puts it in again; and a restart that
+   can't be noted isn't counted as done
+[
+  {
+    "asked GitHub" : 0,
+    "case" : "installed-put-away",
+    "steps" : [
+      "look: 0.3.1 installed",
+      "putAway: 0.3.1 installed",
+      "look: 0.3.1 installed"
+    ]
+  },
+  {
+    "asked GitHub" : 0,
+    "case" : "restarted-came-up-old",
+    "steps" : [
+      "look: 0.3.1 installed",
+      "restarting, noted: yes: 0.3.1 installed, this copy still old",
+      "reopen: none",
+      "look: 0.3.1 installed, this copy still old"
+    ]
+  },
+  {
+    "asked GitHub" : 1,
+    "case" : "installed-from-terminal",
+    "steps" : [
+      "look: 0.3.1 out",
+      "minute: 0.3.1 out",
+      "terminal: 0.3.1 out",
+      "minute: 0.3.1 installed"
+    ]
+  },
+  {
+    "asked GitHub" : 0,
+    "case" : "installed-elsewhere",
+    "steps" : [
+      "look: 0.3.1 installed, Homebrew's copy elsewhere"
+    ]
+  },
+  {
+    "asked GitHub" : 0,
+    "case" : "installed-no-link",
+    "steps" : [
+      "look: 0.3.1 installed, no Whozmove where Homebrew put it: brew reinstall --cask whozmove\/tap\/whozmove"
+    ]
+  },
+  {
+    "asked GitHub" : 0,
+    "case" : "installed-link-not-whozmove",
+    "steps" : [
+      "look: 0.3.1 installed, no Whozmove where Homebrew put it: brew reinstall --cask whozmove\/tap\/whozmove"
+    ]
+  },
+  {
+    "asked GitHub" : 0,
+    "case" : "restart-not-noted",
+    "steps" : [
+      "look: 0.3.1 installed",
+      "unwritable: 0.3.1 installed",
+      "restarting, noted: no: 0.3.1 installed, this copy still old",
+      "reopen: none",
+      "look: 0.3.1 installed",
+      "restarting, noted: no: 0.3.1 installed, this copy still old"
+    ]
+  }
+]
+== What a restart into the new version waits for
+[
+  {
+    "case" : "nothing waits",
+    "waits for" : "nothing: it restarts"
+  },
+  {
+    "case" : "a request the panel answers",
+    "waits for" : "request"
+  },
+  {
+    "case" : "a request only its terminal answers",
+    "waits for" : "nothing: it restarts"
+  },
+  {
+    "case" : "a model switch asked",
+    "waits for" : "request"
+  },
+  {
+    "case" : "a pick going into a session",
+    "waits for" : "session"
+  },
+  {
+    "case" : "words the panel is typing in",
+    "waits for" : "session"
+  },
+  {
+    "case" : "sessions waiting to reload, or the hooks being checked",
+    "waits for" : "session"
+  },
+  {
+    "case" : "a session's switch on",
+    "waits for" : "switches"
+  },
+  {
+    "case" : "the panel hidden",
+    "waits for" : "hidden"
+  },
+  {
+    "case" : "you on the panel",
+    "waits for" : "panel"
+  },
+  {
+    "case" : "a request, while you're on the panel",
+    "waits for" : "request"
   }
 ]
 == What the panel's back says: on Git's page, of the developer tools; on the agent's, of its hooks

@@ -11,8 +11,8 @@ moduleState({
 });
 
 // How long after the app last saw you in a session's tab (its seenAt, which keeps moving while you're there, once
-// you've been there a moment) you're taken to be there still, as the rows come about once a second; and how long after
-// you've opened one from here, before the app has seen you there.
+// you've been there a moment) you're taken to be there still, as the app moves it each second while you are, the rows
+// read or not; and how long after you've opened one from here, before the app has seen you there.
 const CHAT_LOOKED_MS = 2500, CHAT_OPENED_MS = 4000;
 // How long what's new in a session is out beside the folded panel at most before it goes back by itself, in seconds.
 const NEEDS_YOU_OUT_FOR = 45;

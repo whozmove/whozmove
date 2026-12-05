@@ -41,6 +41,8 @@
 #import "ClaudeProgram.h"
 #import "WhereSeenWorking.h"
 #import "AsideReads.h"
+#import "GuardReads.h"
+#import "GuardHold.h"
 #import "Git.h"
 #import <fcntl.h>
 
@@ -156,7 +158,6 @@ static int PrintResults(NSArray<NSString *> *arguments) {
 // for, for the PATH in $USAGE_PATH and the home folder in $HOME; as JSON, then quit. tests/rows.sh checks them against
 // recorded answers and sample installs.
 static int PrintUsage(NSArray<NSString *> *files) {
-    MachineFilesInHome = YES;
     NSMutableDictionary *read = [NSMutableDictionary dictionary];
     for (NSString *file in files) {
         NSData *data = [NSData dataWithContentsOfFile:file] ?: NSData.data;
@@ -374,7 +375,7 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
     say(@"A long answer: 16,384 characters kept", @([ClaudeAsideAnswer(lines(@[@{@"type": @"result",
         @"subtype": @"success", @"is_error": @NO, @"result": longWords}]), NO, NO)[@"text"] length]));
 
-    printf("\n== A result before its answer: not the ask's (seen live, never against the stand-in API)\n");
+    printf("\n== A result before its answer: not the ask's (seen live, and on a virtual Mac for background work)\n");
     NSDictionary *early = @{@"type": @"result", @"subtype": @"success", @"is_error": @NO, @"result": @"",
                             @"num_turns": @0, @"duration_ms": @41};
     NSDictionary *(^plus)(NSDictionary *, NSDictionary *) = ^NSDictionary *(NSDictionary *base, NSDictionary *more) {
@@ -397,10 +398,28 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
     say(@"…the plan's limit: its answer", @(ClaudeAsideEarlyResult(
         @{@"type": @"result", @"subtype": @"success", @"is_error": @YES, @"result": @"You've hit your limit"}, NO)));
     say(@"…not a result: no", @(ClaudeAsideEarlyResult(said(@[@{@"type": @"text", @"text": @""}]), NO)));
+    NSDictionary *report = plus(early, @{@"origin": @{@"kind": @"task-notification"}});
+    say(@"A background task's report's: early", @(ClaudeAsideEarlyResult(report, NO)));
+    say(@"…even having used tokens, said words, after something was said", @(ClaudeAsideEarlyResult(
+        plus(report, @{@"usage": usage, @"result": @"The watcher stopped.", @"num_turns": @1}), YES)));
+    say(@"The ask's own, its turn completed and no origin: its answer", @(ClaudeAsideEarlyResult(
+        plus(early, @{@"usage": usage, @"result": @"1", @"num_turns": @1, @"terminal_reason": @"completed"}), NO)));
+    say(@"…another origin: its answer", @(ClaudeAsideEarlyResult(
+        plus(early, @{@"usage": usage, @"result": @"1", @"origin": @{@"kind": @"human"}}), NO)));
+    say(@"A report line: a report", @(ClaudeAsideReport(@{@"type": @"system", @"subtype": @"task_notification",
+                                                          @"task_id": @"bkq3m2x7a", @"status": @"stopped"})));
+    say(@"…the copy's start, an answer's words, another system line, the result: none", @[
+        @(ClaudeAsideReport(@{@"type": @"system", @"subtype": @"init"})),
+        @(ClaudeAsideReport(said(@[@{@"type": @"text", @"text": @"task_notification"}]))),
+        @(ClaudeAsideReport(@{@"type": @"system", @"subtype": @"task_started"})),
+        @(ClaudeAsideReport(report))]);
     say(@"What panel.log keeps of one: its shape, never its words",
         ClaudeAsideResultShape(plus(early, @{@"result": @"some words"}), 0.84, NO,
                                @"2.1.319"));
     say(@"…a kept copy's, its version unknown", ClaudeAsideResultShape(early, 12.5, YES, nil));
+    say(@"…a report's, its origin's kind and no terminal reason", ClaudeAsideResultShape(report, 0.7, NO, @"2.1.319"));
+    say(@"…a label with a line break in it, on one line", ClaudeAsideResultShape(
+        plus(early, @{@"terminal_reason": @"completed\nlater"}), 3.1, NO, @"2.1.319"));
 
     printf("\n== The steps it says as it answers\n");
     NSString *shop = [home stringByAppendingPathComponent:@"shop"];
@@ -903,8 +922,12 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         askOf([[ClaudeAside alloc] initWithChecker:checker program:takes], @"9a1f3e5c-7b2d-4c6e-8f0a-1b3d5e7f9a2c"));
     say(@"…its runs", runs(takes));
     // A stand-in that writes an early empty result for each line it's sent, then its answer a moment later
-    // (`answers` 1), its words begun at once and its answer only after afterEarly (2), or only the early one (0);
-    // asked with one mark, so a follow-up goes into the same copy.
+    // (`answers` 1), its words begun at once and its answer only after afterEarly (2), or only the early one (0). Or,
+    // as a copy of a session with a command and an agent left running in the background writes them (recorded on a
+    // virtual Mac with 2.1.319), a report line for each, then a turn for each report ending in an empty result tagged
+    // as theirs, before the first answer: the first turn reading a file (3), the second (4), the two turns 1.5 s
+    // apart and the answer 1 s after (5), the reports' turns and nothing more (6), or those and then it ends (7).
+    // Asked with one mark, so a follow-up goes into the same copy.
     NSString *(^earlyFirst)(NSString *, int) = ^NSString *(NSString *where, int answers) {
         NSString *path = [stands stringByAppendingPathComponent:where];
         [files createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES
@@ -924,32 +947,66 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
                                                                          error:nil];
         [json(@[said(@[@{@"type": @"text", @"text": @"Answer NUM"}]),
                 @{@"type": @"result", @"subtype": @"success", @"is_error": @NO, @"result": @"Answer NUM",
-                  @"usage": @{@"output_tokens": @3}}]) writeToFile:[path stringByAppendingString:@".answer"]
-                                                         atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                  @"num_turns": @1, @"terminal_reason": @"completed", @"usage": @{@"output_tokens": @3}}])
+            writeToFile:[path stringByAppendingString:@".answer"] atomically:YES encoding:NSUTF8StringEncoding
+                  error:nil];
+        NSDictionary *nothing = @{@"input_tokens": @0, @"cache_creation_input_tokens": @0,
+                                  @"cache_read_input_tokens": @0, @"output_tokens": @0};
+        NSDictionary *theirs = @{@"type": @"result", @"subtype": @"success", @"is_error": @NO, @"num_turns": @0,
+                                 @"result": @"", @"duration_ms": @0, @"stop_reason": NSNull.null, @"usage": nothing,
+                                 @"origin": @{@"kind": @"task-notification"}, @"queued_turn_count": @0};
+        [json(@[@{@"type": @"system", @"subtype": @"task_notification", @"task_id": @"a5c1e9f30b7d2468e",
+                  @"status": @"failed", @"output_file": @"",
+                  @"summary": @"Background agent \"Look around\" didn't finish before the previous session ended"},
+                @{@"type": @"system", @"subtype": @"task_notification", @"task_id": @"bq7w2k4zd",
+                  @"tool_use_id": @"toolu_0001", @"status": @"stopped", @"output_file": @"",
+                  @"summary": @"Background shell command didn't finish before the previous session ended"}])
+            writeToFile:[path stringByAppendingString:@".reports"] atomically:YES encoding:NSUTF8StringEncoding
+                  error:nil];
+        [json(@[@{@"type": @"system", @"subtype": @"init"}, theirs])
+            writeToFile:[path stringByAppendingString:@".turn"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [json(@[@{@"type": @"system", @"subtype": @"init"},
+                said(@[@{@"type": @"tool_use", @"id": @"toolu_0002", @"name": kClaudeToolRead,
+                         @"input": @{kClaudeToolFilePath: @"notes.txt"}}]), theirs])
+            writeToFile:[path stringByAppendingString:@".turnread"] atomically:YES encoding:NSUTF8StringEncoding
+                  error:nil];
         [json(@[said(@[@{@"type": @"text", @"text": @"Looking at the cart."}])])
             writeToFile:[path stringByAppendingString:@".begun"] atomically:YES encoding:NSUTF8StringEncoding
                   error:nil];
-        NSString *script = [NSString stringWithFormat:@"#!/bin/sh\nn=0\nwhile IFS= read -r line; do\n  n=$((n+1))\n"
-            "  cat \"$0.early\"\n  if [ %d = 1 ]; then sleep 1; sed \"s/NUM/$n/g\" \"$0.answer\"; fi\n"
-            "  if [ %d = 2 ]; then sleep 0.5; cat \"$0.begun\"; sleep 2; sed \"s/NUM/$n/g\" \"$0.answer\"; fi\ndone\n",
-            answers, answers];
+        NSString *script = [NSString stringWithFormat:@"#!/bin/sh\nd=\"$0\"\nn=0\nwhile IFS= read -r line; do\n"
+            "  n=$((n+1))\n  case %d in\n"
+            "    0) cat \"$d.early\" ;;\n"
+            "    1) cat \"$d.early\"; sleep 1; sed \"s/NUM/$n/g\" \"$d.answer\" ;;\n"
+            "    2) cat \"$d.early\"; sleep 0.5; cat \"$d.begun\"; sleep 2; sed \"s/NUM/$n/g\" \"$d.answer\" ;;\n"
+            "    3) if [ $n = 1 ]; then cat \"$d.reports\" \"$d.turnread\" \"$d.turn\"; fi; sleep 0.3;"
+            " sed \"s/NUM/$n/g\" \"$d.answer\" ;;\n"
+            "    4) if [ $n = 1 ]; then cat \"$d.reports\" \"$d.turn\" \"$d.turnread\"; fi; sleep 0.3;"
+            " sed \"s/NUM/$n/g\" \"$d.answer\" ;;\n"
+            "    5) if [ $n = 1 ]; then cat \"$d.reports\" \"$d.turn\"; sleep 1.5; cat \"$d.turn\"; sleep 1; fi;"
+            " sed \"s/NUM/$n/g\" \"$d.answer\" ;;\n"
+            "    6) cat \"$d.reports\" \"$d.turn\" \"$d.turn\" ;;\n"
+            "    7) cat \"$d.reports\" \"$d.turn\" \"$d.turn\"; exit 0 ;;\n"
+            "  esac\ndone\n", answers];
         [script writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
         [files setAttributes:@{NSFilePosixPermissions: @0755} ofItemAtPath:path error:nil];
         return path;
     };
     // Two questions, the second asked the moment the first is told, and each one's answer, with whether the copy was
-    // still open after the first and how it stands once both are told.
+    // still open after the first and how it stands once both are told, and the steps each question's live line showed.
     NSArray *(^twoOf)(ClaudeAside *, NSString *) = ^NSArray *(ClaudeAside *aside, NSString *sessionId) {
         NSDictionary *mark = @{@"size": @1000, @"at": @1};
         NSMutableArray *got = [NSMutableArray array];
+        NSMutableArray *firstSteps = [NSMutableArray array], *secondSteps = [NSMutableArray array];
         __block NSString *second = nil;
         __block BOOL openAfterFirst = NO;
         NSString *first = [aside ask:@"Which file?" earlier:@[] running:nil sessionId:sessionId model:nil effort:nil
-                              folder:folder mark:mark step:nil done:^(NSDictionary *answer) {
+                              folder:folder mark:mark step:^(NSString *one) { [firstSteps addObject:one]; }
+                                done:^(NSDictionary *answer) {
             [got addObject:@[answer[@"state"] ?: NSNull.null, answer[@"text"] ?: NSNull.null]];
             openAfterFirst = aside.openSince[sessionId] != nil;
             second = [aside ask:@"And why?" earlier:@[] running:nil sessionId:sessionId model:nil effort:nil
-                         folder:folder mark:mark step:nil done:^(NSDictionary *again) {
+                         folder:folder mark:mark step:^(NSString *one) { [secondSteps addObject:one]; }
+                           done:^(NSDictionary *again) {
                 [got addObject:@[again[@"state"] ?: NSNull.null, again[@"text"] ?: NSNull.null]];
             }];
         }];
@@ -960,7 +1017,8 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         [aside end:sessionId];
         while (aside.openSince.count && until.timeIntervalSinceNow > 0)
             [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-        return @[got, @{@"open after the first": @(openAfterFirst), @"open after both": @(openAfter)}];
+        return @[got, @{@"open after the first": @(openAfterFirst), @"open after both": @(openAfter),
+                        @"steps": @[firstSteps, secondSteps]}];
     };
     ClaudeAside *patient = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"early/claude", 1)];
     say(@"A copy that writes an early empty result before each answer: each answer on its own question, in one copy",
@@ -973,6 +1031,26 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         twoOf(slow, @"6d8f0b2c-4e6a-4b83-8c5d-7e9f1a3b5c7d"));
     say(@"…one whose early result is all it writes: \"Didn't answer\" once the wait is up, its copy ended, the next "
         "question in a fresh one", twoOf(silent, @"5c7e9a1b-3d5f-4a72-9b4c-6d8e0f2a4b6c"));
+    ClaudeAside *reports = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"reports/claude", 3)];
+    say(@"A copy of a session with a command and an agent left running: their reports' two turns before the first "
+        "answer, the first reading a file, each answer on its own question, in one copy, the report's step never shown",
+        twoOf(reports, @"7e9a1c3d-5f7b-4c94-8d6e-9f0b2c4d6e8f"));
+    ClaudeAside *reportsLater = [[ClaudeAside alloc] initWithChecker:checker
+                                                             program:earlyFirst(@"reports-later/claude", 4)];
+    say(@"…the second report's turn reading it instead: each answer on its own question, in one copy; that step can "
+        "show until the answer's own, as nothing marks a later report's turn",
+        twoOf(reportsLater, @"8f0b2d4e-6a8c-4da5-9e7f-0a1c3d5e7f9a"));
+    ClaudeAside *apart = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"apart/claude", 5)];
+    apart.afterEarly = 2;
+    say(@"…the reports' turns 1.5 s apart and the answer 1 s after the second, waiting 2 s: it lands, the wait "
+        "counted from the last", twoOf(apart, @"9a1c3e5f-7b9d-4eb6-8f0a-1b2d4e6f8a0b"));
+    ClaudeAside *onlyReports = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"only/claude", 6)];
+    onlyReports.afterEarly = 1;
+    say(@"…the reports' turns and nothing more: \"Didn't answer\" once the wait is up, its copy ended, the next "
+        "question in a fresh one", twoOf(onlyReports, @"0b2d4f6a-8c0e-4fc7-9a1b-2c3e5f7a9b1c"));
+    ClaudeAside *ends = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"ends/claude", 7)];
+    say(@"…the reports' turns, then it ends: \"Didn't answer\" at once, the next question in a fresh one",
+        twoOf(ends, @"1c3e5a7b-9d1f-4ad8-8b2c-3d4f6a8b0c2d"));
     NSString *later = standInAt(@"versions/2.1.999", NO);
     askOf([[ClaudeAside alloc] initWithChecker:checker program:later], @"2c4e6a8b-0d1f-4e3a-9b5c-7d9f1a3c5e7b");
     say(@"A version not checked: never given it", runs(later));
@@ -1116,6 +1194,108 @@ static int PrintWritingWait(NSArray<NSString *> *arguments) {
         fprintf(stderr, "the writing back in %.3f s, the transcripts read in %.3f s\n", back - asked,
                 CFAbsoluteTimeGetCurrent() - asked);
     return 0;
+}
+
+// `Whozmove --print-guard-reads <cases.json>`: for each case {name, tool, input, folder}, what a request for your OK to
+// run that tool would say of the key file it reads (GuardWhy), or null, with the paths it found (GuardPaths), as JSON.
+// What kind of key file a path is comes from a stand-in for Storage's (KeyFileKind), as Storage's own test checks its
+// kinds: a .env (but a template), your shell's settings, an SSH key and AWS credentials in $HOME. Nothing is read but
+// links, which are followed.
+static int PrintGuardReads(NSArray<NSString *> *arguments) {
+    NSString *home = Home();
+    NSArray<NSString *> *hints = @[@".env", @".zshrc", @"id_", @"credentials", kClaudeCodeFolder];
+    NSDictionary *(^kind)(NSString *) = ^NSDictionary *(NSString *path) {
+        NSString *name = path.lastPathComponent;
+        if ([name hasSuffix:@".example"]) return nil;
+        if ([name isEqualToString:@".env"] || [name hasPrefix:@".env."])
+            return @{@"kind": @"env", @"words": @"a .env file"};
+        if ([path isEqualToString:[home stringByAppendingPathComponent:@".zshrc"]])
+            return @{@"kind": @"shell", @"words": @"your shell's settings"};
+        if ([path hasPrefix:[home stringByAppendingPathComponent:@".ssh/id_"]] && ![name hasSuffix:@".pub"])
+            return @{@"kind": @"ssh", @"words": @"an SSH private key"};
+        if ([path isEqualToString:[home stringByAppendingPathComponent:@".aws/credentials"]])
+            return @{@"kind": @"signIn", @"words": @"AWS credentials"};
+        return nil;
+    };
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    for (NSDictionary *each in AsList(ReadJSON(arguments.firstObject ?: @""))) {
+        NSString *tool = AsText(each[@"tool"]) ?: @"";
+        NSDictionary *input = AsRecord(each[@"input"]) ?: @{};
+        NSDictionary *found = GuardKeyFile(tool, input, AsText(each[@"folder"]), home, hints, kind);
+        out[AsText(each[@"name"]) ?: @""] = @{@"why": GuardWhy(found) ?: NSNull.null,
+                                              @"paths": GuardPaths(tool, input, hints)};
+    }
+    return PrintJSON(out);
+}
+
+// `Whozmove --print-guard-hold`: whether a held message sent again goes anyway (GuardGoesAnyway), at a few times from
+// its hold, before it too; what the row and Claude Code say of a hold (GuardHeldNote, GuardHeldReason) for one key
+// shown masked and one only shaped like a password; how many keys each message is held for, with a stand-in for
+// Keys' check; which sessions Keys is told a held message went in after all: sent again, then holding turned off
+// with another still in its window; and the flag the guard hook looks for, after each step from one made beside the app
+// to holding turned off. As JSON. Nothing is read, and only flags in the temporary folder are written, then taken
+// away.
+static int PrintGuardHold(void) {
+    double held = 1800000000;
+    NSMutableDictionary *goes = [NSMutableDictionary dictionary];
+    for (NSNumber *after in @[@-1, @0, @60, @119.9, @120, @120.1, @600])
+        goes[[NSString stringWithFormat:@"%@ s after", after]] = @(GuardGoesAnyway(held, held + after.doubleValue));
+    NSArray *keys = @[@{@"kind": @"OpenAI", @"masked": @"sk-…a1b2"},
+                      @{@"kind": @"a password set as DB_PASSWORD", @"masked": @""}];
+    // Each message checked as it comes: a stand-in for Keys' check that takes a moment, asked for a message, then at
+    // once for another of the same session's and one of another session's, all checked; then the held one sent again,
+    // which goes.
+    GuardHold *hold = [[GuardHold alloc] initWithFlag:[NSTemporaryDirectory()
+                                                      stringByAppendingPathComponent:@"guard-hold-sample/hold"]];
+    hold.keysIn = ^(NSString *text, void (^done)(NSArray *)) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)),
+                       dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ done(@[keys[0]]); });
+    };
+    NSMutableDictionary *checked = [NSMutableDictionary dictionary];
+    NSMutableArray *sent = [NSMutableArray array];
+    hold.sentAnyway = ^(NSString *session) {
+        @synchronized (sent) { [sent addObject:session]; }
+    };
+    dispatch_group_t all = dispatch_group_create();
+    void (^ask)(NSString *, NSString *, NSString *) = ^(NSString *name, NSString *session, NSString *text) {
+        dispatch_group_enter(all);
+        [hold keysToHold:text session:session done:^(NSArray *held) {
+            @synchronized (checked) { checked[name] = @(held.count); }
+            dispatch_group_leave(all);
+        }];
+    };
+    ask(@"first", @"s1", @"one message");
+    ask(@"the same session's next, while the first is checked: checked too", @"s1", @"another message");
+    ask(@"another session's, meanwhile", @"s2", @"a third message");
+    dispatch_group_wait(all, DISPATCH_TIME_FOREVER);
+    ask(@"the first sent again", @"s1", @"one message");
+    dispatch_group_wait(all, DISPATCH_TIME_FOREVER);
+    NSArray *sentAgain = [sent copy];
+    hold.keysIn = nil;
+    NSArray *turnedOff = [sent subarrayWithRange:NSMakeRange(sentAgain.count, sent.count - sentAgain.count)];
+    // The flag: left as it is by one made beside the app (a print or helper run's), and put as Keys says once the app
+    // starts it.
+    NSString *flag = [NSTemporaryDirectory() stringByAppendingPathComponent:@"guard-hold-sample/flag/hold"];
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *(^there)(void) = ^NSString * { return [files fileExistsAtPath:flag] ? @"there" : @"gone"; };
+    [files createDirectoryAtPath:flag.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil
+                           error:nil];
+    [files createFileAtPath:flag contents:NSData.data attributes:nil];
+    GuardHold *beside = [[GuardHold alloc] initWithFlag:flag];
+    NSMutableDictionary *flags = [NSMutableDictionary dictionary];
+    flags[@"1 one made while the app holds"] = there();
+    [beside start];
+    flags[@"2 started, Keys not holding"] = there();
+    GuardHold *holding = [[GuardHold alloc] initWithFlag:flag];
+    holding.keysIn = ^(NSString *text, void (^done)(NSArray *)) { done(@[]); };
+    [holding start];
+    flags[@"3 started, Keys holding already"] = there();
+    holding.keysIn = nil;
+    flags[@"4 holding turned off"] = there();
+    [files removeItemAtPath:flag.stringByDeletingLastPathComponent error:nil];
+    return PrintJSON(@{@"goesAnyway": goes, @"note": GuardHeldNote(keys), @"reason": GuardHeldReason(keys),
+                       @"noKeyNamed": GuardHeldNote(@[@{}]), @"keysHeld": checked, @"flag": flags,
+                       @"sentAnyway": @{@"sent again": sentAgain, @"holding turned off": turnedOff}});
 }
 
 // `Whozmove --print-spent <transcript>`: what a transcript's replies and its sub-agents' (in the folder beside it) used
@@ -1278,7 +1458,6 @@ static int PrintPluginInstall(NSArray<NSString *> *arguments) {
                         "modules/claude-code/tests/test.sh does\n");
         return 2;
     }
-    MachineFilesInHome = YES;
     NSMutableArray<NSString *> *rest = [arguments mutableCopy];
     NSString *answer = nil;
     NSUInteger at = [rest indexOfObject:@"--answer"];
@@ -1994,8 +2173,8 @@ static int PrintAnswerFor(Core *core, NSArray<NSString *> *arguments) {
 }
 
 // `Whozmove --print-record-how <transcript>`: for each line of a sample transcript, by its uuid, how Keys is told it
-// got there (AgentRecords' about:line:): sent (you sent it), read (a tool read or returned it), wrote (Claude wrote
-// it), or nobody when it doesn't say. Then quit.
+// got there (AgentRecords' about:line:): sent (you sent it), held (a hook held it back, never sent), read (a tool read
+// or returned it), wrote (Claude wrote it), or nobody when it doesn't say. Then quit.
 static int PrintRecordHow(NSArray<NSString *> *arguments) {
     if (arguments.count < 1) {
         fprintf(stderr, "usage: --print-record-how <transcript>\n");
@@ -2217,6 +2396,19 @@ static int PrintReads(NSArray<NSString *> *arguments) {
     drops[@"a writing's title shaped like a key"] = keptAnyway ? @"kept"
         : [files fileExistsAtPath:secretFile] ? @"not kept, what was kept before still there"
                                               : @"not kept, and what was kept before has gone";
+    // A title with a password in a link, which the record's JSON must hold as written for it to be seen: not kept, and
+    // what was kept before goes, so it's the key's check that kept it out.
+    NSString *linked = [folder stringByAppendingString:@"-link-shaped"];
+    NSString *linkedFile = [linked stringByAppendingPathComponent:keptFile.lastPathComponent];
+    [files createDirectoryAtPath:linked withIntermediateDirectories:YES attributes:nil error:nil];
+    [files copyItemAtPath:keptFile toPath:linkedFile error:nil];
+    named[@"title"] = [@"Point it at postgres://app:" stringByAppendingString:@"Q4mZ8rT2wX6y@db.example.com"];
+    titled[writing] = named;
+    keyShaped[@"writings"] = titled;
+    BOOL linkKept = KeepRead(linked, KeptRead(keyShaped, sid, version));
+    drops[@"a writing's title with a password in a link"] = linkKept ? @"kept"
+        : [files fileExistsAtPath:linkedFile] ? @"not kept, what was kept before still there"
+                                              : @"not kept, and what was kept before has gone";
 
     // What a prune takes away, with the session listed, then not: one for a transcript that isn't there, and one not
     // named for a session, always; this session's, once it isn't listed and was kept longer ago than that keeps.
@@ -2261,8 +2453,8 @@ static int PrintDontWaitFiles(Core *core) {
         [files createDirectoryAtPath:AppDir(dir) withIntermediateDirectories:YES
                           attributes:@{NSFilePosixPermissions: @0700} error:nil];
     for (NSString *sessionId in @[@"s-on", @"s-off"]) SetStopsWaiting(sessionId, YES);
-    NSData *record = [NSJSONSerialization dataWithJSONObject:@{kDontWaitKey: @{@"at": @1}} options:0 error:nil];
-    [record writeToFile:AppDir(@"allowed/s-on.json") atomically:YES];
+    // Written as the app writes it, sealed, so it stands for a switch turned on (Allowed's records are sealed).
+    [core.allowed writeRecordsForPrinting:@{kDontWaitKey: @{@"at": @1}} session:@"s-on"];
     NSArray *(^now)(void) = ^NSArray * {
         return [[files contentsOfDirectoryAtPath:AppDir(@"dont-wait") error:nil]
                    sortedArrayUsingSelector:@selector(compare:)];
@@ -2507,6 +2699,8 @@ NSDictionary<NSString *, PrintMode> *ClaudeCodePrintModes(void) {
         @"--print-results": ^(Core *core, NSArray *a) { return PrintResults(a); },
         @"--print-usage": ^(Core *core, NSArray *a) { return PrintUsage(a); },
         @"--print-spent": ^(Core *core, NSArray *a) { return PrintSpent(a); },
+        @"--print-guard-reads": ^(Core *core, NSArray *a) { return PrintGuardReads(a); },
+        @"--print-guard-hold": ^(Core *core, NSArray *a) { return PrintGuardHold(); },
         @"--print-reply": ^(Core *core, NSArray *a) { return PrintReply(a); },
         @"--print-between-steps": ^(Core *core, NSArray *a) { return PrintBetweenSteps(); },
         @"--print-aside": ^(Core *core, NSArray *a) { return PrintAside(core, a); },

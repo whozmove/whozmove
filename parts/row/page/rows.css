@@ -373,3 +373,13 @@
 .step-now.busy { background: var(--working-dot); }
 /* An idle job's step a notch stronger than the idle dot, so it stands apart from what's done, as a busy one does. */
 .step-now.idle { background: var(--faint); }
+/* A track filled to how far several are together (stepTrackHTML's fill: a module's row that stands for several
+   sessions), no step marked. */
+.step-track.filled > .step-done { width: var(--fill); }
+/* The work's key after a row's name (core.slots.key): a tag, as a pull request's number is. */
+.tag-key { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: 6px; padding: 0 5px;
+           height: 17px; border-radius: var(--radius-small); font-size: var(--size-meta); font-weight: 400;
+           color: var(--muted); box-shadow: inset 0 0 0 1px var(--edge); }
+/* A row whose title line has little room (`tight`, a module's: one that stands for several sessions, and its
+   sessions'): its name is cut before what follows it, never past the track and the time, which keep theirs. */
+.row.tight > .main > .line1 > .name { flex-shrink: 1; min-width: 0; max-width: 40ch; }

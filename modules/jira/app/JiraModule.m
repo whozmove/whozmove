@@ -39,6 +39,8 @@ static const NSTimeInterval kPrioritiesKept = 60 * 60, kPrioritiesAgain = 10 * 6
 // "site project type" → {at, fields}: the fields a type of a project's tickets takes one option of, kept an hour.
 @property (strong) NSMutableDictionary<NSString *, NSDictionary *> *optionFields;
 @property (strong) NSDate *slowUntil;  // Atlassian asked to slow down until then
+// The signed-in account's id, read once a sign-in when a ticket is first assigned to you, and forgotten with it.
+@property (copy) NSString *accountId;
 @property (assign) BOOL copiedAsk;
 // What opens Atlassian's page for you: your browser, but in Jira's tests, which follow the page themselves.
 @property (copy) void (^opener)(NSURL *page);
@@ -104,6 +106,7 @@ static const NSTimeInterval kPrioritiesKept = 60 * 60, kPrioritiesAgain = 10 * 6
         [self.server reset];
         if (state != TrackerSignedIn) return done(state, why);
         self.knownSites = nil;
+        self.accountId = nil;
         [self loadSites:^(TrackerAnswer *answer) { done(self.account.state, self.account.why); }];
     }];
 }
@@ -114,6 +117,7 @@ static const NSTimeInterval kPrioritiesKept = 60 * 60, kPrioritiesAgain = 10 * 6
     [self.account signOut];
     [self.server reset];
     self.knownSites = nil;
+    self.accountId = nil;
     [self.boards removeAllObjects];
     [self.priorities removeAllObjects];
 }
@@ -436,12 +440,31 @@ static const NSTimeInterval kPrioritiesKept = 60 * 60, kPrioritiesAgain = 10 * 6
 }
 
 - (void)create:(NSDictionary *)draft site:(NSString *)site done:(TicketDone)done {
+    // Assigned to you: your account's id read first, which stops it before anything is made when it can't be.
+    if ([draft[@"assignToYou"] isEqual:@YES])
+        return [self accountIdOn:site done:^(NSString *accountId, TrackerAnswer *answer) {
+            if (!accountId) {
+                // Nothing was sent: said so, so it's never taken for a ticket that may have been made.
+                TrackerAnswer *stopped = [TrackerAnswer end:answer.end why:answer.why];
+                stopped.retryAt = answer.retryAt;
+                stopped.nothingMade = YES;
+                return done(nil, stopped);
+            }
+            NSMutableDictionary *next = [draft mutableCopy];
+            [next removeObjectForKey:@"assignToYou"];
+            next[@"assignee"] = accountId;
+            [self create:next site:site done:done];
+        }];
     NSMutableDictionary *arguments = [@{@"cloudId": JiraCloudId(site), @"projectKey": AsText(draft[@"group"]) ?: @"",
                                         @"issueType": AsText(draft[@"type"]) ?: @"Task",
                                         @"summary": AsText(draft[@"title"]) ?: @""} mutableCopy];
     if (AsText(draft[@"description"])) arguments[@"description"] = draft[@"description"];
     if (AsText(draft[@"priority"])) arguments[@"priority"] = draft[@"priority"];
     if (JiraIsKey(AsText(draft[@"parent"]))) arguments[@"parent"] = draft[@"parent"];
+    if (AsText(draft[@"assignee"])) arguments[@"assignee_account_id"] = draft[@"assignee"];
+    NSMutableArray *labels = [NSMutableArray array];
+    for (id label in AsList(draft[@"labels"]) ?: @[]) if (AsText(label).length) [labels addObject:label];
+    if (labels.count) arguments[@"additional_fields"] = @{@"labels": labels};
     [self call:kJiraToolCreate arguments:arguments again:NO done:^(id value, TrackerAnswer *answer) {
         NSString *key = AsText(AsRecord(value)[@"key"]) ?: AsText(AsRecord(AsRecord(value)[@"data"])[@"key"]);
         if (!answer.ok || !JiraIsKey(key))
@@ -564,6 +587,122 @@ static const NSTimeInterval kPrioritiesKept = 60 * 60, kPrioritiesAgain = 10 * 6
         if (!ticket) return done(nil, read.ok ? [TrackerAnswer end:TrackerEndFailed why:@"Couldn't read it now"] : read);
         ticket.moves = JiraMovesIn(issue);
         [self place:ticket priority:JiraPriorityIdOf(issue) done:^{ done(ticket, [TrackerAnswer done]); }];
+    }];
+}
+
+// ---- Tickets that start by themselves (JiraFacts says which of these shapes are assumed) ----
+
+- (void)groupsOn:(NSString *)site done:(void (^)(NSArray<TicketGroup *> *, TrackerAnswer *))done {
+    if (!JiraIsSite(site)) return done(@[], [TrackerAnswer end:TrackerEndNotFound why:@"That isn't a Jira site"]);
+    [self projectsOn:site from:0 into:[NSMutableArray array] done:done];
+}
+
+// A page of the projects you can see at a time, until the last page or kJiraProjectsPages of them: a site with more
+// says so, so the list isn't taken as whole. A page after the first that fails keeps those read before it.
+- (void)projectsOn:(NSString *)site from:(NSInteger)start into:(NSMutableArray<TicketGroup *> *)found
+              done:(void (^)(NSArray<TicketGroup *> *, TrackerAnswer *))done {
+    [self callDeferred:kJiraToolProjects write:NO site:site
+                inputs:@{@"startAt": @(start), @"maxResults": @(kJiraProjectsMost)}
+                  done:^(id value, TrackerAnswer *answer) {
+        if (!answer.ok && !found.count) return done(@[], answer);
+        NSArray<TicketGroup *> *page = answer.ok ? JiraProjectsIn(value) : @[];
+        NSSet *had = [NSSet setWithArray:[found valueForKey:@"groupId"]];
+        for (TicketGroup *group in page) if (![had containsObject:group.groupId]) [found addObject:group];
+        BOOL full = page.count >= (NSUInteger)kJiraProjectsMost && !JiraIsLastPage(value);
+        NSInteger next = start + kJiraProjectsMost;
+        if (answer.ok && full && next < kJiraProjectsMost * kJiraProjectsPages)
+            return [self projectsOn:site from:next into:found done:done];
+        TrackerAnswer *told = [TrackerAnswer done];
+        told.more = !answer.ok || full;
+        done(found, told);
+    }];
+}
+
+- (void)statesIn:(NSString *)group site:(NSString *)site done:(void (^)(NSArray<NSDictionary *> *, TrackerAnswer *))done {
+    if (!JiraIsSite(site) || !JiraYoursJQL(group, @"x", nil))
+        return done(@[], [TrackerAnswer end:TrackerEndNotFound why:@"That isn't a Jira project"]);
+    [self callDeferred:kJiraToolStatuses write:NO site:site inputs:@{@"projectIdOrKey": group}
+                  done:^(id value, TrackerAnswer *answer) {
+        // Not found is the project here, not a ticket.
+        if (answer.end == TrackerEndNotFound)
+            answer = [TrackerAnswer end:TrackerEndNotFound why:@"There's no such Jira project, or it isn't yours to see"];
+        done(answer.ok ? JiraOpenStatusesIn(value) : @[], answer);
+    }];
+}
+
+- (void)yours:(NSString *)group label:(NSString *)label state:(NSString *)stateId site:(NSString *)site
+        after:(NSString *)page done:(TicketsDone)done {
+    NSString *jql = JiraYoursJQL(group, label, stateId);
+    if (!jql || !JiraIsSite(site))
+        return done(@[], [TrackerAnswer end:TrackerEndNotFound why:@"That isn't a Jira project"]);
+    NSMutableDictionary *arguments = [@{@"cloudId": JiraCloudId(site), @"jql": jql, @"maxResults": @(kJiraSearchMost),
+                                        @"view": kJiraReadView} mutableCopy];
+    if (page.length) arguments[@"nextPageToken"] = page;
+    [self call:kJiraToolSearch arguments:arguments again:NO done:^(id value, TrackerAnswer *answer) {
+        if (!answer.ok) return done(@[], answer);
+        NSMutableArray *found = [NSMutableArray array];
+        for (NSDictionary *issue in JiraIssuesIn(value)) {
+            Ticket *ticket = JiraTicketFrom(issue, site);
+            if (ticket) [found addObject:ticket];
+        }
+        TrackerAnswer *told = [TrackerAnswer done];
+        NSString *next = JiraNextPageIn(value);
+        // A page that names the one it was asked for as its next adds nothing more: it's the last.
+        told.nextPage = next && ![next isEqual:page] && !JiraIsLastPage(value) ? next : nil;
+        done(found, told);
+    }];
+}
+
+- (void)yourIdOn:(NSString *)site done:(void (^)(NSString *, TrackerAnswer *))done {
+    [self accountIdOn:site done:done];
+}
+
+// The signed-in account's id, read once a sign-in.
+- (void)accountIdOn:(NSString *)site done:(void (^)(NSString *accountId, TrackerAnswer *answer))done {
+    if (self.accountId) return done(self.accountId, [TrackerAnswer done]);
+    [self call:kJiraToolMe arguments:@{} again:NO done:^(id value, TrackerAnswer *answer) {
+        NSString *accountId = answer.ok ? JiraAccountIdIn(value) : nil;
+        if (accountId) self.accountId = accountId;
+        done(accountId, accountId ? [TrackerAnswer done]
+                                  : answer.ok ? [TrackerAnswer end:TrackerEndFailed why:@"Couldn't tell who you are in Jira"]
+                                              : answer);
+    }];
+}
+
+- (void)label:(NSString *)key site:(NSString *)site with:(NSString *)label assignToYou:(BOOL)assign
+         done:(TicketDone)done {
+    if (!JiraIsKey(key) || !JiraIsSite(site) || !JiraYoursJQL(@"X", label, nil))
+        return done(nil, [TrackerAnswer end:TrackerEndNotFound why:@"That isn't a Jira ticket"]);
+    if (self.account.readsOnly) return done(nil, [TrackerAnswer end:TrackerEndSignIn why:kJiraReadsOnly]);
+    // Read first: the labels it has go back with the new one, as Jira takes the field whole, and whom it's assigned to
+    // decides whether it may be assigned to you. A read that doesn't say its labels sends nothing, as the field sent
+    // whole would wipe those it has.
+    [self read:key site:site withSteps:^(Ticket *ticket, TrackerAnswer *read, id steps) {
+        if (!ticket) return done(nil, read);
+        if (!ticket.labels) {
+            TrackerAnswer *unread = [TrackerAnswer end:TrackerEndFailed
+                                                   why:[NSString stringWithFormat:@"Couldn't read %@'s labels", key]];
+            unread.nothingMade = YES;
+            return done(ticket, unread);
+        }
+        [self accountIdOn:site done:^(NSString *me, TrackerAnswer *who) {
+            if (!me) return done(ticket, who);
+            NSString *holder = ticket.assignedTo.personId;
+            if (assign && holder.length && ![holder isEqualToString:me])
+                return done(ticket, [TrackerAnswer end:TrackerEndRefused
+                                                   why:[NSString stringWithFormat:@"%@ is assigned to someone else", key]]);
+            NSMutableDictionary *fields = [NSMutableDictionary dictionary];
+            if (![ticket.labels containsObject:label])
+                fields[@"labels"] = [ticket.labels arrayByAddingObject:label];
+            if (assign && !holder.length) fields[@"assignee"] = @{@"accountId": me};
+            if (!fields.count) return done(ticket, [TrackerAnswer done]);
+            [self call:kJiraToolEdit arguments:@{@"cloudId": JiraCloudId(site), @"issueIdOrKey": key, @"fields": fields}
+                 again:NO done:^(id value, TrackerAnswer *edited) {
+                if (!edited.ok) return done(ticket, edited);
+                PanelLog(@"Jira: %@ labelled%@", key, fields[@"assignee"] ? @" and assigned" : @"");
+                [self read:key site:site done:done];
+            }];
+        }];
     }];
 }
 
@@ -851,6 +990,57 @@ int PrintJiraTalk(NSString *site, NSArray<NSString *> *steps) {
                                     @"parent": @"PAY-120"};
             [jira create:draft site:site done:^(Ticket *ticket, TrackerAnswer *answer) {
                 printf("%s: %s\n", Said(answer).UTF8String, ticket.key.UTF8String ?: "no key");
+                finished = YES;
+            }];
+        } else if ([verb isEqualToString:@"labelled"]) {
+            // A new ticket made labelled whozmove and assigned to you, as one a conversation makes is.
+            NSDictionary *draft = @{@"group": @"PAY", @"type": @"Task", @"title": @"Saved cards vanish after an update",
+                                    @"labels": @[@"whozmove"], @"assignToYou": @YES};
+            [jira create:draft site:site done:^(Ticket *ticket, TrackerAnswer *answer) {
+                printf("%s: %s%s\n", Said(answer).UTF8String, ticket.key.UTF8String ?: "no key",
+                       answer.nothingMade ? ", nothing sent" : "");
+                finished = YES;
+            }];
+        } else if ([verb isEqualToString:@"projects"]) {
+            [jira groupsOn:site done:^(NSArray<TicketGroup *> *groups, TrackerAnswer *answer) {
+                printf("%s, %lu projects%s\n", Said(answer).UTF8String, (unsigned long)groups.count,
+                       answer.more ? ", and more" : "");
+                for (TicketGroup *g in groups) printf("  %s %s (%s)\n", g.groupId.UTF8String, g.name.UTF8String,
+                                                      g.kind.UTF8String);
+                finished = YES;
+            }];
+        } else if ([verb isEqualToString:@"statuses"]) {
+            [jira statesIn:rest site:site done:^(NSArray<NSDictionary *> *states, TrackerAnswer *answer) {
+                printf("%s: %s\n", Said(answer).UTF8String, Line(states).UTF8String);
+                finished = YES;
+            }];
+        } else if ([verb isEqualToString:@"yours"]) {
+            // `yours PAY [status id]`: every page in turn, as a pass reads them.
+            NSString *group = words.count > 1 ? words[1] : @"", *status = words.count > 2 ? words[2] : nil;
+            __block void (^next)(NSString *) = nil;
+            __block int pages = 0;
+            next = ^(NSString *page) {
+                [jira yours:group label:@"whozmove" state:status site:site after:page
+                       done:^(NSArray<Ticket *> *tickets, TrackerAnswer *answer) {
+                    NSMutableArray *keys = [NSMutableArray array];
+                    for (Ticket *t in tickets) [keys addObject:[NSString stringWithFormat:@"%@ %@ %@", t.key,
+                                                                 t.state.name, Line(t.labels)]];
+                    printf("page %d: %s, %s%s\n", ++pages, Said(answer).UTF8String, Line(keys).UTF8String,
+                           answer.nextPage ? ", and a next page" : "");
+                    if (answer.nextPage && pages < 10) return next(answer.nextPage);
+                    next = nil;  // the last page: the block lets go of itself
+                    finished = YES;
+                }];
+            };
+            next(nil);
+        } else if ([verb isEqualToString:@"label"]) {
+            // `label PAY-142 [assign]`: labelled whozmove, and assigned to you with `assign`.
+            BOOL assign = words.count > 2 && [words[2] isEqualToString:@"assign"];
+            [jira label:words.count > 1 ? words[1] : @"" site:site with:@"whozmove" assignToYou:assign
+                   done:^(Ticket *ticket, TrackerAnswer *answer) {
+                printf("%s; its labels: %s, assigned to %s\n", Said(answer).UTF8String,
+                       ticket.labels ? Line(ticket.labels).UTF8String : "not said",
+                       ticket.assignedTo.personId.UTF8String ?: "no one");
                 finished = YES;
             }];
         } else if ([verb isEqualToString:@"signout"]) {

@@ -25,16 +25,21 @@ and offers the way a compaction goes in to Compact at Breaks (modules/compact-at
   Let It Deploy, May Send Back Plans, May Answer Questions, May Approve Plans), its line saying what it does, or why it can't be turned on now (the switch's
   `whyNot`), or, while it's on, what it has done so far, when its module says (`says`). They type
   nothing into the session, so they're there whatever the menu says above; turning one off always can be. A greyed one
-  has a way past its reason under it when its module has one (Set Up Deploy…). Above them, once Whozmove has
-  restarted, one item, titled "Turn Back On" and each switch the core's Allowed still holds from before the restart
-  (`waitingFor:`) by name, and the folder for those kept for one, with the line "They went off as Whozmove restarted",
-  turns those back on with one press (`bringBack:`, which checks again what ticking checks); it names only those
-  that can come back now, and is greyed with the reason the press would give (`bringableFor:among:why:`) only when
-  none can. A switch's reason has its way
-  past under it when its module gives one (`wayTitle`, or `wayTitleFor` the row), under a dash too. A switch kept for the row's folder that's off for it now (Allowed's
-  `keptFolder:for:`) shows a dash on every row in that folder, with "Kept for <folder>, off now" and why; a press on it,
-  as on a ticked one, turns it off, decided from what Allowed holds at the press, never from how the item was drawn.
-  Its items are the only way a switch goes on (tests/checks.sh holds to it).
+  has a way past its reason under it when its module has one (Set Up Deploy…). Above them, once Whozmove has restarted,
+  or couldn't check them after it started afresh, one item, titled "Turn Back On" and each switch the core's Allowed
+  still holds from before the restart (`waitingFor:`) by name, and the folder for those kept for one, with the line
+  "They went off as Whozmove restarted, or couldn't check them", turns those back on with one press (`bringBack:`, which
+  checks again what ticking checks); it names only those that can come back now, and is greyed with the reason the press
+  would give (`bringableFor:among:why:`) only when none can. A switch's reason has its way past under it when its module
+  gives one (`wayTitle`, or `wayTitleFor` the row), under a dash too. A switch kept for the row's folder that's off for
+  it now (Allowed's `keptFolder:for:`) shows a dash on every row in that folder, with "Kept for <folder>, off now" and
+  why; a press on it, as on a ticked one, turns it off, decided from what Allowed holds at the press, never from how the
+  item was drawn. Its items are the only way a switch goes on (tests/checks.sh holds to it). When another app changed
+  the file that allowed them (Allowed's `changedByAnotherApp:`), the row says so in a line of its own, worded here
+  (`switchesChanged`, `SwitchesChangedLine`), with **Open the Menu**, and each switch's line says "Changed by another
+  app, so it's off", and **Leave Them Off**, above them, keeps them off and takes the row's line away (Allowed's
+  `leaveOff:`). While Whozmove can't check them just now (the Keychain locked), they're greyed, with why, and come back
+  by themselves.
 - `app/Command.m`: one slash command, from going in to its end.
 - `app/CompactTime.m`: whether now is a natural break to compact a session (`CompactTime`, a plain function), the one
   rule the ring's "Compact now" and Compact at Breaks (modules/compact-at-breaks) both go by, on each row as its

@@ -1,6 +1,6 @@
 # List
 
-The list of sessions: the rows read once a second and sent to the page, what each session is and whose move it is,
+The list of sessions: the rows read as they change and sent to the page, what each session is and whose move it is,
 the order they're shown in, drawing the list again as they change, and what a press or a key does on it.
 
 ## What it shows
@@ -14,9 +14,15 @@ the order they're shown in, drawing the list again as they change, and what a pr
 
 ## What it owns
 
-- `app/Rows.h`, `app/Rows.m`: the rows, read once a second and whenever one has something new to show (`start`,
-  `refresh`, `read:`): the sessions on their own queue, from the agents and the hosts, then each module's part of every
-  row, phase by phase on the main thread, then sent to the page (`update:`).
+- `app/Rows.h`, `app/Rows.m`: the rows (`start`, `refresh`, `readSoon`, `readAt:`, `read:`): the sessions on their own
+  queue, from the agents and the hosts, then each module's part of every row, phase by phase on the main thread, then
+  sent to the page (`update:`) when they differ from the last sent. Each second's beat reads them (`RowsReadDue`) once
+  something they're read from may have changed (a folder a module names, `ReadsFrom`, as macOS tells it:
+  app/shared/FolderWatch; a listed session's process ending, or paused and carried on, as the kernel tells it:
+  app/shared/ProcessWatch; a module's `readSoon`; or the moment a module asked for with `readAt:`, for what changes with
+  time alone), while a session works, while you use an app that says which session it shows, while a folder can't be
+  watched, and every 5 seconds otherwise; between reads it only moves the page's clocks on (`tick`). A press, or what
+  should show at once, reads them at once (`refresh`).
 - `page/whose-move.js`: what each session is (`classify`), whether you've read its reply and since when you've been on
   it (`isRead`, `stillToRead`, `onItAt`, `stillOnIt`, `waitsOnYou`, `turnSince`), the list's order (`placeRows`,
   `lastActive`, `steady`) and its groups (`listGroups`: a module's on top, `core.topGroups`, then every project,

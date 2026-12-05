@@ -1,5 +1,97 @@
 # Changelog
 
+## Unreleased
+
+### Installing and setting up
+
+- **A new version restarts Whozmove by itself.** When Homebrew puts a newer Whozmove in while it keeps running (its own
+  quit of Whozmove didn't go through), the line says so, and Whozmove restarts into it once you've stepped off the
+  panel, opening in the background so the app you're typing in keeps the keyboard, where before the line waited for your
+  Restart. It waits while the panel is hidden, while something is still going into a session, and while something waits
+  for your answer, when the line offers **Restart Now**; and while a session has a switch on, such as May Answer
+  Questions, only your **Restart Now** restarts it, and each button that restarts says which switch goes off for which
+  session. It restarts by itself once per version: should the copy that opens still be the old one, the line says so,
+  with **Restart**. A copy running from another folder than Homebrew's says where Homebrew's is, with **Open It**, or,
+  when Whozmove isn't there, the command that puts it in again, with **Copy Command**.
+
+### The panel
+
+- **Sessions in macOS's Terminal.** Pressing one opens its own tab, the row shows when you're on it, and the model,
+  effort, mode, Compact and side chat type into it, as in Ghostty and iTerm2. New conversations can start in a new
+  Terminal window. macOS asks once to let Whozmove control Terminal, and typing there needs Accessibility.
+- **No password in a task or a message.** A task, an inbox message or what Whozmove keeps of a session's reads is
+  turned down, or not kept, when it holds a password or a secret set by its name (`DB_PASSWORD=…`), a sign-in token
+  (a JWT), a link with a password in it, a password given to curl or mysql, a Basic sign-in or a Slack webhook, as it
+  was for a provider's key. A value that only stands in for one still goes: `${DB_PASSWORD}`, `process.env.X`, a
+  file's path, a key shown masked, a sample's `your-api-key-here`, and a local database's default sign-in. The session
+  is told which it found, never any of it, and to say where it's kept instead.
+- **A job's steps on its card.** A team's job shows its steps as a line of circles on its row's details and on Team
+  Board's card: those done grey with a check, the one it's at larger, in the colour of whose move it is, each named
+  under its circle up to six (past six, only the one shown). Under the line, the step it's at, who works on it, and on a
+  step of yours what moves it on; press another circle for that step, a step to come by its order (Next, 2nd from now),
+  never a time.
+- **A closed conversation keeps its ticket.** A conversation that has ended, listed for Resume, still shows its
+  ticket after Whozmove starts again, and is offered it back with Use It once it runs again.
+- **A team's tasks in One Task by their job's priority.** With **Show Teams** ticked (Working on Whozmove ▸), a task
+  from a team's session with no ticket priority takes its job's: Critical and P0 rank alongside a ticket's Highest and
+  High and are to do now, and its head says which ("From Wren · P0"). Before, only a team chief's pick for a member did.
+- **A team's areas.** With **Show Teams** ticked (Working on Whozmove ▸), when the team file names a project's areas,
+  each area is one row in its project: with one session in it, that session's row, named for the area; with several, a
+  row of its own, "Checkout · 3 sessions", its track filled to how far they are together, and the ask of the one that
+  needs you most. Rest on its count or its track, or press the count, and its sessions come in under it, its ask moving
+  down onto its own session's row. A team job's details lead with its ticket's key, else its job's id, which a row with
+  no ticket shows after its name too; they say how long it has waited on you, and name a file another session in its
+  area is changing too.
+- **What you've allowed is sealed.** Deploy's commands and the switches at the foot of a session's mode menu are checked
+  against a key Whozmove keeps in your Keychain: one another app changed, or an older copy put back, counts for nothing,
+  and its row says so. After this update, each Deploy command needs your OK again at your next press of Deploy, its
+  set-up card showing it whole for you to check it's yours, and the switches you had on are offered back in their mode
+  menu, under **Turn Back On**. Nothing asks you for anything: a key Whozmove can't use is replaced by itself, and then
+  too each Deploy command needs your OK again and the switches are offered back.
+
+### Storage
+
+- **A request that reads a key file says so.** A request for your OK that reads a .env file, your shell's settings, a
+  sign-in file Keys knows, an SSH key or Claude Code's own settings says on its row why that matters: "Keys are often
+  kept in a .env file: what Claude reads goes to Anthropic." A template (`.env.example`), running your shell's settings
+  and signing in with an SSH key don't count. **Ask before Claude reads key files**, on Storage's page, turns it off.
+- **Hold back a message with a key in it.** Turn on **Hold back messages with keys** on Storage's page, and a message
+  you send a session with a key in it (or a password set by its name) isn't sent: Claude Code says why, naming only
+  the key's kind and how it starts and ends, and the row says it's held. Send it again unchanged within 2 minutes to
+  send it anyway. It's checked on your Mac, the way Keys looks, and only while Whozmove is running. Keys lists a key
+  from a held message apart, under **Held back**: it was never sent, so there's no need to replace it.
+
+### Fixes
+
+- **"Switch model?" shows on a terminal session's row again.** Changing a session's model from its row's menu, when
+  switching would re-read the conversation, asks on the row with **Keep** and **Switch**. Since 0.2.0 the row showed
+  nothing for a minute and then sent you to the terminal to answer.
+- **Storage no longer makes macOS ask about your Music, Photos or other apps' data.** Without Full Disk Access, the
+  map, Clean up and Keys leave Desktop, Documents, Downloads, Movies, Music and Pictures closed. In Library they open
+  only your tools' caches and Xcode's files, and show the rest as one **Other folders**. No Photos, Music or TV library
+  is opened anywhere. What waits for Full Disk Access, including a project inside or holding those folders, says why and
+  offers **Allow Access**, which now lists Whozmove in System Settings with its switch off, ready for you to turn on.
+- **On macOS 27, Storage sees Full Disk Access once you allow it.** The map, Clean up and Keys then look inside
+  Desktop, Documents and the rest, and Keys in Downloads, where before they stayed closed as if it weren't allowed.
+- **Uses less energy still with many sessions open.** For a checkout no session runs in that only a session in a folder
+  above it edited, Whozmove runs git only when a session edits there, when one ends a turn while work there isn't yet
+  committed, pushed or in a pull request, when its branch is switched, or when you come to its row, and its numbers
+  catch up at those times, or as you open them. With nothing at work, it reads its sessions only once something they
+  show may have changed, as macOS tells it, or a request comes or goes, and every 5 seconds otherwise, rather than every
+  second; each second while you use a terminal or Claude Desktop, as before. A session paused, carried on, ended or
+  crashed shows at the next second, and so do a checkout's numbers once git has them; a branch switched outside a
+  terminal shows within 5 seconds while nothing works.
+- **Asks GitHub about a branch's pull request only when the answer can have changed.** For a branch other than the
+  default, Whozmove asks once a minute for 5 minutes after a push, and while you're at the Mac with the panel showing,
+  once a minute while a session works there and every 15 minutes otherwise, rather than every minute round the clock.
+  While you're away or the panel is hidden, it asks only after a push or a branch switch, and nothing about the pull
+  requests a session made or worked on; what came due is asked as you come back. Resting on a row's **No pull
+  request** asks at once.
+- **A waiting session wakes for comments on its pull request only once you've told it to.** An approval, a review
+  asking for changes, a merge or a close still wakes it.
+- **A side question gets its answer while the session works in the background.** Asked while a command or an agent it
+  started is still running, it waits for its own answer instead of saying "Didn't answer" at once.
+
 ## 0.3.0 - 2026-11-14
 
 ### Installing and setting up
@@ -10,6 +102,12 @@
 - **Opens without Open Anyway.** Whozmove is signed by its developer and notarised by Apple, so macOS only asks, the
   first time, whether to open an app downloaded from the internet. Built from source, `./build.sh` can sign your own
   builds with your Developer ID ([Signing your own builds](docs/guides/signing.md)).
+- **Whozmove Helper asks for your projects' folders.** For a project in Documents, Desktop or Downloads, or on an
+  external drive, macOS asks once for that folder, naming Whozmove Helper, which runs git, your Deploy command and the
+  other programs Whozmove starts for a project ([Installing](docs/using/install.md#permissions)). What it runs can't
+  control other apps, nor run a program that takes more rights than yours to run other commands, such as `sudo` or
+  `crontab`; the read-only tools `ps`, `top`, `quota` and `traceroute` work there, and a step that needs `sudo` is one
+  to run yourself in Terminal ([Deploy](docs/using/deploy.md#a-project-in-documents-desktop-or-downloads)).
 
 ### The panel
 

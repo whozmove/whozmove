@@ -297,9 +297,9 @@ static BOOL TookWords(Row *row, NSString *line, double since) {
     return [host conformsToProtocol:@protocol(ConversationHost)] ? host : nil;
 }
 
-// The terminals the panel can type into, by name ("Ghostty or iTerm2").
+// The terminals the panel can type into, by name ("Ghostty, iTerm2 or Terminal").
 - (NSString *)terminalNames {
-    return [[[self.core hostsThat:@protocol(TypingHost)] valueForKey:@"name"] componentsJoinedByString:@" or "];
+    return NamesOr([[self.core hostsThat:@protocol(TypingHost)] valueForKey:@"name"]);
 }
 
 // Words go in as a message typed once and sent, on one line, with nothing in them that would act in a terminal or hide

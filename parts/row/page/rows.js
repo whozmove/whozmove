@@ -20,10 +20,11 @@ function worktreeChip(name, cls = '', attrs = '') {
 
 // A session's row in the list, the one in view: none while its group is folded. Never a chat's row beside the folded
 // cat (chats.js), which repeats the session's: a chat lands on the list's row and leaves it while the panel already
-// counts as folded.
+// counts as folded. A session without a row of its own in view (one a module's row speaks for, as a row that stands for
+// several sessions does: its `for`) is in view on the row that speaks for it.
 function rowInView(sid) {
-  return [...document.querySelectorAll('#list .row[data-id]')]
-    .find((r) => r.dataset.id === sid && !r.closest('.prows.closed')) || null;
+  const rows = [...document.querySelectorAll('#list .row[data-id]')].filter((r) => !r.closest('.prows.closed'));
+  return rows.find((r) => r.dataset.id === sid) || rows.find((r) => r.dataset.for === sid) || null;
 }
 
 // What a place on a row (or a project's header) shows: each module's part there, in the order they were added.
@@ -392,11 +393,19 @@ function openingCard(sid, name) {
 // busy or idle), never thinner than a dot nor past the bar's end (rows.css). VoiceOver says where it stands in words,
 // "Step 4 of 5", with the caller's `label` for it after ("Step 4 of 5, Your test"). It knows no steps of its own: what
 // they are, and which look, is the caller's. At none of them (`at` -1), nothing is done and none is marked. Fewer than
-// two steps draw nothing, wherever a track is drawn: a track of one says nothing.
-function stepTrackHTML(count, at, look, label = '') {
+// two steps draw nothing, wherever a track is drawn: a track of one says nothing. With `fill` (0 to 100), it's the same
+// bar filled that far with no step marked, for what goes by how far several are together (a module's row that stands
+// for several sessions), `label` then all VoiceOver hears; `cls`, a class of the caller's own on it.
+function stepTrackHTML(count, at, look, label = '', { fill = null, cls = '' } = {}) {
+  const own = cls ? ` ${cls}` : '';
+  if (fill != null) {
+    return `<span class="step-track filled${own}" role="img" aria-label="${esc(label)}" style="--fill:${fill}%">`
+      + '<i class="step-done"></i></span>';
+  }
   if (count < 2) return '';
   const said = at < 0 ? `${count} steps` : `Step ${at + 1} of ${count}${label ? `, ${label}` : ''}`;
-  return `<span class="step-track" role="img" aria-label="${esc(said)}" style="--n:${count};--at:${Math.max(0, at)}">`
+  return `<span class="step-track${own}" role="img" aria-label="${esc(said)}"`
+    + ` style="--n:${count};--at:${Math.max(0, at)}">`
     + `<i class="step-done"></i>${at < 0 ? '' : `<i class="step-now ${look}"></i>`}</span>`;
 }
 
@@ -525,15 +534,20 @@ function briefLine(row, card = '') {
 // chats.js) rather than in the list, with a module's line to say in Claude's place there (said: { line, at }), and
 // what each module found when it first looked at the row (core.rowLooks: its
 // next steps, Deploy's button).
-function rowHTML(s, kind, now, { chat = false, said = null } = {}) {
+function rowHTML(s, kind, now, { chat = false, said = null, speaksFor = '', was = [], carry = '' } = {}) {
   // Every row in the list is shown briefly (row.brief), the one view for everyone, but one still starting from the
-  // panel, which says how that goes; a chat beside the folded panel is the row whole, there to say what's new.
-  // The row you're on (the session in front in its app) keeps its tools all the same (row.tools): its work line (pull
-  // requests, what isn't committed, its next steps) and its bottom line (the agent's model, effort and mode, the
-  // context ring, where it runs, Deploy), under its short lines, so the session you're working in is the one you can
-  // steer from here, and the rest of the list stays short.
+  // panel, which says how that goes; a chat beside the folded panel is the row whole, there to say what's new. The row
+  // you're on (the session in front in its app) keeps its tools all the same (row.tools): its work line (pull requests,
+  // what isn't committed, its next steps) and its bottom line (the agent's model, effort and mode, the context ring,
+  // where it runs, Deploy), under its short lines, so the session you're working in is the one you can steer from here,
+  // and the rest of the list stays short. A row a module makes (one that stands for several sessions, core.topGroups)
+  // says which session it speaks for (`speaksFor`: `row.for`, drawn as data-for), so what looks a session's row up
+  // finds it there, and which rows it takes the place of (`was`, their ids, drawn as data-was, each URI-encoded and
+  // parted by spaces, as an id may have a space in it), so the list's motion moves one into the other rather than one
+  // leaving as the other comes. A row may also say which of its lines moves to another row as the list is drawn again
+  // (`carry`: 'card', 'ask' or 'reply', below).
   const row = { s, kind, now, owner: state.switches.nextSteps && state.owners.has(s.sessionId),
-                clock: Date.now(), chat, brief: !chat && !s.pending };
+                clock: Date.now(), chat, brief: !chat && !s.pending, for: speaksFor || '' };
   row.tools = row.brief && !!s.focused;
   // Beside the folded panel, a request you've answered there shows the answer going in until the app's next rows say
   // it has gone, up to a second on: its card goes, Claude's line says what you answered, written over what it asked
@@ -626,23 +640,39 @@ function rowHTML(s, kind, now, { chat = false, said = null } = {}) {
   // With no Claude's line (the conversation hidden, or a row shown briefly where nothing needs it), the dot says in words
   // what the row is, as Claude's line would have, for VoiceOver.
   const dotSays = hidden || !row.claudeLine ? ` role="img" aria-label="${esc(dotWords(s, kind, answered))}"` : '';
-  const card = asks + (lined ? runningHTML(s) : '');
+  // The one line the row says moves to another row as the list is drawn again (`carry`: its card, its ask line or
+  // Claude's line), marked for the list's motion with the session it's about (the one it speaks for, else its own), so
+  // the same line on the row that speaks for a session and on that session's own row moves from one to the other.
+  // The mark goes in through a function, not a replacement string, where a `$&` or `$1` in an id would be read as a
+  // pattern: esc leaves `$` as it is, and an id is anything its module chose.
+  const carryMark = ` data-carry="${esc(speaksFor || s.sessionId)}"`;
+  const carried = (html) => html.replace(/^(\s*<[a-z]+)/, (tag) => tag + carryMark);
+  const card = (carry === 'card' && asks ? carried(asks) : asks) + (lined ? runningHTML(s) : '');
+  const noteLine = noteHTML(note, end), chatMarked = carry === 'reply'
+    ? chatLines.replace('<div class="claude ', () => `<div${carryMark} class="claude `)
+    : chatLines;
   // A module's button at the row's far edge (core.slots.edge), its last child; its bar swelled while the pointer is on
   // it (state.edgePointed). There whatever card is open on the row: the strip is the row's own padding past its lines,
   // and a card ends at its lines, its buttons further in still, so it never covers what a card asks you to press.
   const edge = slot('edge', row);
   const room = edge ? `<span class="edge-room">${edge}</span>` : '';
   const pointed = edge && state.edgePointed === s.sessionId ? ' edge-pointed' : '';
-  const lines = `<div class="row ${kind}${closed}${focused}${marks}${pointed}" data-id="${esc(s.sessionId)}" ${title}>
+  // After the name, the work's key (core.slots.key), then what the modules put there.
+  const keyHTML = slot('key', row) + slot(row.brief ? 'brief' : 'name', row);
+  const speaks = (speaksFor ? ` data-for="${esc(speaksFor)}"` : '')
+    + (was.length ? ` data-was="${esc(was.map(encodeURIComponent).join(' '))}"` : '');
+  const id = ` data-id="${esc(s.sessionId)}"${speaks}`;
+  const lines = `<div class="row ${kind}${closed}${focused}${marks}${pointed}"${id} ${title}>
       <span class="dot" style="${dot}"${dotSays}>${orbitHTML(s)}</span>
       <div class="main">
         <div class="line1">
-          <span class="name">${esc(row.name || s.name || base(s.cwd))}</span>${slot(row.brief ? 'brief' : 'name', row)}
+          <span class="name">${esc(row.name || s.name || base(s.cwd))}</span>${keyHTML}
           ${titleTail}${timeHTML}${twiceHTML(s)}
         </div>
-        ${chatLines}
+        ${chatMarked}
         ${card}
-        ${work}${work && !note?.line ? '' : noteHTML(note, end)}${lined ? whereHTML(row) : ''}`;
+        ${work}${work && !note?.line ? '' : carry === 'ask' && row.asking ? carried(noteLine) : noteLine}${
+          lined ? whereHTML(row) : ''}`;
   // Under its lines, the details open on it (parts/details), from what the row now has.
   return `${lines}${detailsHTML(s.sessionId, chat, lines)}
       </div>${room}
@@ -652,9 +682,15 @@ function rowHTML(s, kind, now, { chat = false, said = null } = {}) {
 // A group's rows in a body that folds to nothing: folded, a group hides all its rows, even one that waits on you, as its
 // header says how many do (groupsHTML), a request still comes out beside the folded panel, and the count beside the
 // pawn counts it. The rows stay in the body, in place, so opening the group slides to its true height.
-function groupBody(rows, closed, bare = false) {
-  return `<div class="prows${closed ? ' closed' : ''}${bare ? ' bare' : ''}">${rows.map((r) => r.html).join('')}</div>`;
+function groupBody(rows, closed, bare = false, foot = '') {
+  return `<div class="prows${closed ? ' closed' : ''}${bare ? ' bare' : ''}">${rows.map((r) => r.html).join('')}${foot}`
+    + '</div>';
 }
+
+// How many sessions a placed row stands for (a module's row may stand for several: `sessions`), and how many of them
+// wait on you: a module's count (`waits` as a number), else one for a row that waits on you, its own way or the list's.
+const rowSessions = (r) => (Number.isFinite(r.sessions) ? r.sessions : 1);
+const rowWaits = (r) => (typeof r.waits === 'number' ? r.waits : waitsOnYou(r.kind) || r.waits ? 1 : 0);
 
 // The list in groups (a project's, or a module's: core.topGroups), each under a header with its name and its chevron,
 // which folds it, and on a project's, what the modules put there (＋ for a new conversation in it); and, while it's
@@ -664,23 +700,29 @@ function groupBody(rows, closed, bare = false) {
 function groupsHTML(groups, now) {
   return groups
     .map((p) => {
-      const rows = p.rows.map(({ s, kind, held, waits }) => ({ s, kind, held, waits, html: rowHTML(s, kind, now) }));
+      const rows = p.rows.map((r) => ({ ...r, html: rowHTML(r.s, r.kind, now, { speaksFor: r.for, was: r.was || [],
+                                                                         carry: r.carry || '' }) }));
+      // At the group's foot, inside its body so it folds with it, what the modules put there (a line of a module's
+      // own, with a key of its own).
+      const foot = slot('groupFoot', p);
       // A module's group with no name has no header, but its room, and never folds (the session leading a team, above
       // its team).
-      if (p.name == null) return groupBody(rows, false, true);
+      if (p.name == null) return groupBody(rows, false, true, foot);
       const closed = !!state.closedProjects[p.key];
-      const yours = closed ? rows.filter((r) => waitsOnYou(r.kind) || r.waits) : [];
-      const wait = yours.length ? `${yours.length} ${yours.length === 1 ? 'waits' : 'wait'} on you` : '';
+      const yours = closed ? rows.filter((r) => rowWaits(r)) : [];
+      const waiting = yours.reduce((sum, r) => sum + rowWaits(r), 0);
+      const wait = waiting ? `${waiting} ${waiting === 1 ? 'waits' : 'wait'} on you` : '';
       const needs = wait ? `<span class="pneeds${yours.some((r) => r.kind === 'needs') ? ' asks' : ''}">${wait}</span>`
         : '';
-      const sessions = `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'}`;
+      const count = rows.reduce((sum, r) => sum + rowSessions(r), 0);
+      const sessions = `${count} ${count === 1 ? 'session' : 'sessions'}`;
       const said = [p.name, closed ? 'folded' : '', wait, sessions].filter(Boolean).join(', ');
       const head = `<div class="project${closed ? ' collapsed' : ''}" data-key="${esc(p.key)}"`
         + `${p.project ? ` title="${esc(p.key)}"` : ''} aria-label="${esc(said)}">
             <span class="pname">${esc(p.name)}</span><span class="pchev">${CHEVRON_ICON}</span>${needs}
             ${p.project ? slot('project', p) : ''}
           </div>`;
-      return head + groupBody(rows, closed);
+      return head + groupBody(rows, closed, false, foot);
     })
     .join('');
 }

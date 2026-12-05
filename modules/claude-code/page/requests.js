@@ -50,6 +50,8 @@ function askHTML(ask, now = Date.now(), root = '') {
     search: () => '',
     mcp: () => mcpHTML(ask, goes),
   }[kind]?.() ?? otherHTML(ask, goes);
+  // A file that usually holds keys, as Keys finds it in what the request reads: a line saying so, the app's own words.
+  const why = ask.keysWhy ? `<div class="ask-why">${esc(ask.keysWhy)}</div>` : '';
   const cut = ask.truncated ? '<div class="notice inline warn ask-cut">Claude sent more than the panel can show. '
     + 'Allow once allows all of it. '
     + '<button class="button quiet small perm-go">See it in the session</button></div>' : '';
@@ -60,13 +62,13 @@ function askHTML(ask, now = Date.now(), root = '') {
   if (kind === 'read') {
     return `<div class="perm ask-one-line" data-ask="${esc(ask.id)}"><div class="ask-line">${askMark('file')}`
       + `<span class="card-title">Read</span><span class="ask-obj">${atSlashes(i.file_path || '')}</span>${goes}</div>`
-      + `${cut}${answers}</div>`;
+      + `${why}${cut}${answers}</div>`;
   }
   if (kind === 'search') {
     return `<div class="perm" data-ask="${esc(ask.id)}">${titleLine('Search the web', goes)}<div class="ask-line">`
       + `${askMark('search')}<span class="ask-query">${esc(i.query || '')}</span></div>${answers}</div>`;
   }
-  return `<div class="perm ask-${kind}${risk}" data-ask="${esc(ask.id)}">${body}${cut}${answers}</div>`;
+  return `<div class="perm ask-${kind}${risk}" data-ask="${esc(ask.id)}">${body}${why}${cut}${answers}</div>`;
 }
 
 // A title line: the title, wrapped to as many lines as it takes, as it may be what says what a request does (Claude's
@@ -311,6 +313,10 @@ function planWaiting(s) {
   const left = planLeft(s);
   return left ? { key: 'w:' + left.id, title: left.title || 'Waiting for your OK' } : null;
 }
+// A message of yours held back for a key in it (Keys' Hold back messages with keys), on any row, idle or not, for the
+// 2 minutes it can be sent anyway: the app's own words, in the colour of something to put right, on a line of its own.
+core.rowNotes.push((row) => (row.s.keysHeld?.note ? { text: row.s.keysHeld.note, line: true } : null));
+
 // A plan Claude waits on, on any row, as an ask: a bubble named "Plan", the plan's title, in your move's colour,
 // ending in the button that opens it beside the list (the reader's answer to 'plan', askAct), else the way to its
 // session. Only where no other module has something to say (rowNotesLast), so a team's own ask for it wins, and any
@@ -319,7 +325,8 @@ function planWaiting(s) {
 core.rowNotesLast.push((row) => {
   const plan = planWaiting(row.s);
   if (!plan || state.answering[row.s.ask?.id]) return null;
-  const sid = row.s.sessionId, name = row.s.name || base(row.s.cwd || ''), title = plan.title;
+  // On a row that speaks for a session (a team's area's, `row.for`), its button goes to that session.
+  const sid = row.for || row.s.sessionId, name = row.s.name || base(row.s.cwd || ''), title = plan.title;
   if (state.planGo[sid] !== plan.key) {
     state.planGo[sid] = plan.key;
     state.shownAt['plan-go:' + sid] = Date.now();

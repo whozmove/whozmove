@@ -12,7 +12,7 @@ in a chat beside the folded panel, which is its row.
 - The steps on them (`.st-steps`), under a line, as a menu's items are, and what they say while a step waits
   (`.st-wait`).
 - A long title in them (`detailsTitleHTML`): a short head in bold, the rest in the body's weight, cut at a word with
-  "…" (the rules below).
+  "…" (the rules below), led by a key when its caller gives one (`lead`), which counts toward none of its lengths.
 
 What fills them is drawn by whoever has them (the modules' and the core's makers, `core.cards`), with the kit's card
 head, title and lead, and their own styles beside their code.

@@ -13,7 +13,11 @@ chose.
   as its agent says (AgentWork's editsOf:). A checkout is looked at again every 3s at most, once something in it has
   changed (`CheckoutWatch`, in app/shared), or a session's edits there have, and those changes have settled: 2s after
   the latest, or 10s after the first while an agent keeps writing (`CheckoutSettled`, `ChangesCountDue`); and the
-  commits not on GitHub once its HEAD or refs have moved, each commit's diff read once while it's listed.
+  commits not on GitHub once its HEAD or refs have moved (`ChangesOutgoingDue`), each commit's diff read once while it's
+  listed. A checkout only visited (its row's checkout says `visited`, as the git module marks one only a session outside
+  any checkout edited in, where no session runs) isn't watched: it's counted, and its commits not on GitHub read, only
+  after the git module has read it, or once its editors' edits there have moved and settled, by when they last edited
+  there, as the mark says (`ChangesVisitCountDue`).
 - `app/Editors.m`: the editors it knows, the ones on this Mac (asked again every half minute), the one you chose,
   kept, and with none on this Mac, the one to get. Other modules open a file at a line in it through the module's
   `FilesAtLines` (contracts/Module.h), as Keys does; which files they open is theirs to check, as which of its changes
@@ -24,9 +28,10 @@ chose.
   `module.json` lists them for tools/page.sh. A row's numbers are styled with the row, in the row
   part's parts/row/page/rows.css.
 
-tests/rows.sh checks each tab on a checkout with a file staged and changed again, files git doesn't track, and a
-commit not on its upstream (`--print-changes`), and tests/panel.sh the page's part. Its own `tests/test.sh` checks when
-a checkout's changes are due a count for sample states (`--print-count-due`, `ChangesCountDue`, compared with
+tests/rows.sh checks each tab on a checkout with a file staged and changed again, files git doesn't track, and a commit
+not on its upstream (`--print-changes`), and tests/panel.sh the page's part. Its own `tests/test.sh` checks when a
+checkout's changes are due a count for sample states, one only visited too, and when its commits not on GitHub are due a
+read ahead (`--print-count-due`, `ChangesCountDue`, `ChangesVisitCountDue`, `ChangesOutgoingDue`, compared with
 `count-due.expected.txt`).
 
 ## Between the page and the app

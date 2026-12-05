@@ -392,9 +392,7 @@ static NSString *Folder(id value) {
 // tab is taken for the one you're on.
 - (void)openTerminal:(Start *)start {
     id<CommandHost> terminal = start.terminal;
-    if (!terminal)
-        return [self giveUp:start.startId
-                        why:@"There's no terminal to start it in: Whozmove starts them in Ghostty or iTerm2"];
+    if (!terminal) return [self giveUp:start.startId why:@"There's no terminal on this Mac to start it in"];
     NSString *command = [self.agent startCommand:start.sessionId wordsFile:start.wordsFile];
     if (!command) return [self giveUp:start.startId why:@"There's no agent here to start it with"];
     NSString *startId = start.startId;

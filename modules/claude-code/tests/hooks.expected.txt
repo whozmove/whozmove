@@ -544,6 +544,33 @@ exit=0
 == W8 no panel running: nothing asked, nothing said
    exit=0
    asked the panel: nothing
+== G1 holding is off: the flag isn't there, so it ends before Python starts
+   exit=0
+   asked the panel: nothing
+== G2 the panel finds a key: held back, in the panel's own words
+{"decision": "block", "reason": "Whozmove held this back: it has a key in it, OpenAI (sk-\u2026a1b2). Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway."}
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== G3 keys but no words for them from the panel: sent, as the hook never holds a message back on its own
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== G4 the panel finds none: sent
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== G5 the panel doesn't answer in time: sent
+   exit=0
+   waited for the panel's answer, then sent it
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== G6 another event, an empty message, malformed input: nothing asked
+   exit=0
+   asked the panel: nothing
+   exit=0
+   asked the panel: nothing
+   exit=0
+   asked the panel: nothing
+== G7 no panel running: nothing asked, sent
+   exit=0
+   asked the panel: nothing
 == J1 an answer written in Whozmove's folder does nothing
    goes by itself after: never
    still waiting after 1.5s
@@ -566,6 +593,7 @@ exit=0
    Stop: /bin/sh hooks/whozmove-claude-words.sh timeout 10
    SubagentStop: python3 -I hooks/whozmove-claude.py async
    UserPromptSubmit: python3 -I hooks/whozmove-claude.py async
+   UserPromptSubmit: /bin/sh hooks/whozmove-claude-guard.sh timeout 10
    the permission hook stops waiting first: True
    and for a model switch: True
    and a request the app lets go by itself: True

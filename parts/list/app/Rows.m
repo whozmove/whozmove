@@ -9,6 +9,10 @@
 #import "Row.h"
 #import "Log.h"
 #import "Git.h"
+#import "FolderWatch.h"
+#import "ProcessWatch.h"
+#import "Module.h"
+#import "Work.h"
 
 @interface Rows ()
 @property (weak) Core *core;
@@ -17,7 +21,43 @@
 @property (assign) BOOL readAgain;  // and a refresh came meanwhile
 @property (strong) NSTimer *timer;
 @property (strong) dispatch_queue_t queue;  // where the sessions are read
+// When the last read began (seconds since 1970), whether something has asked for a read since (readSoon), the folders
+// it read from and their changes as it began (FolderWatch), the sessions' processes' ends and pauses as it began
+// (ProcessWatch), and whether a session was working as it found them.
+@property (assign) NSTimeInterval readAt;
+@property (assign) BOOL signalled;
+@property (copy) NSSet<NSString *> *folders;
+@property (assign) NSUInteger folderChanges, processEvents;
+@property (assign) BOOL working;
+// The moments modules asked to be read at (readAt:), earliest first.
+@property (copy) NSArray<NSNumber *> *moments;
+@property (assign) NSUInteger refreshesAsked, readsSoonAsked;
+// The rows as the last read listed them, in order.
+@property (copy) NSArray<Row *> *listed;
+// The rows as last sent to the page, as JSON: the same again only moves its clocks on.
+@property (copy) NSData *sent;
 @end
+
+const NSTimeInterval kRowsIdleEvery = 5;
+
+// The beat's timer has a little give, so a read due every few seconds may come a moment early.
+static const NSTimeInterval kBeatGive = 0.5;
+
+BOOL RowsReadDue(NSTimeInterval sinceRead, BOOL signalled, BOOL working, BOOL inUse, BOOL unwatched) {
+    return signalled || working || inUse || unwatched || sinceRead < 0 || sinceRead >= kRowsIdleEvery - kBeatGive;
+}
+
+NSArray<NSNumber *> *RowsMoments(NSArray<NSNumber *> *kept, NSTimeInterval asked, NSTimeInterval readFrom) {
+    NSMutableOrderedSet<NSNumber *> *moments = [NSMutableOrderedSet orderedSet];
+    for (NSNumber *moment in kept ?: @[])
+        if (readFrom <= 0 || moment.doubleValue > readFrom) [moments addObject:moment];
+    if (asked > 0 && (readFrom <= 0 || asked > readFrom)) [moments addObject:@(asked)];
+    return [moments.array sortedArrayUsingSelector:@selector(compare:)];
+}
+
+BOOL RowsMomentCame(NSArray<NSNumber *> *moments, NSTimeInterval now) {
+    return moments.count && moments.firstObject.doubleValue <= now;
+}
 
 @implementation Rows
 
@@ -29,15 +69,60 @@
 }
 
 - (void)start {
+    StartFolderWatch();
     __weak typeof(self) weakSelf = self;
-    self.timer = [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *timer) { [weakSelf refresh]; }];
+    self.timer = [NSTimer scheduledTimerWithTimeInterval:1.0 repeats:YES block:^(NSTimer *timer) { [weakSelf beat]; }];
     self.timer.tolerance = 0.3;
 }
 
-// Once a second, and whenever a row has something new to show. The rows are read alongside and sent once they're
-// back; a refresh that comes while they're being read waits for them, then reads again. Each module's tick comes first,
-// with every refresh.
+// Each second: the rows read if one is due, or else the modules' ticks and the page's clocks moved on, on the rows it
+// has. Reading every row each second, every folder listed and every file looked at, was most of what Whozmove cost
+// with nothing at work. Between reads, the session you're looking at is still marked as seen each second, before the
+// ticks (Keep App Switches' goes by it), and the rows go to the page when that moved.
+- (void)beat {
+    if (!self.core.page.ready) return;
+    if ([self readDue]) return [self refresh];
+    BOOL seen = self.listed && [self.core.focus noteSeen:self.listed];
+    [self.core.modules tick];
+    if (self.reading) return;
+    if (seen) [self send:self.listed];
+    else [self.core.page tick];
+}
+
+- (BOOL)readDue {
+    BOOL unwatched = NO;
+    NSUInteger changes = 0;
+    for (NSString *folder in self.folders) {
+        if (!FolderWatched(folder)) unwatched = YES;
+        changes += FolderChanges(folder);
+    }
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    return RowsReadDue(now - self.readAt,
+                       self.signalled || changes != self.folderChanges || ProcessEvents() != self.processEvents
+                           || RowsMomentCame(self.moments, now),
+                       self.working, [self.core.focus inUse],
+                       unwatched);
+}
+
+- (void)readSoon {
+    self.readsSoonAsked++;
+    self.signalled = YES;
+}
+
+- (void)readAt:(NSTimeInterval)when {
+    self.moments = RowsMoments(self.moments, when, 0);
+}
+
+- (void)pageLoaded {
+    self.sent = nil;
+}
+
+// When a read is due, and whenever a row has something new to show at once. The rows are read alongside and sent once
+// they're back; a refresh that comes while they're being read waits for them, then reads again. Each module's tick
+// comes first, with every refresh. What's due is taken as the read begins, so what asks for one meanwhile makes the
+// next one due.
 - (void)refresh {
+    self.refreshesAsked++;
     if (!self.core.page.ready) return;
     [self.core.modules tick];
     if (self.reading) {
@@ -45,8 +130,14 @@
         return;
     }
     self.reading = YES;
+    [self noteRead];
     [self read:^(NSArray<Row *> *rows) {
         self.reading = NO;
+        if (rows) self.working = [rows indexOfObjectPassingTest:^BOOL(Row *row, NSUInteger i, BOOL *stop) {
+            return SessionWorking(row);
+        }] != NSNotFound;
+        if (rows) self.listed = rows;
+        if (rows) [self watchProcessesOf:rows];
         if (rows && self.core.page.ready) [self send:rows];
         if (self.readAgain) {
             self.readAgain = NO;
@@ -55,15 +146,45 @@
     }];
 }
 
+// As a read begins: when, and nothing asked for since; and the folders the modules read from (ReadsFrom), watched, with
+// their changes so far.
+- (void)noteRead {
+    self.readAt = NSDate.date.timeIntervalSince1970;
+    self.signalled = NO;
+    self.moments = RowsMoments(self.moments, 0, self.readAt);
+    NSMutableSet<NSString *> *folders = [NSMutableSet set];
+    for (id<ReadsFrom> module in [self.core modulesThat:@protocol(ReadsFrom)])
+        for (NSString *folder in [module foldersReadFrom])
+            if ([folder isKindOfClass:NSString.class] && folder.length) [folders addObject:folder];
+    WatchFolders(@"rows", folders);
+    self.folders = folders;
+    NSUInteger changes = 0;
+    for (NSString *folder in folders) changes += FolderChanges(folder);
+    self.folderChanges = changes;
+    self.processEvents = ProcessEvents();
+}
+
+// The processes of the sessions listed, watched, so one ending, or paused with Ctrl+Z and carried on, is read at the
+// next second. A process that ended while they were read is counted as it's asked for, so it's read then too.
+- (void)watchProcessesOf:(NSArray<Row *> *)rows {
+    NSMutableSet<NSNumber *> *pids = [NSMutableSet set];
+    for (Row *row in rows)
+        if (row.pid > 0) [pids addObject:@(row.pid)];
+    WatchProcesses(@"rows", pids);
+}
+
+// The rows go to the page whole only when they differ from the last sent: the same again only moves its clocks on.
 - (void)send:(NSArray<Row *> *)rows {
     NSArray *json = [rows valueForKey:@"json"];
     NSError *error = nil;
     NSData *data = [NSJSONSerialization isValidJSONObject:json]
-        ? [NSJSONSerialization dataWithJSONObject:json options:0 error:&error] : nil;
+        ? [NSJSONSerialization dataWithJSONObject:json options:NSJSONWritingSortedKeys error:&error] : nil;
     if (!data) {
         LogProblem([@"rows not sent: " stringByAppendingString:error.localizedDescription ?: @"not JSON"]);
         return;
     }
+    if ([data isEqualToData:self.sent]) return [self.core.page tick];
+    self.sent = data;
     [self.core.page update:data];
 }
 

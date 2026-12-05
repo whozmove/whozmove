@@ -1,12 +1,16 @@
 // main: starts Whozmove, or runs one of the print modes the tests check (PrintRun): --print-rows, --print-waits,
-// --print-browsing, --print-edges, --print-edit-keys, --print-talking, --print-on-top, --print-other-apps and
-// --print-routes here, and the modules' own.
+// --print-browsing, --print-edges, --print-edit-keys, --print-talking, --print-on-top, --print-file-reads,
+// --print-started-as, --print-tool-limit, --print-other-apps, --print-ticked and --print-routes here, and the modules'
+// own.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "AppDelegate.h"
 #import "Processes.h"
 #import "Allowed.h"
+#import "Sealed.h"
+#import "Keychain.h"
 #import "Row.h"
 #import "Files.h"
+#import "Git.h"
 #import "AppleEvents.h"
 #import "AppleScript.h"
 #import "Accessibility.h"
@@ -21,6 +25,12 @@
 #import "Talking.h"
 #import "EdgeIcon.h"
 #import "SideCat.h"
+#import "Rows.h"
+#import "FolderWatch.h"
+#import "ProcessWatch.h"
+#include <copyfile.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 
 // `Whozmove --print-rows`: the rows the panel would get for the home folder in $HOME, as JSON, then quit.
 // tests/rows.sh runs it against a sample home and compares with a recorded copy, so any change to how rows
@@ -448,6 +458,156 @@ static int PrintFileReads(void) {
     return 0;
 }
 
+// `Whozmove --print-sealed <step>…` runs each step in turn, as one copy of the panel would, against the switches kept
+// in files in $HOME's Whozmove folder (allowed/<session>.json), sealed (app/shared/Sealed.h) under the key in the
+// Keychain's stand-in file there, and says what each did, with switches of its own (Allowed's printingSwitches): one
+// kept for the conversation (convA) and one for the process (procB), each saying when its module is told it went on
+// or off. A step is words: `row <session> <pid>` (a sample session), `on` and `off <session> <key>` (your press),
+// `ask <session> <key>` (why it's off for an ask, or "on"), `menu <session> <key>` (the mode menu's line for it, whether
+// it's greyed, whether another app changed it, for the row's line, and what Turn Back On offers), `back <session>`
+// (your press of Turn Back On), `leave <session>` (your press of Leave Them Off), `has <session> <key>` (whether it keeps a record, for a module's own file), `tamper <session>` (another program rewrites
+// the file where it lies, its seal left on, or writes it new where there's none), `put <session>` (another program puts back the copy of its file kept in
+// $HOME/kept, seal and all), `keychain <change>` (the Keychain's stand-in: `refuse`, the entry an earlier build's, so a
+// change from now is refused, as a Keychain that won't take one does, and the next copy is asked about, as a build of
+// another team is; `others`, readable by other apps; `stuck`, an entry that can't be cleared without asking; `locked`
+// and `unlocked`; `gone`, taken away), `key` (where the key stands), `look` (the key looked at again at once, as it is
+// each minute while it waits), `entries` (the names the stand-in keeps entries under) and `list` (the rows are
+// listed). Each copy reads the key afresh, as Whozmove does at each start, so a run after
+// the shell edited the files is a restart. It refuses your own home. tests/sealed.sh runs it.
+static int PrintSealed(Core *core, NSArray<NSString *> *arguments) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-sealed acts on Whozmove's folder in $HOME: give it a throwaway home folder\n");
+        return 2;
+    }
+    [NSFileManager.defaultManager createDirectoryAtPath:AppDir(nil) withIntermediateDirectories:YES
+                                             attributes:@{NSFilePosixPermissions: @0700} error:nil];
+    NSMutableArray<Row *> *rows = [NSMutableArray array];
+    NSMutableArray<SessionSwitch *> *standIns = [NSMutableArray array];
+    for (NSArray *one in @[@[@"convA", @"Switch A", @(SwitchLastsConversation)],
+                           @[@"procB", @"Switch B", @(SwitchLastsProcess)]]) {
+        SessionSwitch *each = [SessionSwitch switchWithKey:one[0] title:one[1] line:@"A stand-in"
+                                                     lasts:(SwitchLasts)[one[2] integerValue]];
+        NSString *key = one[0];
+        each.changed = ^(NSString *sessionId, BOOL on) {
+            printf("told: %s %s %s\n", key.UTF8String, sessionId.UTF8String, on ? "on" : "off");
+        };
+        [standIns addObject:each];
+    }
+    core.allowed.printingSwitches = standIns;
+    NSArray *keyWords = @[@"in hand", @"waiting", @"not here"];
+    Row *(^rowOf)(NSString *) = ^Row *(NSString *sessionId) {
+        for (Row *row in rows)
+            if ([row.sessionId isEqual:sessionId]) return row;
+        return nil;
+    };
+    // What a new key told the owners (SealedKeyCameNotification, on the main thread) has run by the next step.
+    void (^settle)(void) = ^{
+        [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    };
+    for (NSString *step in arguments) {
+        NSArray<NSString *> *w = [step componentsSeparatedByString:@" "];
+        NSString *what = w[0], *sessionId = w.count > 1 ? w[1] : nil, *key = w.count > 2 ? w[2] : nil;
+        Row *row = rowOf(sessionId);
+        printf("> %s\n", step.UTF8String);
+        if ([what isEqual:@"row"] && w.count >= 3) {
+            Row *made = [[Row alloc] initWithFields:@{@"sessionId": sessionId, @"pid": @(w[2].intValue)}];
+            if (row) [rows removeObject:row];
+            [rows addObject:made];
+        } else if (([what isEqual:@"on"] || [what isEqual:@"off"]) && row && key) {
+            printf("%s\n", [core.allowed set:key for:row on:[what isEqual:@"on"]] ? what.UTF8String : "not changed");
+        } else if ([what isEqual:@"ask"] && row && key) {
+            printf("%s\n", ([core.allowed whyOff:key for:row] ?: @"on").UTF8String);
+        } else if ([what isEqual:@"menu"] && row && key) {
+            BOOL greyed = NO;
+            NSString *line = [core.allowed sealLineFor:row key:key greyed:&greyed];
+            NSString *back = [Allowed namesOf:[core.allowed waitingFor:row]];
+            printf("line: %s; greyed: %s; row: %s; Turn Back On: %s\n", (line ?: @"its own").UTF8String,
+                   greyed ? "yes" : "no", [core.allowed changedByAnotherApp:row] ? "changed by another app" : "nothing",
+                   back.length ? back.UTF8String : "none");
+            settle();
+        } else if ([what isEqual:@"leave"] && row) {
+            printf("%s\n", [core.allowed leaveOff:row] ? "left off" : "nothing to leave");
+        } else if ([what isEqual:@"back"] && row) {
+            NSString *why = nil;
+            NSArray *brought = [core.allowed bringBack:row why:&why];
+            printf("%s\n", brought.count ? [Allowed namesOf:brought].UTF8String : (why ?: @"nothing").UTF8String);
+        } else if ([what isEqual:@"has"] && sessionId && key) {
+            printf("%s\n", [core.allowed has:key session:sessionId] ? "a record" : "none");
+        } else if ([what isEqual:@"tamper"] && sessionId) {
+            // Another program changes the file where it lies: the same file, so its seal stays on it.
+            NSString *path = [AppDir(@"allowed") stringByAppendingPathComponent:
+                              [sessionId stringByAppendingPathExtension:@"json"]];
+            NSData *forged = [@"{\"convA\":{\"at\":2},\"procB\":{\"at\":2}}" dataUsingEncoding:NSUTF8StringEncoding];
+            NSFileHandle *file = [NSFileHandle fileHandleForUpdatingAtPath:path];
+            [file truncateFileAtOffset:0];
+            [file writeData:forged];
+            [file closeFile];
+            // None there: written new, as another program writing one would.
+            BOOL made = !file && [forged writeToFile:path atomically:NO];
+            printf("%s\n", file ? "rewritten" : made ? "written" : "no file");
+        } else if ([what isEqual:@"put"] && sessionId) {
+            // Another program puts back a copy of the file it kept, its seal (an extended attribute) and all.
+            NSString *name = [sessionId stringByAppendingPathExtension:@"json"];
+            NSString *kept = [[Home() stringByAppendingPathComponent:@"kept"] stringByAppendingPathComponent:name];
+            NSString *path = [AppDir(@"allowed") stringByAppendingPathComponent:name];
+            BOOL put = copyfile(kept.fileSystemRepresentation, path.fileSystemRepresentation, NULL,
+                                COPYFILE_ALL | COPYFILE_UNLINK) == 0;
+            printf("%s\n", put ? "put back" : "no copy kept");
+        } else if ([what isEqual:@"keychain"] && sessionId) {
+            // The Keychain's stand-in, changed as macOS or another program would change the real one.
+            NSString *path = KeychainStandInPath(), *service = @"Whozmove: what you've allowed", *change = sessionId;
+            NSMutableDictionary *all = [[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:path]
+                                         options:NSJSONReadingMutableContainers error:nil] mutableCopy];
+            NSMutableArray *(^list)(NSString *) = ^NSMutableArray *(NSString *name) {
+                NSMutableArray *kept = [all[name] mutableCopy] ?: [NSMutableArray array];
+                all[name] = kept;
+                return kept;
+            };
+            if ([change isEqual:@"refuse"]) {
+                [list(@"asks") addObject:service];
+                NSMutableDictionary *builds = [all[@"builds"] mutableCopy] ?: [NSMutableDictionary dictionary];
+                builds[service] = @"an earlier build";
+                all[@"builds"] = builds;
+            } else if ([change isEqual:@"others"]) {
+                [list(@"others") addObject:service];
+            } else if ([change isEqual:@"locked"]) {
+                [list(@"locked") addObject:service];
+            } else if ([change isEqual:@"unlocked"]) {
+                [list(@"locked") removeObject:service];
+            } else if ([change isEqual:@"stuck"]) {
+                // The entry under the first name can't be cleared without asking, and macOS asks to read it too.
+                all[@"stuck"] = @{service: @[@"seal"]};
+            } else if ([change isEqual:@"gone"]) {
+                [all removeObjectForKey:service];
+            }
+            NSData *json = all ? [NSJSONSerialization dataWithJSONObject:all options:0 error:nil] : nil;
+            printf("%s\n", [json writeToFile:path atomically:YES] ? change.UTF8String : "no stand-in");
+        } else if ([what isEqual:@"key"]) {
+            printf("%s\n", [keyWords[SealedKeyNow()] UTF8String]);
+            settle();
+        } else if ([what isEqual:@"look"]) {
+            // As a minute's wait would: the key looked at again.
+            SealedLookNow();
+            printf("%s\n", [keyWords[SealedKeyNow()] UTF8String]);
+            settle();
+        } else if ([what isEqual:@"entries"]) {
+            NSDictionary *all = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:KeychainStandInPath()]
+                                                                options:0 error:nil];
+            NSMutableArray *names = [NSMutableArray array];
+            for (NSString *service in @[@"Whozmove: what you've allowed"])
+                for (NSString *account in [AsRecord(all[service]).allKeys sortedArrayUsingSelector:@selector(compare:)])
+                    [names addObject:[NSString stringWithFormat:@"%@ / %@", service, account]];
+            printf("%s\n", names.count ? [names componentsJoinedByString:@", "].UTF8String : "none");
+        } else if ([what isEqual:@"list"]) {
+            [core.allowed rowsListed:rows];
+        } else {
+            printf("not a step\n");
+        }
+        fflush(stdout);
+    }
+    return 0;
+}
+
 // `Whozmove --print-ticked <step>…` runs each step in turn, as one copy of the panel would, against the switches in
 // ticked.json in $HOME's Whozmove folder, and says what each did, with switches of its own (Allowed's
 // printingSwitches): three kept while Whozmove runs (runA, runB, runC) and two kept for a folder (keptOne, keptTwo). A
@@ -534,6 +694,8 @@ static int PrintTicked(Core *core, NSArray<NSString *> *arguments) {
             if (!brought.count) printf("refused: %s\n", why.UTF8String);
             for (SessionSwitch *each in brought)
                 printf("on: %s, %ld\n", each.title.UTF8String, (long)[core.allowed count:each.key session:sessionId]);
+        } else if ([what isEqual:@"leave"] && row) {
+            printf("%s\n", [core.allowed leaveOff:row] ? "left off" : "nothing to leave");
         } else if ([what isEqual:@"back"] && row) {
             // What Turn Back On would say before the press: what waits, what one press brings back, and why not.
             NSArray<SessionSwitch *> *waiting = [core.allowed waitingFor:row];
@@ -591,6 +753,352 @@ static int PrintTicked(Core *core, NSArray<NSString *> *arguments) {
     return 0;
 }
 
+// What a program started as `--print-started-as child <pid>` says of itself: "the panel's" when macOS counts the same
+// process responsible for it as for the print run that started it (`pid`, that one), so it runs with the permissions
+// given to the panel; "Whozmove Helper's" when that's the helper it started through, so it runs with the folders
+// allowed the helper; else "its own".
+static int PrintStartedAsChild(NSArray<NSString *> *arguments) {
+    pid_t panels = arguments.count > 1 ? (pid_t)arguments[1].intValue : 0;
+    pid_t its = ProcessResponsibleFor(getpid());
+    const char *whose = !panels || !its ? "macOS doesn't say" : its == panels ? "the panel's"
+        : [ProcessPath(its).lastPathComponent isEqualToString:@"Whozmove Helper"] ? "Whozmove Helper's" : "its own";
+    printf("%s\n", whose);
+    return 0;
+}
+
+// `Whozmove --print-started-as sockets`: the helper's copy, started by this app itself (so the program at the other end
+// is Whozmove, and its parent), runs a program only when its descriptor 3 is a socket pair, the one Whozmove makes for
+// each start: never a connection to a socket this app listens on (as a program it started could make to hook.sock),
+// nor the end this app's listener accepted (as a program listening where this app connects would hold). Each asks it to
+// make a file, and says whether the file is there. In the home in $HOME; tests/rows.sh checks it.
+static int PrintStartedAsSockets(void) {
+    // Named from inside the home, as a socket's path can't be longer than 103 bytes.
+    NSString *made = [Home() stringByAppendingPathComponent:@"print-started-as-ran"];
+    if (chdir(Home().fileSystemRepresentation) != 0) {
+        printf("couldn't go into the home (%s)\n", strerror(errno));
+        return 0;
+    }
+    struct sockaddr_un address = {.sun_family = AF_UNIX, .sun_path = "listening.sock"};
+    unlink(address.sun_path);
+    int listener = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (listener < 0 || bind(listener, (struct sockaddr *)&address, sizeof address) != 0 || listen(listener, 2) != 0) {
+        printf("couldn't listen on a socket (%s)\n", strerror(errno));
+        return 0;
+    }
+    void (^ask)(NSString *, int) = ^(NSString *how, int report) {
+        [NSFileManager.defaultManager removeItemAtPath:made error:nil];
+        int ended = HelperEndsWith(report, @[@"/usr/bin/touch", made]);
+        BOOL ran = [NSFileManager.defaultManager fileExistsAtPath:made];
+        printf("%s: %d, %s\n", how.UTF8String, ended, ran ? "and it ran it" : "and nothing ran");
+    };
+    int connected = socket(AF_UNIX, SOCK_STREAM, 0);
+    int accepted = connected >= 0 && connect(connected, (struct sockaddr *)&address, sizeof address) == 0
+        ? accept(listener, NULL, NULL) : -1;
+    if (accepted < 0) {
+        printf("couldn't connect to it (%s)\n", strerror(errno));
+        return 0;
+    }
+    ask(@"a connection to a socket Whozmove listens on", connected);
+    ask(@"the end Whozmove's listener accepted", accepted);
+    int pair[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == 0) {
+        ask(@"a socket pair Whozmove made", pair[1]);
+        close(pair[0]);
+        close(pair[1]);
+    }
+    close(connected);
+    close(accepted);
+    close(listener);
+    unlink(address.sun_path);
+    [NSFileManager.defaultManager removeItemAtPath:made error:nil];
+    return 0;
+}
+
+// `Whozmove --print-started-as`: starts this program again as `--print-started-as child` through each of the ways the
+// app starts programs (Processes.h), through /bin/sh as the program it starts, and as a filter git status runs in a
+// checkout of its own (a repo's filter.NAME.clean), and prints what each says of itself (PrintStartedAsChild): each is
+// Whozmove Helper's, but the one started keeping the panel's permissions, which is the panel's. In a folder of the
+// home in $HOME, so it refuses to run in your own. tests/rows.sh compares it with a recorded copy.
+static int PrintStartedAs(NSArray<NSString *> *arguments) {
+    if (arguments.firstObject && [arguments.firstObject isEqual:@"child"]) return PrintStartedAsChild(arguments);
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-started-as writes files in $HOME: run it with a throwaway HOME, as tests/rows.sh "
+                        "does\n");
+        return 2;
+    }
+    if (arguments.firstObject && [arguments.firstObject isEqual:@"sockets"]) return PrintStartedAsSockets();
+    pid_t panels = ProcessResponsibleFor(getpid());
+    if (!panels) {
+        printf("macOS doesn't say which process a program runs as\n");
+        return 0;
+    }
+    NSString *me = ProcessPath(getpid());
+    NSArray *child = @[@"--print-started-as", @"child", @(panels).stringValue];
+    NSString *(^said)(NSData *) = ^NSString *(NSData *out) {
+        NSString *text = [[NSString alloc] initWithData:out ?: NSData.data encoding:NSUTF8StringEncoding];
+        text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        return text.length ? text : @"(nothing)";
+    };
+    void (^print)(NSString *, NSString *) = ^(NSString *how, NSString *answer) {
+        printf("%s: %s\n", how.UTF8String, answer.UTF8String);
+    };
+    print(@"RunTool", said(RunTool(me, child, nil)[@"out"]));
+    print(@"RunBriefly", said(RunBriefly(me, child, nil, 10, 4096, NO)[@"out"]));
+    __block NSData *answer = nil;
+    RunConversation(me, child, nil, nil, NSData.data, ^BOOL(NSData *line) {
+        answer = line;
+        return YES;
+    }, 10, nil);
+    print(@"RunConversation", said(answer));
+    for (int keeps = 0; keeps < 2; keeps++) {
+        __block NSData *fed = nil;
+        RunFeeding(me, child, nil, ^NSData * { return nil; }, ^(NSData *line) { fed = line; }, 10, NO, keeps);
+        print(keeps ? @"RunFeeding, keeping the panel's permissions" : @"RunFeeding", said(fed));
+    }
+    NSString *folder = [Home() stringByAppendingPathComponent:@"print-started-as"];
+    [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil
+                                                  error:nil];
+    NSString *log = [folder stringByAppendingPathComponent:@"detached.txt"];
+    dispatch_semaphore_t ended = dispatch_semaphore_create(0);
+    pid_t detached = SpawnDetached(me, child, nil, log, ^{ dispatch_semaphore_signal(ended); });
+    BOOL done = detached && !dispatch_semaphore_wait(ended, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC));
+    print(@"SpawnDetached", done ? said([NSData dataWithContentsOfFile:log]) : @"(didn't end)");
+    print(@"started by /bin/sh", said(RunBriefly(@"/bin/sh", @[@"-c", @"\"$0\" --print-started-as child \"$1\"", me,
+                                                               @(panels).stringValue], nil, 10, 4096, NO)[@"out"]));
+    // A checkout whose own settings name a clean filter: git status runs it on a file whose date has changed since
+    // git last looked, to tell whether its contents have. The filter writes what it says to a file, and passes the
+    // contents through unchanged, as a filter must.
+    NSString *repo = [folder stringByAppendingPathComponent:@"checkout"];
+    NSString *filtered = [folder stringByAppendingPathComponent:@"filter.txt"];
+    [NSFileManager.defaultManager createDirectoryAtPath:repo withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *file = [repo stringByAppendingPathComponent:@"notes.txt"];
+    [@"* filter=x\n" writeToFile:[repo stringByAppendingPathComponent:@".gitattributes"] atomically:YES
+                        encoding:NSUTF8StringEncoding error:nil];
+    [@"made up\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    NSString *filter = [NSString stringWithFormat:@"'%@' --print-started-as child %d > '%@'; cat", me, panels,
+                                                  filtered];
+    BOOL ready = [RunGit(@[@"-C", repo, @"init", @"-q"])[@"status"] intValue] == 0
+        && [RunGit(@[@"-C", repo, @"config", @"filter.x.clean", filter])[@"status"] intValue] == 0
+        && [RunGit(@[@"-C", repo, @"add", @"notes.txt"])[@"status"] intValue] == 0;
+    [NSFileManager.defaultManager removeItemAtPath:filtered error:nil];
+    struct timeval later[2] = {{1700000000, 0}, {1700000000, 0}};
+    utimes(file.fileSystemRepresentation, later);
+    BOOL looked = ready && [RunGit(@[@"-C", repo, @"status", @"--porcelain"])[@"status"] intValue] == 0;
+    print(@"a checkout's filter, as git status runs it",
+          looked ? said([NSData dataWithContentsOfFile:filtered]) : @"(git didn't run)");
+    return 0;
+}
+
+// `Whozmove --print-tool-limit`: a tool that never stops writing (yes), run as git is (RunToolWithin) with a twentieth
+// of a second, is stopped in time however fast its output comes; so little time keeps what it writes meanwhile small.
+// tests/rows.sh checks it.
+static int PrintToolLimit(void) {
+    NSDate *started = NSDate.date;
+    NSDictionary *ran = RunToolWithin(@"/usr/bin/yes", @[], nil, 0.05);
+    NSTimeInterval took = -started.timeIntervalSinceNow;
+    printf("a tool that never stops writing, given a twentieth of a second: %s\n",
+           !ran ? "didn't start" : took < 5 && [ran[@"status"] intValue] != 0 ? "stopped in time" : "not stopped");
+    return 0;
+}
+
+// `Whozmove --print-git-folder-named <dir> <file>…`: the git folder each sample .git file names (GitFolderNamed), as
+// if it were in <dir>, by the file's name, or that it names none; nothing it names is looked at. tests/rows.sh checks
+// it.
+static int PrintGitFolderNamed(NSArray<NSString *> *arguments) {
+    NSString *dir = arguments.firstObject ?: @"";
+    for (NSUInteger i = 1; i < arguments.count; i++) {
+        NSString *text = [NSString stringWithContentsOfFile:arguments[i] encoding:NSUTF8StringEncoding error:nil];
+        printf("%s: %s\n", arguments[i].lastPathComponent.UTF8String,
+               (GitFolderNamed(text, dir) ?: @"names none").UTF8String);
+    }
+    return 0;
+}
+
+// `Whozmove --print-read-due`: whether the rows are read at a second's beat (RowsReadDue), for each case: something
+// said they may have changed, a session working, an app that says which session it shows in use, a folder that can't
+// be watched, or the time since the last read, and none of them. tests/rows.sh compares it with a recorded copy.
+static int PrintReadDue(void) {
+    struct { const char *what; NSTimeInterval since; BOOL signalled, working, inUse, unwatched; } cases[] = {
+        {"nothing, 1s after the last read", 1, NO, NO, NO, NO},
+        {"nothing, 4s after", 4, NO, NO, NO, NO},
+        {"nothing, 4.6s after (the beat's give)", 4.6, NO, NO, NO, NO},
+        {"nothing, 5s after", 5, NO, NO, NO, NO},
+        {"nothing, a minute after (the Mac woke)", 60, NO, NO, NO, NO},
+        {"nothing, the clock set back", -30, NO, NO, NO, NO},
+        {"a folder changed, or a module asked, 1s after", 1, YES, NO, NO, NO},
+        {"a session working", 1, NO, YES, NO, NO},
+        {"one waiting on you (not working)", 1, NO, NO, NO, NO},
+        {"a key or click with a terminal in front", 1, NO, NO, YES, NO},
+        {"a key or click with another app in front", 1, NO, NO, NO, NO},
+        {"a folder that can't be watched", 1, NO, NO, NO, YES},
+    };
+    printf("Read again after %.0fs at most while nothing calls for it.\n", kRowsIdleEvery);
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++)
+        printf("%s: %s\n", cases[i].what,
+               RowsReadDue(cases[i].since, cases[i].signalled, cases[i].working, cases[i].inUse, cases[i].unwatched)
+                   ? "read" : "clocks only");
+    // The moments asked for (readAt:), as RowsMoments keeps them, and whether one has come at 70.
+    struct { const char *what; NSArray<NSNumber *> *kept; NSTimeInterval asked, readFrom; } moments[] = {
+        {"none kept, 100 asked for", @[], 100, 0},
+        {"100 kept, 60 asked for", @[@100], 60, 0},
+        {"60 kept, 100 asked for", @[@60], 100, 0},
+        {"60 kept, 60 asked for again", @[@60], 60, 0},
+        {"60 and 100 kept, a read begun at 65", @[@60, @100], 0, 65},
+        {"60 kept, a read begun at 60", @[@60], 0, 60},
+        {"100 kept, a read begun at 65, 50 asked for", @[@100], 50, 65},
+        {"none", @[], 0, 0}};
+    for (size_t i = 0; i < sizeof moments / sizeof moments[0]; i++) {
+        NSArray<NSNumber *> *kept = RowsMoments(moments[i].kept, moments[i].asked, moments[i].readFrom);
+        printf("moments, %s: %s, %s at 70\n", moments[i].what,
+               kept.count ? [[kept valueForKey:@"stringValue"] componentsJoinedByString:@" and "].UTF8String : "none",
+               RowsMomentCame(kept, 70) ? "read" : "not read");
+    }
+    return 0;
+}
+
+// `Whozmove --print-press-reads FILE`: whether each press in FILE reads the rows at once, at the next second or not
+// at all, as with nothing at work they're otherwise read only every few seconds (RowsReadDue). FILE has a press a line,
+// as JSON: what it is (`what`), and the message's `type` and fields (`message`), as the page sends it; the test names
+// them, so the core only routes and counts. Each is for a session that isn't listed, so it changes nothing; the rows
+// count what's asked of them, as a print run has no page to read them for. tests/rows.sh checks it.
+static int PrintPressReads(Core *core, NSArray<NSString *> *arguments) {
+    NSString *text = arguments.count == 1 ? [NSString stringWithContentsOfFile:arguments[0]
+                                                                      encoding:NSUTF8StringEncoding error:nil] : nil;
+    if (!text) return 2;
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        if (!line.length) continue;
+        NSData *data = [line dataUsingEncoding:NSUTF8StringEncoding];
+        NSDictionary *press = AsRecord([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]);
+        NSString *what = AsText(press[@"what"]), *type = AsText(press[@"type"]);
+        NSDictionary *message = AsRecord(press[@"message"]);
+        if (!what || !type || !message) {
+            printf("not a press: %s\n", line.UTF8String);
+            continue;
+        }
+        NSUInteger now = core.rows.refreshesAsked, soon = core.rows.readsSoonAsked;
+        BOOL routed = [core.modules route:type message:message];
+        printf("%s: %s\n", what.UTF8String,
+               !routed ? "no module takes it"
+               : core.rows.refreshesAsked > now ? "the rows read at once"
+               : core.rows.readsSoonAsked > soon ? "the rows read at the next second"
+               : "not read for it");
+    }
+    return 0;
+}
+
+// `Whozmove --print-folder-watch`: which watched folders an event macOS tells reaches (FoldersReached), one in a folder,
+// in one inside it, beside it, about a folder as a whole, dropped; that a folder that isn't there counts as watched,
+// with nothing in it to read, and is counted once it's made. Then, in a folder of the home in $HOME, a file written is
+// counted; where macOS's file system events can't be had (the tests' sandbox), it says so on stderr, which isn't
+// compared. tests/rows.sh compares the rest.
+static int PrintFolderWatch(void) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-folder-watch writes files in $HOME: run it with a throwaway HOME, as tests/rows.sh "
+                        "does\n");
+        return 2;
+    }
+    NSDictionary<NSString *, NSArray<NSString *> *> *watched = @{
+        @"/sample/registry": @[@"/sample/registry"],
+        @"/sample/link/records": @[@"/sample/link/records", @"/sample/real/records"],
+    };
+    struct { const char *what; NSString *path; FSEventStreamEventFlags flags; } events[] = {
+        {"a file in the registry", @"/sample/registry", kFSEventStreamEventFlagNone},
+        {"a folder inside the registry", @"/sample/registry/old", kFSEventStreamEventFlagNone},
+        {"a folder beside it, its name starting the same", @"/sample/registry-old", kFSEventStreamEventFlagNone},
+        {"the records, by their real path", @"/sample/real/records", kFSEventStreamEventFlagNone},
+        {"the folder above both, as a whole", @"/sample", kFSEventStreamEventFlagMustScanSubDirs},
+        {"the folder above both, a file in it", @"/sample", kFSEventStreamEventFlagNone},
+        {"the registry moved away", @"/sample/registry", kFSEventStreamEventFlagRootChanged},
+        {"events macOS dropped", @"/elsewhere", kFSEventStreamEventFlagKernelDropped},
+    };
+    for (size_t i = 0; i < sizeof events / sizeof events[0]; i++) {
+        NSArray *reached = [FoldersReached(watched, events[i].path, events[i].flags).allObjects
+                            sortedArrayUsingSelector:@selector(compare:)];
+        printf("%s: %s\n", events[i].what, reached.count ? [reached componentsJoinedByString:@", "].UTF8String : "none");
+    }
+    NSString *folder = [Home() stringByAppendingPathComponent:@"folder-watch"];
+    NSString *missing = [Home() stringByAppendingPathComponent:@"folder-watch-none"];
+    [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil
+                                                  error:nil];
+    StartFolderWatch();
+    WatchFolders(@"print", [NSSet setWithArray:@[folder, missing]]);
+    BOOL (^waitFor)(BOOL (^)(void)) = ^BOOL(BOOL (^done)(void)) {
+        for (int i = 0; i < 100 && !done(); i++)
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+        return done();
+    };
+    BOOL watching = waitFor(^BOOL { return FolderWatched(folder); });
+    printf("a folder that isn't there: %s\n", FolderWatched(missing) ? "watched, nothing in it to read" : "not watched");
+    NSUInteger missingBefore = FolderChanges(missing);
+    [NSFileManager.defaultManager createDirectoryAtPath:missing withIntermediateDirectories:YES attributes:nil error:nil];
+    WatchFolders(@"print", [NSSet setWithArray:@[folder, missing]]);
+    BOOL came = waitFor(^BOOL { return FolderChanges(missing) > missingBefore; });
+    printf("…made after the watch began, and asked for again: %s\n", came ? "counted, so it's read" : "not counted");
+    [NSFileManager.defaultManager removeItemAtPath:missing error:nil];
+    if (!watching) {
+        fprintf(stderr, "macOS's file system events can't be had here: the live check is skipped\n");
+    } else {
+        NSUInteger before = FolderChanges(folder);
+        [@"{}" writeToFile:[folder stringByAppendingPathComponent:@"record.json"] atomically:NO
+                  encoding:NSUTF8StringEncoding error:nil];
+        BOOL told = waitFor(^BOOL { return FolderChanges(folder) > before; });
+        fprintf(stderr, "a file written in a watched folder: %s\n", told ? "counted" : "not counted within 10s");
+        if (!told) return 1;
+    }
+    [NSFileManager.defaultManager removeItemAtPath:folder error:nil];
+    return 0;
+}
+
+// `Whozmove --print-process-watch PID`: that a process watched (WatchProcesses) is counted when it's paused, carried on
+// and ended, and that one asked for after it ended is counted once. PID is a `sleep` the test started for it, and only
+// that: it's checked to be one before it's sent anything. It's paused with SIGSTOP, where Ctrl+Z sends SIGTSTP: a
+// test's process has no terminal of its own, and the kernel drops SIGTSTP for one (an orphaned process group), so it
+// would never pause. Either way the kernel tells the signal, and the process is then stopped, which is what's counted.
+// tests/rows.sh compares it with a recorded copy.
+static int PrintProcessWatch(NSArray<NSString *> *arguments) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-process-watch pauses and ends a process: run it with a throwaway HOME, as tests/rows.sh "
+                        "does\n");
+        return 2;
+    }
+    // Only a sleep the same shell started just before this run: one the test started for it, never anyone else's (a
+    // script waiting out a deploy), even one with the same name.
+    pid_t pid = arguments.count == 1 ? (pid_t)arguments[0].intValue : 0;
+    if (pid <= 0 || ![ProcessPath(pid).lastPathComponent isEqualToString:@"sleep"] || ProcessParent(pid) != getppid()) {
+        fprintf(stderr, "--print-process-watch takes the pid of a sleep its own shell started for it\n");
+        return 2;
+    }
+    BOOL (^waitFor)(NSUInteger) = ^BOOL(NSUInteger past) {
+        for (int i = 0; i < 50 && ProcessEvents() <= past; i++)
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+        return ProcessEvents() > past;
+    };
+    NSSet *watched = [NSSet setWithObject:@(pid)];
+    WatchProcesses(@"print", watched);
+    NSUInteger before = ProcessEvents();
+    printf("watched, nothing done to it: %s\n", waitFor(before) ? "counted" : "not counted");
+    struct { const char *what; int signal; } steps[] = {
+        {"paused, as Ctrl+Z in its terminal pauses a session", SIGSTOP}, {"carried on, as fg does", SIGCONT},
+        {"ended", SIGTERM}};
+    for (size_t i = 0; i < sizeof steps / sizeof steps[0]; i++) {
+        before = ProcessEvents();
+        kill(pid, steps[i].signal);
+        printf("%s: %s\n", steps[i].what, waitFor(before) ? "counted" : "not counted within 5s");
+    }
+    before = ProcessEvents();
+    WatchProcesses(@"print", watched);
+    printf("asked for again once ended: %s\n", ProcessEvents() > before ? "counted again" : "not counted again");
+    WatchProcesses(@"print", [NSSet set]);
+    before = ProcessEvents();
+    WatchProcesses(@"later", watched);
+    BOOL counted = waitFor(before);
+    NSUInteger once = ProcessEvents();
+    WatchProcesses(@"later", watched);
+    printf("asked for first after it ended: %s\n", !counted ? "not counted"
+           : waitFor(once) ? "counted more than once" : "counted once");
+    return 0;
+}
+
 // The print modes main.m runs itself, by flag, until each moves into the module it tests.
 static NSDictionary<NSString *, PrintMode> *CorePrintModes(void) {
     return @{
@@ -602,8 +1110,16 @@ static NSDictionary<NSString *, PrintMode> *CorePrintModes(void) {
         @"--print-talking": ^(Core *core, NSArray *a) { return PrintTalking(core, a); },
         @"--print-on-top": ^(Core *core, NSArray *a) { return PrintOnTop(); },
         @"--print-file-reads": ^(Core *core, NSArray *a) { return PrintFileReads(); },
+        @"--print-started-as": ^(Core *core, NSArray *a) { return PrintStartedAs(a); },
+        @"--print-tool-limit": ^(Core *core, NSArray *a) { return PrintToolLimit(); },
+        @"--print-git-folder-named": ^(Core *core, NSArray *a) { return PrintGitFolderNamed(a); },
+        @"--print-read-due": ^(Core *core, NSArray *a) { return PrintReadDue(); },
+        @"--print-folder-watch": ^(Core *core, NSArray *a) { return PrintFolderWatch(); },
+        @"--print-process-watch": ^(Core *core, NSArray *a) { return PrintProcessWatch(a); },
+        @"--print-press-reads": ^(Core *core, NSArray *a) { return PrintPressReads(core, a); },
         @"--print-other-apps": ^(Core *core, NSArray *a) { return PrintOtherApps(); },
         @"--print-ticked": ^(Core *core, NSArray *a) { return PrintTicked(core, a); },
+        @"--print-sealed": ^(Core *core, NSArray *a) { return PrintSealed(core, a); },
         @"--print-routes": ^(Core *core, NSArray *a) { return 0; },  // PrintRun runs it, before checking for clashes
     };
 }
@@ -632,6 +1148,9 @@ static int PrintRoutes(Core *core) {
 // after the flag. Every module is made, as the app makes them, but none starts. Anything two claim fails every run but
 // the routes', which says what.
 static int PrintRun(NSString *flag, NSArray<NSString *> *arguments) {
+    // What it prints mustn't depend on the Mac it runs on: a file the whole Mac shares is read from $HOME, macOS's
+    // own record of what apps may do among them, as Full Disk Access is told by.
+    MachineFilesInHome = YES;
     Core *core = [Core forPrinting];
     if ([flag isEqual:@"--print-routes"]) return PrintRoutes(core);
     NSArray<NSString *> *clashes = Clashes(core);

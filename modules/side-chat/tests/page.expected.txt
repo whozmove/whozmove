@@ -10,8 +10,8 @@ working, with the hook: nothing to say: null
 idle in a terminal it can type into: nothing to say: null
 its session has ended: {"why":"Its session has ended: open it again, and your words can go in","way":"Open Wren Again","act":"openAgain"}
 not listed any more: {"why":"Its session has ended: open it again, and your words can go in","way":"Open Wren Again","act":"openAgain"}
-idle in Terminal: {"why":"Whozmove can’t type into Terminal: Copy and Go copies your words and brings Wren’s window forward","way":"Copy and Go","act":"copyAndGo"}
-working in Terminal: the hook hands words in, nothing typed: null
+idle in Warp: {"why":"Whozmove can’t type into Warp: Copy and Go copies your words and brings Wren’s window forward","way":"Copy and Go","act":"copyAndGo"}
+working in Warp: the hook hands words in, nothing typed: null
 idle, open in two places: {"why":"Wren is open in two places: close the other copy, and your words can go in","way":"Close the Other Copy","act":"closeCopy"}
 working, open in two places: the hook hands words in: null
 working, its agent with no hook yet: {"note":"Your words go in when Wren’s turn ends"}
@@ -36,8 +36,8 @@ waiting, started before this update: Goes in when Wren’s turn ends (held) [wai
 its turn ended, no hook: going in by themselves: Going in… (held) [wait] · Take Back
 its turn ended, its tab is the one you're on: Wren’s tab is in front: waits for your Send Now (held) [wait] · Take Back | Send Now
 its turn ended, its terminal in front: Ghostty is in front: waits for your Send Now (held) [wait] · Take Back | Send Now
-its turn ended, in a terminal Whozmove can't type into: Whozmove can’t type into Terminal: copy your words and go there (held) [wait] · Take Back | Copy and Go
-…while it works, started before this update: Whozmove can’t type into Terminal: once Wren’s turn ends, copy your words and paste them there (held) [wait] · Take Back
+its turn ended, in a terminal Whozmove can't type into: Whozmove can’t type into Warp: copy your words and go there (held) [wait] · Take Back | Copy and Go
+…while it works, started before this update: Whozmove can’t type into Warp: once Wren’s turn ends, copy your words and paste them there (held) [wait] · Take Back
 …copied with Copy and Go: Copied for you to paste · 1m
 its turn ended in Claude Desktop: Waits for your Send Now, which brings Claude Desktop forward (held) [wait] · Take Back | Send Now
 its session ended while they waited: Its session has ended (held) [no] · Take Back
@@ -51,7 +51,7 @@ read as its turn ended: Read as its turn ended · it carried on · 9m [read]
 Take Back pressed once it had read them: Read between steps · just now · Wren has read this already [read]
 replied, after reading them between steps: Read between steps · 14m [read]
 it stopped before reading them: Wren stopped before reading this [no] · Take Back | Send Now
-it stopped before reading them, in Terminal: Wren stopped before reading this [no] · Take Back | Copy and Go
+it stopped before reading them, in Warp: Wren stopped before reading this [no] · Take Back | Copy and Go
 it finished without a reply: Wren finished without a reply · Take Me There
 
 == Words put back in the box
@@ -120,7 +120,7 @@ the row's own line, under the session's name: <div class="claude work" data-mode
 empty, working, with the hook: Words you send here reach Wren between its steps, and its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
 empty, working, with no hook: Words you send here reach Wren when its turn ends, and its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
 empty, idle: straight in: Words you send here go straight in to Wren, and its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
-empty, idle in Terminal: nothing can go in from here: Its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
+empty, idle in Warp: nothing can go in from here: Its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
 empty, idle, open in two places: Its answers come back here. Ask Without Interrupting, and a copy of Wren answers here; Wren won’t see it.
 
 == As HTML (side-chat-view.js)
@@ -131,7 +131,7 @@ an empty conversation: <p class="sc-empty">Words you send here reach Wren betwee
 words waiting, then words read and replied to, a command copied: <div class="sc-lines"><div class="sc-you"><p>Do the smaller migration first.</p><span class="sc-said read">Read between steps · 14m</span></div><div class="sc-reply"><b>Wren</b><div class="sc-reply-text"><p>Okay: <strong>the smaller</strong> migration first.</p><div class="sc-code"><pre class="perm-detail">npm run migrate -- --dry-run</pre><button type="button" class="button small" data-sc="copyCode" data-at="1999999160000" data-part="1">Copied</button></div></div></div><div class="sc-you held"><p>And keep &lt;the old&gt; table.</p><span class="sc-said wait">Waiting for its current step to end<button type="button" class="sc-act" data-sc="takeBack" data-at="1999999940000">Take Back</button></span></div></div>
 a reply read before Whozmove last started: in its session: <div class="sc-lines"><div class="sc-you"><p>Do the smaller migration first.</p><span class="sc-said read">Read between steps · 20m</span></div><div class="sc-reply"><b>Wren</b><span class="sc-said">Answered in its session, before Whozmove restarted<button type="button" class="sc-act" data-sc="there" data-at="1999999820000">Take Me There</button></span></div></div>
 the box while it works: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="543" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="send" disabled aria-keyshortcuts="Enter">Send After This Step</button></div><span class="sc-goes"></span></div>
-the box in Terminal at idle: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="copyAndGo" disabled>Copy and Go</button></div><span class="sc-goes"></span></div>
+the box in Warp at idle: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="copyAndGo" disabled>Copy and Go</button></div><span class="sc-goes"></span></div>
 under the box: what goes in: Goes in as: The user sent this from Whozmove while you were working: Do &lt;it&gt; now.
 under the box: how they'll go, with no hook: <span class="sc-note">Your words go in when Wren’s turn ends.</span> Goes in as: Hi.
 under the box: why nothing can go in: <span class="sc-why">Its session has ended: open it again, and your words can go in</span>
@@ -154,7 +154,7 @@ not listed: Send: Send
 == Asked without interrupting
 Ask Without Interrupting, working, with nothing in the way: null
 …idle: asked all the same: null
-…in Terminal at idle, where nothing can be typed: asked all the same: null
+…in Warp at idle, where nothing can be typed: asked all the same: null
 …a Claude Desktop conversation: not yet: {"why":"Not in Claude Desktop yet: ask Wren there","way":"Take Me There","act":"there"}
 …its session has ended: no Ask Without Interrupting at all: {"why":"","way":null,"act":null,"gone":true}
 …one already being answered: its Stop in Ask's place: {"why":"A copy of Wren is still answering your last question","way":"Stop","act":"askStop","at":1999999940000}
@@ -248,8 +248,8 @@ a side question that couldn't be answered: <div class="sc-you sc-aside" role="gr
 the box with Ask Without Interrupting: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="543" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="send" disabled aria-keyshortcuts="Enter">Send After This Step</button></div><span class="sc-goes"></span></div>
 …Ask Without Interrupting chosen last: it is the dark button, Send is not: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="543" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small main" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Enter">Ask Without Interrupting</button><button type="button" class="button small" data-sc="send" disabled aria-keyshortcuts="Alt+Enter">Send After This Step</button></div><span class="sc-goes"></span></div>
 …Ask chosen while a copy still answers: Stop in Ask's place, neither button dark: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="543" placeholder="Message Wren…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="askStop" data-at="1999999760000" title="A copy of Wren is still answering your last question">Stop</button><button type="button" class="button small" data-sc="send" disabled aria-keyshortcuts="Alt+Enter">Send After This Step</button></div><span class="sc-goes"></span></div>
-…Ask chosen, idle in Terminal: Copy and Go in Send's place, not dark: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small main" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Enter">Ask Without Interrupting</button><button type="button" class="button small" data-sc="copyAndGo" disabled>Copy and Go</button></div><span class="sc-goes"></span></div>
-…and under it, nothing written: why Copy and Go: <span class="sc-why">Whozmove can’t type into Terminal: Copy and Go copies your words and brings Wren’s window forward</span>
+…Ask chosen, idle in Warp: Copy and Go in Send's place, not dark: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small main" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Enter">Ask Without Interrupting</button><button type="button" class="button small" data-sc="copyAndGo" disabled>Copy and Go</button></div><span class="sc-goes"></span></div>
+…and under it, nothing written: why Copy and Go: <span class="sc-why">Whozmove can’t type into Warp: Copy and Go copies your words and brings Wren’s window forward</span>
 …idle: Send says Send: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="send" disabled aria-keyshortcuts="Enter">Send</button></div><span class="sc-goes"></span></div>
 …working without its hook: Send After Its Turn: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="600" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="send" disabled aria-keyshortcuts="Enter">Send After Its Turn</button></div><span class="sc-goes"></span></div>
 …waiting on your answer: Send After You Answer: <div class="sc-box"><div class="sc-box-row"><input class="field small q-type sc-field" maxlength="543" placeholder="Message Wren, or ask without interrupting…" aria-label="Your words to Wren"><button type="button" class="button small" data-sc="ask" disabled title="A copy of Wren answers here. Wren won’t see this or stop" aria-keyshortcuts="Alt+Enter">Ask Without Interrupting</button><button type="button" class="button small main" data-sc="send" disabled aria-keyshortcuts="Enter">Send After You Answer</button></div><span class="sc-goes"></span></div>

@@ -42,3 +42,10 @@ NSArray<NSArray<NSString *> *> *const kDockerPrune = @[@[@"docker", @"image", @"
 NSArray<NSString *> *const kSimulatorsGone = @[@"xcrun", @"simctl", @"list", @"devices", @"unavailable", @"--json"];
 NSArray<NSString *> *const kSimulatorsDelete = @[@"xcrun", @"simctl", @"delete", @"unavailable"];
 NSString *const kSimulatorDevices = @"Library/Developer/CoreSimulator/Devices";
+
+NSArray<NSString *> *CleanUpUsualPlaces(void) {
+    NSMutableArray *places = [NSMutableArray arrayWithObjects:kDerivedData, kDeviceSupport, kSimulatorDevices,
+                                                              kBrewDownloads, nil];
+    for (NSDictionary *each in [kCaches arrayByAddingObjectsFromArray:kModels]) [places addObject:each[@"path"]];
+    return places;
+}

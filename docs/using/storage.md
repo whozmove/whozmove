@@ -36,11 +36,15 @@ collect waits under the map until **Move to Trash** and its **Confirm**, its nam
 press **＋**; it comes back once you empty the Trash.
 
 Measuring takes a minute or two the first time, and the map says how far it has got against what's in use ("142 of 476
-GB"): you can close it, and a line above your sessions says when it's ready. Without Full Disk Access, Desktop,
-Documents, Downloads and other apps' folders show as ones it can't look inside, each row with **Allow Access**, which
-opens System Settings there with Whozmove in the list (the row then says what to do there); once you've allowed it, the
-map is measured again. Until Apple's developer tools are on your Mac, git can't say what a project holds, so its
-folder keeps it all, and the map and Clean up say so, with **Install**.
+GB"): you can close it, and a line above your sessions says when it's ready. Without Full Disk Access, the map leaves
+closed the folders macOS guards for itself and your apps, as looking inside would make macOS ask you: Desktop,
+Documents, Downloads, Music, Movies, Pictures and the Trash, and in Library everything but your tools' caches and
+Xcode's files, its other folders showing as one **Other folders**. A Photos, Music or TV library stays closed wherever
+it is. Each shows "?" for its size, and **Allow Access**, which opens System Settings there with Whozmove in the list
+(the row then says what to do there); once you've allowed it, the map is measured again. Until then, git doesn't look
+through a project that is your home folder, that's in a folder macOS guards, or that holds a library, and what's in it
+stays, and says which, with **Allow Access** on the map and in Clean up. Until Apple's developer tools are on your
+Mac, git can't say what a project holds, so its folder keeps it all, and the map and Clean up say so, with **Install**.
 
 ## Clean up
 
@@ -56,7 +60,8 @@ measures the rest; each project's built files join at the list's foot, unticked,
 - models (Ollama's, and those Hugging Face has downloaded, leaving its sign-in and settings);
 - built files in your projects (`node_modules`, `.next`, an app's `ios/build` and `android/build`, Rust's `target`);
 - and worktrees you're done with (merged, nothing uncommitted, no session there, not changed for a week: the folder
-  goes to the Trash, and its branch stays).
+  goes to the Trash, and its branch stays). Without Full Disk Access, the worktrees of a project in or holding folders
+  macOS guards are looked at once it's allowed, and Clean up says so, with **Allow Access**.
 
 Tick what you want gone, then **Clean Up** (it says how much) and its **Confirm**: folders go to the Trash, and each
 tool's command runs. Each ticked row says how it's going (waiting, moving to the Trash, in the Trash, its command
@@ -86,6 +91,9 @@ Each key shows once, most urgent first:
 - **When you can**: a key only on your Mac, in a file, your shell history or settings, or a credential file others
   can read (**Make It Yours Only**, for your shell's settings too); or a sign-in token past its own end date, wherever
   it is.
+- **Held back**: a key only in a message held back before it was sent (see Hold back messages with keys below). It
+  never left your Mac, so there's no need to replace it; Claude Code keeps the message in the conversation's file,
+  which **Open the Conversation** shows, and its clear-up command takes out.
 
 Each says what it is, with its first and last characters, where it is in one sentence, and whether it looks real:
 **Looks real** (its provider's own shape, or you typed it), **Could be real**, **Probably no longer works** (a sign-in
@@ -105,6 +113,30 @@ doesn't add up, a variable's name (`$API_KEY`, `R2_SECRET_KEY`, `APIKEYS`), word
 (`your-api-key-here`), a sentence a match ran into, a file's hash, a placeholder that counts up (`1234567890`), a
 private key's first line with no key after it, or Docker's settings with no sign-in in them. **Not a Key** and **Mark
 Replaced** put a key away, each with **Undo** at the foot.
+
+**Ask before Claude reads key files**, on Storage's page, is on until you turn it off, whether Storage is on or not. While
+it's on, a request for your OK that reads a key file (a .env file but its template, your shell's
+settings, a sign-in file Keys knows, an SSH key, Claude Code's own settings) says so on its row, under it: "Keys are
+often kept in a .env file: what Claude reads goes to Anthropic." Claude Code's own prompt says why only for a command,
+never for a Read, so the row is where a Read's shows. Running your shell's settings (`source ~/.zshrc`) or signing in
+with an SSH key (`ssh -i`) doesn't show Claude what's in them, so neither counts; `source .env` does, as a command
+after it can show a key. Only a file named in the request is found: `grep -r KEY .` names none.
+
+**Hold back messages with keys**, on Storage's page, is off until you turn it on. While it's on, a message you send a
+session (in a terminal, Claude Desktop or the panel's own box) is checked for a key on your Mac before it goes, the way
+Keys looks, and for what a task or an inbox message is turned down for (a password set by its name, a password in a
+link). With one, it isn't sent: Claude Code says "Whozmove held this back: it has a key in it, OpenAI (sk-…a1b2)", and
+the row says it's held. Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.
+Only its kind and how it starts and ends are shown, never the key. It works only while Whozmove is running: a message
+sent while it isn't goes as usual, as does one it can't check within a few seconds. A message sent while another is
+being checked is checked for the common shapes only (a provider's key, a password set by its name, a password in a
+link), not every kind Keys knows. Claude Code keeps the held
+message in the conversation's own file on your Mac, so Keys lists its key under Held back; sent anyway, it moves to
+Do now at once, as it does when you turn holding off while a held message could still be sent. As Whozmove starts
+again, a key it last listed under Held back goes under Do now, since the message may have been sent while it wasn't
+running, and Keys looks again at once: if the message was never sent, the key goes back under Held back. A Whozmove
+that's running but too busy to answer within the hook's few seconds lets a message through unseen; Keys finds it sent
+at its next look.
 
 The line above your sessions speaks only for keys that have left your Mac or are about to: how many there are to
 replace now (or, while none has left, to take out before you push), then where, most exposed first. Its × puts those

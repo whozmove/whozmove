@@ -5,6 +5,8 @@ how much each needs you: ["urgent","urgent","soon"]
 
 == In its tab
 in a session's tab: the one you're on, seen there 1 second ago, or opened from here 2 seconds ago; not 4 seconds after the app last saw you there, nor another session: [true,true,false,false]
+in its tab for 10s without typing, its mark moved each second: there, each second: [true,true,true,true,true,true,true,true,true,true,true]
+…had the mark moved only at each read, every 5s: it would let go between: [true,true,true,false,false,true,true,true,false,false,true]
 
 == What a module says is new in a session
 a row with nothing of its own: what the module says, its level as given: {"news":"side:40","level":"soon"}

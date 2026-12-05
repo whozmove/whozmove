@@ -29,6 +29,27 @@ right, confirm it again from there. Once saved, the button is always there, for 
 dot when an agent has edited files or built there since the last deploy (a turn that only commits, pushes or runs the
 tests doesn't count). Until then it's offered only after an agent changes something.
 
+The command is sealed with a key Whozmove keeps in your Keychain ("Whozmove: what you've allowed"), so one another
+program wrote or changed is never run. Then the row says "Deploy's command was changed by another app, so it's off",
+and your next press of Deploy opens the set-up card, which says the same, with the suggestion in its box, never the
+changed command. Whozmove keeps the seal it gave the file last beside
+the key, so an older copy of the file put back, seal and all, isn't run either.
+
+Whozmove never asks for that key: macOS gives it to Whozmove without a box. A key it can't use (one macOS would ask
+about first, as for a build you made yourself without a Developer ID; one other apps can read; one changed since; none
+at all) is replaced by itself, at most once each time Whozmove starts, and never while your Keychain is locked. Every
+command kept before then needs your OK again: your next press of Deploy opens the set-up card with the command it had,
+shown whole, and "Check this is your command before Yes", as after the update that brings the seal. While your Keychain
+is locked, the card says "Whozmove can't check what you've allowed just now, and tries again by itself"; a Yes then
+isn't saved ("Not saved: Whozmove can't check what you've allowed just now. Press Yes again in a minute"), and **Forget
+Deploy Command** and **Skip** are kept, and saved once it can ("Forgotten: saved once Whozmove can check what you've
+allowed"). It looks again by itself each minute.
+
+What the seal doesn't stop: your whole login Keychain put back from before along with an older copy; a switch turned
+off while your Keychain is locked, if Whozmove quits before it unlocks, as its file's copy put back then counts once it
+can; and a program that takes the key away from your Keychain, after which Whozmove makes a new one, so the card shows
+a command another program may have written as the one it had. Read the command before Yes.
+
 A project Whozmove can't work out a command for has no button until you set one up, from any of its sessions: at the
 foot of the session's mode menu, **Let It Deploy** is greyed with **Set Up Deploy…** under it, which opens the same
 card on its row with an empty box for your command. Once you've confirmed it, the button is there as for any other.
@@ -36,7 +57,8 @@ card on its row with an empty box for your command. Once you've confirmed it, th
 ## A press
 
 A press runs the command at the top of the session's checkout (or in its folder, outside git), in your own shell as
-your terminal starts it (so with the PATH your `~/.zshrc` sets, and nothing else of the panel's), and never while that
+your terminal starts it (so with the PATH your `~/.zshrc` sets, and nothing else of the panel's), through Whozmove
+Helper, and never while that
 session's agent is working or asking you something, or another agent is working in that checkout: the button is
 dimmed then, and says which session it waits for. Agents a session left at work in the background count as working:
 the button names the one it waits for, or how many, and `/tasks` in that session lists them and stops one sooner. A
@@ -63,6 +85,19 @@ place (a row without one gets a line for it); a press then offers **Stop Deploy*
 started, and its log. A check shows once it's done. If it didn't go through, a card on the row says so, with the last
 lines it wrote (up to five, each cut at the card's edge, its whole text in its tip), **Open Log** and **Try Again**. It
 stays until you close it or deploy again.
+
+## A project in Documents, Desktop or Downloads
+
+The first Deploy (or git look) in a project in Documents, Desktop or Downloads, or on an external or network drive,
+brings macOS's box asking whether **Whozmove Helper** may access files in that folder: Allow, and it runs, then and from
+then on, for every project there. Don't Allow, and your command can't read the project: allow it later in System
+Settings → Privacy & Security → Files and Folders → Whozmove Helper. Whozmove Helper never gets Accessibility or
+Automation, so a Deploy command can't control other apps (an `osascript` line, say): macOS refuses it without asking.
+Of the programs that take more rights than yours, it runs the read-only tools `ps`, `top`, `quota` and `traceroute`,
+but not one such as `sudo`, `su`, `crontab` or `at`, as each could run any command with more rights than Whozmove
+Helper has: macOS stops them with "Operation not permitted". Run a step that needs one of them, such as a `sudo`
+install, yourself in Terminal, and keep it out of your Deploy command. It reaches devices on your local network as
+before, with no box from macOS.
 
 ## A website
 
@@ -162,7 +197,9 @@ change and put it in place without waiting for your press. It's greyed until Dep
 - A session in Claude Code's sandbox can reach the panel only once you allow its socket in that session's settings
   (`sandbox.network.allowUnixSockets`, with `~/Library/Application Support/Whozmove/ask.sock`); until then the script
   says it can't reach the panel, and to tell you rather than change a setting itself.
-- Like Deploy's command, what you've allowed is kept in Whozmove's folder (`allowed/`), where any program running as
-  you could change it: it keeps a session from doing more than you allowed it, not a program set on doing harm.
+- Like Deploy's command, what you've allowed is kept in Whozmove's folder (`allowed/`), sealed with a key in your
+  Keychain: a file another program wrote or changed turns nothing on, and the session's row says "Its switches were
+  changed by another app, so they're off". It keeps another program from turning on what you didn't, not one that can
+  run anything as you.
 
 [All of Using Whozmove](README.md) · [Back to the README](../../README.md)

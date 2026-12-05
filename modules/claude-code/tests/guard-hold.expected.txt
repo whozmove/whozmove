@@ -1,0 +1,35 @@
+{
+  "flag" : {
+    "1 one made while the app holds" : "there",
+    "2 started, Keys not holding" : "gone",
+    "3 started, Keys holding already" : "there",
+    "4 holding turned off" : "gone"
+  },
+  "goesAnyway" : {
+    "-1 s after" : false,
+    "0 s after" : true,
+    "60 s after" : true,
+    "119.9 s after" : true,
+    "120 s after" : true,
+    "120.1 s after" : false,
+    "600 s after" : false
+  },
+  "keysHeld" : {
+    "another session's, meanwhile" : 1,
+    "first" : 1,
+    "the first sent again" : 0,
+    "the same session's next, while the first is checked: checked too" : 1
+  },
+  "noKeyNamed" : "Held back: it has a key in it, a key. Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.",
+  "note" : "Held back: it has a key in it, OpenAI (sk-…a1b2), a password set as DB_PASSWORD. Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.",
+  "reason" : "Whozmove held this back: it has a key in it, OpenAI (sk-…a1b2), a password set as DB_PASSWORD. Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.",
+  "sentAnyway" : {
+    "holding turned off" : [
+      "s2"
+    ],
+    "sent again" : [
+      "s1"
+    ]
+  }
+}
+The holding app's flag, after a print run beside it: there

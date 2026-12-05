@@ -13,7 +13,9 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
 - `app/ClaudeCode.m`: its face for the core (contracts/Module.h), and the agent it is (contracts/Agent.h), with every
   one of the agent's protocols: AgentWork, AgentCommands, AgentPrompt, AgentUsage, AgentStarts, AgentInstall,
   AgentVoice (its voice mode: the session's own process recording, or its SoX recorder), AgentRecords (where it
-  keeps what its sessions were told and read, which Keys looks in) and AgentConversations (every conversation it keeps,
+  keeps what its sessions were told and read, which Keys looks in), AgentGuard (what Keys has it guard: a request
+  for your OK that reads a key file gets a line saying so, `keysWhy`, worked out from the request's own input by
+  `app/GuardReads.m`) and AgentConversations (every conversation it keeps,
   the files each is made of, and ending an open one, for Sessions on the panel's back). It registers Don't Wait on
   Me (`sessionSwitches`), and says which session a process of Claude Code's is, from its registry (`sessionOfProcess:`),
   why one can't ask the panel in that session's name, when it doesn't run Claude Code's own program (`whyNotAsker:`,
@@ -114,12 +116,16 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   session ends, compacts (`compactedAt`, Transcripts.m) or stops running, once any answer under way is done
   (`endAsidesOf:`, ClaudeCode.m), and every copy as Whozmove quits. Its process is kept out of everything read from
   the registry while it runs (`NoteAsideProcess`, ClaudeSessions.m) and ended by its checked pid on Stop; its
-  stream-json read for each answer and how it ended (`ClaudeAsideAnswer`); a `result` that comes before the copy has
-  said anything for the ask, using nothing and saying nothing, isn't its answer (`ClaudeAsideEarlyResult`): the ask
-  stays open and the copy busy, so a later answer never lands on the next question, its shape (never its words) goes
-  in panel.log with the copy's version and whether it was kept (`ClaudeAsideResultShape`), it leaves the lines kept
-  for the answer, and with nothing more said within a minute (`afterEarly`) it's "Didn't answer" and the copy ends, so
-  the next question starts a fresh one; once the copy says anything, its usual five minutes apply; its
+  stream-json read for each answer and how it ended (`ClaudeAsideAnswer`); a `result` for a background task's report,
+  or one that comes before the copy has said anything for the ask, using nothing and saying nothing, isn't its answer
+  (`ClaudeAsideEarlyResult`), however many come: the ask stays open and the copy busy, so a later answer never lands on
+  the next question, its shape (never its words) goes in panel.log with the copy's version and whether it was kept
+  (`ClaudeAsideResultShape`), what was kept for the answer goes with it, and with nothing more said within a minute of
+  the last (`afterEarly`) it's "Didn't answer" and the copy ends, so the next question starts a fresh one; once the
+  copy says anything, its usual five minutes apply, and past them it's "Took too long"; what the first report's turn
+  does never shows as the answer's step (`ClaudeAsideReport`), though a later report's turn, which nothing marks, could
+  show one until the answer's own (none seen did any); a copy that ends with an ask open has its exit status in
+  panel.log; its
   environment carries the checker and git's settings (`ClaudeAsideEnvironment`).
 - `app/AsideReads.m`: what a side question's copy may read and run, decided before each tool it reaches for by
   Whozmove's own checker (`--helper-aside-check`, a helper run of the app's own, which the copy's hook runs): Read,
@@ -181,7 +187,7 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   above, AGENTS.md where there's no CLAUDE.md, with what they import, four hops deep); what each part of them is about
   (its session and project's folder, and whether you sent it, a line you ran with ! among them, a tool read it, its
   output among them, or Claude wrote it, a prompt to a sub-agent among them; a message you queued while Claude worked
-  is yours; a compaction's summary is marked, and it, what Claude Code added and what was queued from elsewhere say
+  is yours; a message a hook held back is held, as it was never sent; a compaction's summary is marked, and it, what Claude Code added and what was queued from elsewhere say
   nobody's; whether it holds a picture or a document, which what Claude writes after it may have been read off; and,
   for a copy of a file it edited, the file it copies, as the session's snapshot lines name it), from a line's own
   fields or the folder a file is in; and `claude purge <folder>`, the command that clears a
@@ -277,7 +283,12 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   panel made, asked in the panel when Claude Code would ask it), `hooks/whozmove-claude-words.sh` and
   `hooks/whozmove-claude-words.py` (your words from a side chat, asked of the panel as a session's tool calls finish
   or its turn ends, and handed to Claude as the event's additional context; the shell part looks for Whozmove's flag
-  first and ends at once while nothing waits), with `hooks/hooks.json` and `.claude-plugin/`.
+  first and ends at once while nothing waits), `hooks/whozmove-claude-guard.sh` and `hooks/whozmove-claude-guard.py`
+  (a message you send with a key in it, held back while Keys says so: asked of the panel as kind `keys`, answered
+  through `app/GuardHold.m`, which keeps the flag the shell part looks for, the 2 minutes in which the same message
+  goes anyway, by its fingerprint in memory, the row's note while it's held, and telling Keys when a held message
+  goes after all, sent again or with holding turned off in its window), with `hooks/hooks.json` and
+  `.claude-plugin/`.
   `plugin.sh` makes the copy every build carries (tools/bundle.sh), which the app puts into Claude Code as it opens,
   with every module's skills for Claude Code (`modules/<module>/plugin/skills/<name>/`, each copied whole into its
   `skills/`, which sessions find as `whozmove:<name>`; two of the same name stop the build, naming both), the script a
@@ -592,3 +603,9 @@ in `app/ClaudeCodeFacts.h` too.
   with none of them in it (2.1.304).
 - Claude Code doesn't record which session started a `claude` in another terminal (2.1.304), so a team is known only
   from its team file (the team module), never worked out from the sessions.
+- A copy of a session (`--resume`) with a command or an agent still running in the background, or left running when
+  the session's process ended, writes a `system` line of subtype `task_notification` for each task's report, all
+  before its first turn. Then, before the answer to the message it was sent, it runs a turn for those reports, one per
+  report or several together, whose `result` has `origin.kind` `task-notification` and no `terminal_reason`; the
+  message's own has no `origin`. None seen called the model: each was empty, with nothing used. A report's turn after
+  the first has no report line of its own (2.1.319, on a virtual Mac).

@@ -16,13 +16,21 @@ opens.
 
 ## New versions
 
-Installed with Homebrew, Whozmove says when a new version is out, on the line under its header ("Whozmove 0.2.1 is
-out. Run brew upgrade --cask whozmove/tap/whozmove to update."), with **Copy Command**, which puts that command on the
+Installed with Homebrew, Whozmove says when a new version is out, on the line under its header ("Whozmove 0.2.1 is out.
+Run brew upgrade --cask whozmove/tap/whozmove to update."), with **Copy Command**, which puts that command on the
 clipboard: it never runs `brew` or installs anything itself. Named with its tap, Homebrew looks at the tap again first,
 so a version just released is found. Its × keeps that version away, and a newer one shows again. Once Homebrew has put
-the new one in while Whozmove kept running, the line says so, with **Restart**. It reads the version from the tap's
-cask, Homebrew's copy on this Mac and GitHub's, the newer counting, as it opens and every 6 hours; a build from a
-checkout never looks.
+the new one in while Whozmove kept running (from Terminal, Whozmove finds it within about a minute), the line says so,
+and Whozmove restarts into it by itself once you've stepped off the panel, opening in the background so the app you're
+typing in keeps the keyboard. It waits while the panel is hidden, while something you picked is still going into a
+session, and while a request or a question waits for your answer, when the line offers **Restart Now**; while a session
+has a switch on, such as May Answer Questions, only your **Restart Now** restarts it, as a restart turns it off until you
+turn it on again: each button that restarts says which, as "May Answer Questions goes off for “Atlas” until you turn it
+on again.". It restarts by itself once per version: should the copy that opens still be the old one, the line says so,
+with **Restart**. A copy running from another folder than the one Homebrew put the new version in says where that is,
+with **Open It**, or, when Whozmove isn't there, the command that puts it in Applications again, with **Copy
+Command**. It reads the version from the tap's cask, Homebrew's copy on this Mac and GitHub's, the newer counting, as
+it opens and every 6 hours; a build from a checkout never looks.
 
 Installed it from source before? Run `./install.sh --uninstall` in that checkout first, as only one copy of Whozmove
 runs at a time.
@@ -38,7 +46,8 @@ Optional:
 
 - `gh`, signed in, for PR status;
 - Claude Desktop, Ghostty and iTerm2, for jumping to and controlling their sessions (in iTerm2, any session once its
-  Python API is on, else one alone in its window);
+  Python API is on, else one alone in its window); macOS's own Terminal does the same, and typing into it takes the
+  Accessibility permission too;
 - the `claude` command, signed in to a Claude plan, for your plan's usage (Claude Desktop's own copy will do).
 
 Sessions in other terminals are listed too, but a click only brings their app forward (not the exact tab), they aren't
@@ -55,15 +64,18 @@ change goes in the file beside it, in the module of the app that changed.
 - Claude Desktop 2.42304.0: `modules/claude-desktop/app/ClaudeDesktopFacts.h`
 - Ghostty 1.3.1: `modules/ghostty/app/GhosttyFacts.h`
 - iTerm2 3.7.6: `modules/iterm2/app/ITerm2Facts.h`
+- Terminal 2.15 (macOS 27) and 2.14 (macOS 15): `modules/terminal-app/app/TerminalFacts.h`
 - Spotify 1.3.5: `modules/spotify/app/SpotifyFacts.h`
 - LRCLIB's API, for lyrics: `modules/spotify/app/LRCLIBFacts.h`
 - Atlassian's server for AI tools (the Rovo MCP server, v2) and its sign-in, for Jira: `modules/jira/app/JiraFacts.h`
-- Homebrew 7.0.10, its record of Whozmove and its tap's cask: `modules/install/app/HomebrewFacts.h`
+- Homebrew 7.0.13, its record of Whozmove and its tap's cask: `modules/install/app/HomebrewFacts.h`
 - macOS 26.2's installer for Apple's command line developer tools: `modules/install/app/ToolsFacts.h`
 - macOS 26.2's launchd, which opens Whozmove at login: `modules/install/app/LaunchdFacts.h`
 - Safari 26.2, which a Browser in the panel presents itself as to websites: `parts/pane/app/BrowserFacts.h`
-- macOS 26.2's protected and cloud folders, and the stores tools keep in your home folder, for Storage's map:
-  `modules/storage/app/StorageFacts.h`
+- Where macOS keeps its record of what each app may do, read to tell Full Disk Access, checked on macOS 15, 26 and 27:
+  `app/shared/PermissionsFacts.h`
+- macOS's own folders, its media apps' libraries and its cloud folders, checked on macOS 15, 26 and 27, and the stores
+  tools keep in your home folder, for Storage's map: `modules/storage/app/StorageFacts.h`
 - Where developer tools keep what they download or build, and the commands that clean it (Docker, Xcode's simulators
   and the rest), for Clean up, not tied to one version of each: `modules/storage/app/CleanUpFacts.h`
 - Betterleaks (the version `tools/betterleaks.txt` pins), and where other tools keep keys and their records, for Keys:
@@ -113,6 +125,16 @@ Ghostty and of iTerm2 (to switch to and type into their tabs, open new ones, and
 of Spotify (to show its song's cover and control it, asked at the first Play or the first song it plays). Both can be
 granted later in System Settings → Privacy & Security. Storage's map asks for **Full Disk Access** only once it's
 missing folders for want of it.
+
+Git, your Deploy command, a new worktree's set-up and the other programs Whozmove starts for a project run through
+**Whozmove Helper**, a small program Whozmove keeps in its own folder and puts back whenever it isn't the one the app
+carries. For a project in Documents, Desktop or Downloads, or on an external or network drive, macOS asks once for
+that folder, naming Whozmove Helper, and what you allow covers every project there. Pressed Don't Allow, allow it
+later in System Settings → Privacy & Security → Files and Folders → Whozmove Helper. Whozmove Helper never gets
+Accessibility or Automation, so a Deploy command can't control other apps, nor run a program that takes more rights
+than yours to run other commands, such as `sudo` or `crontab`
+([Deploy](deploy.md#a-project-in-documents-desktop-or-downloads)). Should the helper stop working, a line under the
+header says so, with Try Again, or the way to get Whozmove again when the copy the app carries is what's wrong.
 
 Switching on iTerm2's Python API from the panel uses Accessibility too, to tick its box in iTerm2's Settings, and asks
 for nothing more: Whozmove gets each connection's one-time cookie from iTerm2 through that same Automation, and iTerm2

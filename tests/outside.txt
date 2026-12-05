@@ -95,19 +95,22 @@ names  token.actions.githubusercontent.com  tools/betterleaks.txt  # how a new B
 names  www.youtube.com  app/core/main.m  # a print run's sample address
 not-ours  modules/git/page/prs.js  # GitHub's Octicon git-pull-request, MIT
 not-ours  panel/scripts/icons.js  # GitHub's Octicon git-branch, MIT
+starts  app/helper/main.c  # the program Whozmove asks it to, as the helper's own, so macOS asks for a project's folder in its name
 starts  app/shared/Git.m  # git, Apple's developer tools' own, for local commands only
+starts  app/core/main.m  # Whozmove itself, /bin/sh and git in a made-up checkout, for a print run (--print-started-as) in a throwaway home only
 starts  app/shared/Processes.h  # where the app's code starts every program
-starts  app/shared/Processes.m  # where the app's code starts every program
+starts  app/shared/Processes.m  # where the app's code starts every program, and /usr/bin/sandbox-exec, which keeps one from controlling other apps while Whozmove Helper can't be used
 starts  icon/make-icon.m  # iconutil, making the app's icon (not part of the app)
 starts  modules/claude-code/app/ClaudeAside.m  # claude, a side question to a copy of a session's conversation, from api.anthropic.com; the copy may run git status, log, diff and show in the session's folder, and its hook runs Whozmove itself (--helper-aside-check) before each tool, which asks git check-ignore whether git ignores a file it would read
 starts  modules/claude-code/app/ClaudeCodePrints.m  # stand-in sessions for a print run's tests, in a throwaway home only
 starts  modules/claude-code/app/ClaudeUsage.m  # claude, for usage, from api.anthropic.com (Claude Code's own check)
 starts  modules/claude-code/app/PluginInstall.m  # claude plugin, putting the hooks in
 starts  modules/claude-code/plugin/hooks/whozmove-claude-permission.py  # ps, to find the session's own process
+starts  modules/claude-code/plugin/hooks/whozmove-claude-guard.py  # ps, to name the panel's process
 starts  modules/claude-code/plugin/hooks/whozmove-claude-words.py  # ps, to name the panel's process
 starts  modules/deploy/app/Deploys.m  # the deploy command you confirmed, in your shell, the install Install First asks you to confirm, and git, to note the commit it puts in place
 starts  modules/git/app/GitHub.m  # gh, asking api.github.com about PRs (Go, on Apple's check)
-starts  modules/install/app/InstallModule.m  # xcode-select, launchctl, and open, for a new version
+starts  modules/install/app/InstallModule.m  # xcode-select, launchctl, and open, once this copy has ended, for a new version
 starts  modules/sessions/app/Trashed.m  # Whozmove itself (--helper-trash-item), one file to the Trash per run
 starts  modules/starts/app/Worktrees.m  # git worktree add, in your shell
 starts  modules/storage/app/CleanUp.m  # brew cleanup, docker, xcrun simctl and git, for Storage's clean-ups, and docker system df, xcrun simctl list and git asked what they'd free once Storage is on, as the app starts too

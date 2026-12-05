@@ -12,8 +12,10 @@ a tick on the one picked, and parts of the day, each end's time pressed for a me
 under the card; dimmed while its module says they can't be pressed; a heading marked Important for a group that
 matters more than most; for a choice whose change you'd want to see first, its before and after under its choices
 once one is pressed, with Keep It and Change, picked only on Change; a choice among many drawn as one row, the one
-picked on a button opening the Mac's menu of them; and a row opening a page of its own groups, saying what it's set
-to, with ›), Use the Recommended Settings while what's there
+picked on a button opening the Mac's menu of them; how something stands, a name over what it says with a button for
+the way forward, as a card's (AppStatus), or one that opens Settings here on the back (its `opens`), for a switch of
+Whozmove's own there; and a row opening a page of its own groups, saying what it's set to, with
+›), Use the Recommended Settings while what's there
 isn't, its cards (how something Whozmove needs there stands, with a button for it), what macOS lets Whozmove do with it
 (Accessibility or Automation, and System Settings when it isn't allowed), and Open. A tool with no icon of its own has a
 tile with a mark of Settings' when it names one (its `glyph`), else its first letter. A tool's page leads with its card,
@@ -79,6 +81,8 @@ The back's page has a bridge of its own, in the same shape as the panel's page's
   a part of the day's `from` or `to` time pressed, where its top-left corner is on the back, from the page's, for the
   app to open that end's menu of times over it), `appsChoiceMenu` (`{app, key, x, y}`: a choice drawn as one row
   pressed, for the app to open the Mac's menu of its choices at its button, a pick from it picked as `appsChoice`'s),
+  `appsHere` (`{page}`: the page the back shows now, as it changes: each group on that page, while the panel is turned
+  over, has its `seen` run as the back is told, so what it reads from elsewhere is read only while its page is open),
   `appsUseRecommended` (`{app}`: Use the Recommended Settings, at the
   foot of its page), `appsAction` (`{app, key}`: a card's button, or a button on a tool's card, which its module
   answers), `appsOpen` and `appsPrivacy` (`{app}`: Open, and Open System Settings, or a tool's card's Allow), and
@@ -92,7 +96,9 @@ The back's page has a bridge of its own, in the same shape as the panel's page's
   [{key, title, section, said, note, ok, button, busy}], lists: [{key, title, count, intro, loading, empty, sections,
   tray, said}], permission: {kind, use, state}}` (the icon a data: address, or null; a group's rows each a `switch` as
   the app's own are, a `choice` `{kind, key, title, choices: [{id, name, help, isNew, enabled}], value, fixed: {name,
-  help} or null, enabled}`, or a `time` `{kind, key, title, help, from, to, fromSaid, toSaid, enabled}`, from and to in
+  help} or null, enabled}`, a `status` `{kind, key, title, said, note, ok, button, busy}` (its button pressed as a
+  card's is, `appsAction` with its key), or a `time` `{kind, key, title, help, from, to, fromSaid, toSaid, enabled}`,
+  from and to in
   minutes after midnight and said as the Mac writes them, its group's `enabled` false while none of its rows can be
   pressed; `recommended` false while its page isn't as recommended; a status one of its cards, `section` the heading
   over it or null, `said` how it stands in a word or two, with a tick while `ok`, `button` its button's title, if it has
@@ -112,9 +118,11 @@ The back's page has a bridge of its own, in the same shape as the panel's page's
 
 - Nothing here asks you anything: permissions are only looked at, never asked for (`AXIsProcessTrusted`,
   `AutomationPermission` without asking, and Full Disk Access by whether macOS's own record of permissions can be
-  read), and System Settings opens only when you press it. For Full Disk Access, that press first has macOS refuse
-  Whozmove Safari's folder (or Mail's), which it does without asking, as that's what puts Whozmove in its list
-  (`ShowFullDiskAccessSettings`, app/shared/Files).
+  read), and System Settings opens only when you press it. macOS refuses that read without a word, and a refusal is
+  what puts Whozmove in Full Disk Access's list, switched off, so it's there once anything has looked. That press
+  first has macOS refuse Whozmove the folders it keeps its permissions in, so it's in the list as it opens
+  (`ShowFullDiskAccessSettings`, app/shared/Files); never another app's folder, which macOS 27 counts as that app's
+  data and says it blocked.
 - A tool's permission has no section on its page: it's said in its card (`need`), and only while the tool needs it.
 - A tool's page leads with its main button, which starts what the tool does (Storage's Map My Disk). An app
   the panel works with (Claude, Ghostty, iTerm2) keeps its permission's section, as that permission is what lets

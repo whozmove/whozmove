@@ -1,7 +1,7 @@
 # Bring Forward
 
 Holding two keys, Fn + Option until you pick others, brings a session you pick in Settings ▸ Bring Forward forward from
-any app, as a press on its row does: its terminal tab in Ghostty or iTerm2, or its conversation in Claude Desktop.
+any app, as a press on its row does: its terminal tab in Ghostty, iTerm2 or Terminal, or its conversation in Claude Desktop.
 That's all it does. Then speak with your dictation app's own keys, and your words go into the session, as into any app
 in front. Whozmove only looks at its keys, so they still reach every app. The Chief is among the sessions while a
 session is leading a team for you (the team module's `team` on its row), and the pick follows whichever session that is.

@@ -30,7 +30,12 @@ categories (by their key, or by their name where an answer gives only that), and
   where a ticket starts: `optionFieldsOf:done:`), looking for
   each in every shape the server has given it, and a move's fields, given as every tracker gives them, into Jira's own
   shapes for that step's screen (an option by the id Jira gave it). For a read of every ticket you can see: a search's next
-  page (`everyTicketSince:done:`), and a ticket's moves from its history (`readWhole:site:done:`).
+  page (`everyTicketSince:done:`), and a ticket's moves from its history (`readWhole:site:done:`). For tickets that start
+  by themselves: your projects (`groupsOn:done:`), a project's statuses that aren't done (`statesIn:site:done:`), your
+  own tickets with a label, a page at a time (`yours:label:state:site:after:done:`), the account signed in
+  (`yourIdOn:done:`), and a label added, keeping the others, assigning the ticket to you only when no one has it, and
+  sending nothing when a read doesn't say the labels it has (`label:site:with:assignToYou:done:`); and `create:`'s
+  labels and assignee.
 - `app/JiraFacts.m`: what Atlassian could change: the server's address, the scopes, the tools' names, a key's and a
   link's shapes, the search's JQL and every ticket's (what changed lately),
   the kinds, and what to ask an admin. It says which answers are assumed until a live read confirms them.
@@ -62,6 +67,12 @@ As Atlassian's own docs and its server's published pages describe the Rovo MCP s
   `listJiraProjectIssueTypesMetadata` (a project's types, which a new ticket is checked against before it's shown)
   and `getJiraIssueTypeMetaWithFields` (a type's create fields, among them the priority field's allowed values in the
   project's scheme's order, with Jira's ids). Each takes the site as `cloudId`, given as the site's address.
+- **Assumed until a live read on a site confirms them,** for tickets that start by themselves (JiraFacts says so too):
+  `atlassianUserInfo` (the account's `account_id`) and `editJiraIssue` (`{cloudId, issueIdOrKey, fields}`, a field given
+  whole) listed directly; `getVisibleJiraProjects` (a page of `{values: [{id, key, name}], isLast}`) and
+  `getJiraProjectStatuses` (one entry for each issue type, each with its statuses and their categories) through
+  `executeRead`; `createJiraIssue`'s `additional_fields` (`labels`) and `assignee_account_id`; and an issue's comments
+  in the full view, every one of them, each with its id, a number Jira gives in turn.
 - **A project's priorities, in order:** priority schemes are per project, and only some types' create fields list
   priority (a Task's and a Story's do; a Bug's, an Epic's and a Subtask's have been seen without it, though each holds
   one), so the order is read from the project's Task type (its English name, `untranslatedName` on a site in another
@@ -162,6 +173,16 @@ Only to Atlassian (mcp.atlassian.com and auth.atlassian.com), as you, once you'v
   title, type, description, priority and parent, once you press Create Ticket on its row;
 - when a conversation reads your tickets: a search for every ticket you can see on each site (with how many minutes
   back, for what changed), a page at a time, and a ticket's key, to read it with its history;
+- for starting tickets for you, which isn't on yet, and only while a project's page in Settings ▸ Tickets is open: a
+  read of the projects you can see on each site (a page of 50 at a time, four at most) and, for the one picked, its
+  statuses (each kept ten minutes, in memory); a search for your own tickets in that project labelled whozmove, at
+  most every five minutes while the page is open and everything else would let one start; as the new conversation card
+  shows a ticket, before any press, that ticket's key, to read it again, and a read of the account signed in
+  (`atlassianUserInfo`, its id kept in memory once a sign-in), to say whether it's yours, no one's or someone else's
+  and what Give to Whozmove would do; on your press of Give to Whozmove, the ticket's key, read once more, then
+  labelled whozmove (the labels it had sent back with it, and nothing sent when the read doesn't say them), and
+  assigned to your account when no one has it; a new ticket a conversation makes is made labelled whozmove and
+  assigned to you;
 - signing in: Whozmove's name and its return address on this Mac, to register.
 
 It keeps the sign-in in your Keychain, with the scopes it asked for and which build kept it, and nothing else: each

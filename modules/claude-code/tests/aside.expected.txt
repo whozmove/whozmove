@@ -41,7 +41,7 @@ Stopped, whatever it said: {"state":"stopped"}
 A line that isn't JSON is passed over: "answered"
 A long answer: 16,384 characters kept: 16384
 
-== A result before its answer: not the ask's (seen live, never against the stand-in API)
+== A result before its answer: not the ask's (seen live, and on a virtual Mac for background work)
 Before anything is said, using nothing, saying nothing: early: true
 …its usage all 0: early: true
 …an error with words the answer can't tell: early: true
@@ -51,8 +51,16 @@ Before anything is said, using nothing, saying nothing: early: true
 …an error the API sent back: its answer: false
 …the plan's limit: its answer: false
 …not a result: no: false
-What panel.log keeps of one: its shape, never its words: "a fresh copy of Claude Code 2.1.319, 0.8 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 10 characters"
-…a kept copy's, its version unknown: "a kept copy of Claude Code ?, 12.5 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 0 characters"
+A background task's report's: early: true
+…even having used tokens, said words, after something was said: true
+The ask's own, its turn completed and no origin: its answer: false
+…another origin: its answer: false
+A report line: a report: true
+…the copy's start, an answer's words, another system line, the result: none: [false,false,false,false]
+What panel.log keeps of one: its shape, never its words: "a fresh copy of Claude Code 2.1.319, 0.8 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 10 characters, origin none, terminal_reason none"
+…a kept copy's, its version unknown: "a kept copy of Claude Code ?, 12.5 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 0 characters, origin none, terminal_reason none"
+…a report's, its origin's kind and no terminal reason: "a fresh copy of Claude Code 2.1.319, 0.7 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 0 characters, origin task-notification, terminal_reason none"
+…a label with a line break in it, on one line: "a fresh copy of Claude Code 2.1.319, 3.1 s after the ask: success, is_error no, 0 turns, 41 ms, status none, 0 characters, origin none, terminal_reason completed later"
 
 == The steps it says as it answers
 Thinking, its words not passed on: "Thinking"
@@ -205,9 +213,14 @@ A checked version that turns the flag down: its steps, and its answer, asked aga
 …the next question, from then on: without it, at once: ["turned it down","without","without"]
 A checked version that takes it: its thinking's summary, as a step: [["Looking at the cart","Reading cart.ts"],"answered","It holds the cart."]
 …its runs: ["with the flag"]
-A copy that writes an early empty result before each answer: each answer on its own question, in one copy: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true}]
-…one that begins answering at once and answers after the wait: its answer, the wait over once it spoke: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true}]
-…one whose early result is all it writes: "Didn't answer" once the wait is up, its copy ended, the next question in a fresh one: [[["noAnswer",null],["noAnswer",null]],{"open after both":false,"open after the first":false}]
+A copy that writes an early empty result before each answer: each answer on its own question, in one copy: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true,"steps":[[],[]]}]
+…one that begins answering at once and answers after the wait: its answer, the wait over once it spoke: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true,"steps":[[],[]]}]
+…one whose early result is all it writes: "Didn't answer" once the wait is up, its copy ended, the next question in a fresh one: [[["noAnswer",null],["noAnswer",null]],{"open after both":false,"open after the first":false,"steps":[[],[]]}]
+A copy of a session with a command and an agent left running: their reports' two turns before the first answer, the first reading a file, each answer on its own question, in one copy, the report's step never shown: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true,"steps":[[],[]]}]
+…the second report's turn reading it instead: each answer on its own question, in one copy; that step can show until the answer's own, as nothing marks a later report's turn: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true,"steps":[["Reading notes.txt"],[]]}]
+…the reports' turns 1.5 s apart and the answer 1 s after the second, waiting 2 s: it lands, the wait counted from the last: [[["answered","Answer 1"],["answered","Answer 2"]],{"open after both":true,"open after the first":true,"steps":[[],[]]}]
+…the reports' turns and nothing more: "Didn't answer" once the wait is up, its copy ended, the next question in a fresh one: [[["noAnswer",null],["noAnswer",null]],{"open after both":false,"open after the first":false,"steps":[[],[]]}]
+…the reports' turns, then it ends: "Didn't answer" at once, the next question in a fresh one: [[["noAnswer",null],["noAnswer",null]],{"open after both":false,"open after the first":false,"steps":[[],[]]}]
 A version not checked: never given it: ["without"]
 
 == Its process, kept out of Claude Code's registry while it runs

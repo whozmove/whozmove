@@ -29,7 +29,7 @@ Only a team's chief may hand tasks: Other, leading none, sends one: refused: the
 …with teams not shown, Other sends one: refused: only a team's chief may hand the user tasks, and teams aren't shown: the user can tick Working on Whozmove ▸ Show Teams, or choose Any session in One Task's settings
 …and Asker, the lead, sends a pick for Wren: refused: teams aren't shown in this Whozmove, so a pick can't reach One Task: the user can tick Working on Whozmove ▸ Show Teams (holding ⌥ as they open the pawn menu)
 Its queue names it: task-answer says: waiting: j12 hasn't been answered yet
-…an id its queue names that Asker never sent: gone: your team file's queue names unsent, a pick you haven't sent: send it with ask-panel.sh task --pick-for
+…an id its queue names that Asker never sent: gone: your team file's queue names unsent, a task you haven't sent: send it with ask-panel.sh task, or with --pick-for for a member's pick
 Gone sends a task: sent: passkeys, step 1 of 2. Ask for the answer with ask-panel.sh task-answer passkeys --wait
 Once Gone's process has ended, its record is there: no
 …and Asker's: yes

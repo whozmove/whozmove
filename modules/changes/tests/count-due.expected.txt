@@ -1,47 +1,117 @@
 == When a checkout's changes are due a count
-[
-  [
-    "not watched, 1s since the last count, 0s since the latest change, 0s since the first",
-    false
+{
+  "counted" : [
+    [
+      "not watched, 1s since the last count, 0s since the latest change, 0s since the first",
+      false
+    ],
+    [
+      "not watched, edits moved, 1s since the last count, 0s since the latest change, 0s since the first",
+      true
+    ],
+    [
+      "not watched, 3s since the last count, 0s since the latest change, 0s since the first",
+      true
+    ],
+    [
+      "watched, unchanged, 3s since the last count, 0s since the latest change, 0s since the first",
+      false
+    ],
+    [
+      "watched, changed, 3s since the last count, 1s since the latest change, 1s since the first",
+      false
+    ],
+    [
+      "watched, changed, edits moved, 3s since the last count, 1s since the latest change, 1s since the first",
+      false
+    ],
+    [
+      "watched, changed, 3s since the last count, 2s since the latest change, 2s since the first",
+      true
+    ],
+    [
+      "watched, changed, 2s since the last count, 2s since the latest change, 2s since the first",
+      false
+    ],
+    [
+      "watched, changed, 11s since the last count, 1s since the latest change, 10s since the first",
+      true
+    ],
+    [
+      "watched, unchanged, 1799s since the last count, 0s since the latest change, 0s since the first",
+      false
+    ],
+    [
+      "watched, unchanged, 1800s since the last count, 0s since the latest change, 0s since the first",
+      true
+    ]
   ],
-  [
-    "not watched, edits moved, 1s since the last count, 0s since the latest change, 0s since the first",
-    true
+  "readAhead" : [
+    [
+      "0 waiting, 3s since the last, watched, moved",
+      false
+    ],
+    [
+      "2 waiting, 1s since the last, watched, moved",
+      false
+    ],
+    [
+      "2 waiting, 3s since the last, watched, moved",
+      true
+    ],
+    [
+      "2 waiting, 3s since the last, watched, still",
+      false
+    ],
+    [
+      "2 waiting, 1800s since the last, watched, still",
+      true
+    ],
+    [
+      "2 waiting, 3s since the last, not watched",
+      true
+    ],
+    [
+      "2 waiting, 3s since the last, visited, read since",
+      true
+    ],
+    [
+      "2 waiting, 3s since the last, visited, not read since",
+      false
+    ],
+    [
+      "2 waiting, 3600s since the last, visited, not read since",
+      false
+    ]
   ],
-  [
-    "not watched, 3s since the last count, 0s since the latest change, 0s since the first",
-    true
-  ],
-  [
-    "watched, unchanged, 3s since the last count, 0s since the latest change, 0s since the first",
-    false
-  ],
-  [
-    "watched, changed, 3s since the last count, 1s since the latest change, 1s since the first",
-    false
-  ],
-  [
-    "watched, changed, edits moved, 3s since the last count, 1s since the latest change, 1s since the first",
-    false
-  ],
-  [
-    "watched, changed, 3s since the last count, 2s since the latest change, 2s since the first",
-    true
-  ],
-  [
-    "watched, changed, 2s since the last count, 2s since the latest change, 2s since the first",
-    false
-  ],
-  [
-    "watched, changed, 11s since the last count, 1s since the latest change, 10s since the first",
-    true
-  ],
-  [
-    "watched, unchanged, 1799s since the last count, 0s since the latest change, 0s since the first",
-    false
-  ],
-  [
-    "watched, unchanged, 1800s since the last count, 0s since the latest change, 0s since the first",
-    true
+  "visited" : [
+    [
+      "read since, edits still, 0s since the latest edit, 0s since the first, 3s since the last count",
+      true
+    ],
+    [
+      "read since, edits still, 0s since the latest edit, 0s since the first, 1s since the last count",
+      false
+    ],
+    [
+      "not read since, edits moved, 1s since the latest edit, 1s since the first, 3s since the last count",
+      false
+    ],
+    [
+      "not read since, edits moved, 2s since the latest edit, 2s since the first, 3s since the last count",
+      true
+    ],
+    [
+      "not read since, edits moved, 1s since the latest edit, 10s since the first, 3s since the last count",
+      true
+    ],
+    [
+      "not read since, edits still, 0s since the latest edit, 0s since the first, 3s since the last count",
+      false
+    ],
+    [
+      "not read since, edits still, 0s since the latest edit, 0s since the first, 3600s since the last count",
+      false
+    ]
   ]
-]
+}

@@ -10,12 +10,17 @@
 #include <signal.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <dlfcn.h>
 #include <spawn.h>
 #include <poll.h>
 #include <pwd.h>
 #include <unistd.h>
+#include <sys/socket.h>
 
 extern char **environ;
+#import "Files.h"
+#import "Helper.h"
+#include "helper/Sandbox.h"
 #import "Log.h"
 
 BOOL ProcessAlive(pid_t pid) {
@@ -31,6 +36,17 @@ long long ProcessStartedAt(pid_t pid) {
     if (pid <= 0 || sysctl(mib, 4, &info, &size, NULL, 0) != 0 || size == 0) return 0;
     struct timeval started = info.kp_proc.p_starttime;
     return (long long)started.tv_sec * 1000000 + started.tv_usec;
+}
+
+// Whether the process that started at `started` (ProcessStartedAt) is still running: a later process given its pid
+// isn't it, nor is one that has ended and not yet been collected by its parent, whose children have moved on already.
+BOOL ProcessStillRunning(pid_t pid, long long started) {
+    struct kinfo_proc info;
+    size_t size = sizeof(info);
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+    if (pid <= 0 || sysctl(mib, 4, &info, &size, NULL, 0) != 0 || size == 0) return NO;
+    struct timeval at = info.kp_proc.p_starttime;
+    return info.kp_proc.p_stat != SZOMB && (long long)at.tv_sec * 1000000 + at.tv_usec == started;
 }
 
 // Whether a process is paused (Ctrl+Z in its terminal, or SIGSTOP): it's still there, but runs nothing until it's
@@ -213,6 +229,52 @@ dev_t TerminalAt(NSString *path) {
     return info.st_rdev;
 }
 
+pid_t FirstProcessUnder(pid_t pid, BOOL (^isTop)(pid_t parent)) {
+    for (pid_t up = pid; up > 1;) {
+        pid_t parent = ProcessParent(up);
+        if (parent <= 0) return 0;
+        if (isTop(parent)) return up;
+        up = parent;
+    }
+    return 0;
+}
+
+pid_t KeptFirstProcessUnder(NSString *kind, pid_t pid, BOOL (^isTop)(pid_t parent), dev_t *device, BOOL *walked) {
+    static NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *kept;
+    static NSMutableDictionary<NSString *, NSDate *> *noneAt;
+    static NSLock *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        kept = [NSMutableDictionary dictionary];
+        noneAt = [NSMutableDictionary dictionary];
+        lock = [NSLock new];
+    });
+    if (walked) *walked = NO;
+    *device = NODEV;
+    long long started = ProcessStartedAt(pid);
+    if (!started) return 0;
+    NSString *key = [NSString stringWithFormat:@"%@ %@", kind, ProcessKey(pid, @(started).stringValue)];
+    [lock lock];
+    NSArray<NSNumber *> *was = kept[key];
+    NSDate *none = noneAt[key];
+    [lock unlock];
+    if (was && ProcessStillRunning(was[0].intValue, was[1].longLongValue)) {
+        *device = (dev_t)was[2].intValue;
+        return was[0].intValue;
+    }
+    if (!was && none && -none.timeIntervalSinceNow < 30) return 0;
+    if (walked) *walked = YES;
+    pid_t first = FirstProcessUnder(pid, isTop);
+    long long firstStarted = first > 0 ? ProcessStartedAt(first) : 0;
+    if (firstStarted) *device = ProcessTerminal(first, NO);
+    [lock lock];
+    if (kept.count + noneAt.count > 500) [kept removeAllObjects], [noneAt removeAllObjects];
+    kept[key] = firstStarted ? @[@(first), @(firstStarted), @(*device)] : nil;
+    noneAt[key] = firstStarted ? nil : NSDate.date;
+    [lock unlock];
+    return firstStarted ? first : 0;
+}
+
 // The first ordinary app up a process's tree.
 static NSRunningApplication *AppAbove(pid_t pid) {
     for (; pid > 1; pid = ProcessParent(pid)) {
@@ -285,71 +347,72 @@ NSString *FlagValue(NSArray<NSString *> *args, NSString *flag) {
     return nil;
 }
 
-// Runs a command-line tool: {status, out, err}, or nil if it couldn't start. Killed after 20s.
-// Blocking; call off the main thread.
-NSDictionary *RunTool(NSString *path, NSArray<NSString *> *arguments, NSString *directory) {
-    NSTask *task = [NSTask new];
-    task.executableURL = [NSURL fileURLWithPath:path];
-    task.arguments = arguments;
-    if (directory) task.currentDirectoryURL = [NSURL fileURLWithPath:directory];
-    // With no files left to open, a pipe can't be made, and what the tool says would go nowhere and read as nothing
-    // (a checkout with no changes, say), so it isn't run.
-    NSPipe *out = [NSPipe pipe], *err = [NSPipe pipe];
-    if (!out || !err) return nil;
-    task.standardOutput = out;
-    task.standardError = err;
-    if (![task launchAndReturnError:nil]) return nil;
-    // The timer holds the task weakly, and its pipes are closed the moment it's done: held for the timer's 20s, the
-    // pipes of git run many times a second would run the app out of files to open.
-    __weak NSTask *weakTask = task;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC),
-                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        NSTask *running = weakTask;
-        if (running.isRunning) [running terminate];
-    });
-    __block NSData *errData = nil;
-    dispatch_group_t group = dispatch_group_create();  // stderr is read alongside stdout, so neither pipe fills up
-    dispatch_group_async(group, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        errData = [err.fileHandleForReading readDataToEndOfFile];
-    });
-    NSData *outData = [out.fileHandleForReading readDataToEndOfFile];
-    dispatch_group_wait(group, DISPATCH_TIME_FOREVER);
-    [task waitUntilExit];
-    [out.fileHandleForReading closeAndReturnError:nil];
-    [err.fileHandleForReading closeAndReturnError:nil];
-    return @{@"status": @(task.terminationStatus), @"out": outData ?: NSData.data,
-             @"err": [[NSString alloc] initWithData:errData ?: NSData.data encoding:NSUTF8StringEncoding] ?: @""};
+// macOS's own calls for whose permissions a program runs with, looked up as the app runs, as they're macOS's private
+// ones: nil where this macOS doesn't have them. Every program the app starts goes through Spawn, so these are used
+// here alone.
+typedef int (*SetDisclaimCall)(posix_spawnattr_t *attributes, int disclaim);
+typedef pid_t (*ResponsibleCall)(pid_t pid);
+
+static SetDisclaimCall SetDisclaim(void) {
+    static SetDisclaimCall call;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ call = (SetDisclaimCall)dlsym(RTLD_DEFAULT, "responsibility_spawnattrs_setdisclaim"); });
+    return call;
 }
 
-// Starts a tool with posix_spawn, its standard input, output and errors set up by `files`: in a session of its own
-// (setsid), with no terminal, and with nothing of this app's but what it's given. It starts with signals as a new
-// program has them: the queue threads that call this block most of them, and a tool would otherwise keep that, so it
-// couldn't be stopped, and a tool that stops a helper of its own, or times itself out, would wait for nothing. Only
-// the descriptors `files` sets up go with it, never one this app has open at that moment (another tool's pipe, which
-// would stay open for as long as this one runs). `environment` replaces this app's when given. With `background`, it's
-// in macOS's background band before it runs a single instruction, every thread of it: on the efficiency cores, its
-// reads throttled, behind whatever you're doing (as `taskpolicy -b` puts a command). It starts suspended, is put in the
-// band, then let go, so a busy Mac holding this app's queue up for a moment never lets it run outside the band. A tool
-// doesn't take the priority of the queue it was started from. Returns posix_spawn's answer, 0 when it started.
-static int Spawn(pid_t *pid, NSString *path, NSArray<NSString *> *arguments,
-                 NSDictionary<NSString *, NSString *> *environment, posix_spawn_file_actions_t *files,
-                 BOOL background) {
-    posix_spawnattr_t attr;
-    posix_spawnattr_init(&attr);
+// The process macOS counts as responsible for another, the one whose permissions (Accessibility, Full Disk Access,
+// Automation, a folder's) it runs with. 0 when it can't be told.
+pid_t ProcessResponsibleFor(pid_t pid) {
+    static ResponsibleCall call;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        call = (ResponsibleCall)dlsym(RTLD_DEFAULT, "responsibility_get_pid_responsible_for_pid");
+    });
+    return call && pid > 0 ? call(pid) : 0;
+}
+
+// Sets a program up to start as its own in macOS's eyes: it asks macOS for any permission it needs in its own name,
+// and the permissions you gave Whozmove stay with Whozmove. Everything it starts in turn (a repo's hooks, a project's
+// scripts) is its own too, as macOS hands this on. Where this macOS has no such call, or it refuses, the program
+// starts as Whozmove's, and panel.log says so, once each time the app runs.
+static void StartsAsItsOwn(posix_spawnattr_t *attributes, NSString *path) {
+    SetDisclaimCall call = SetDisclaim();
+    int answer = call ? call(attributes, 1) : 0;
+    if (call && answer == 0) return;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *why = call ? [NSString stringWithFormat:@"refused to start it as its own (%s)", strerror(answer)]
+                             : @"has no way here to start a program as its own";
+        LogProblem([NSString stringWithFormat:@"%@ starts with Whozmove's permissions: macOS %@",
+                    path.lastPathComponent, why]);
+    });
+}
+
+// Sets up the attributes a tool starts with: in a session of its own (setsid), with signals as a new program has them
+// (the queue threads that call Spawn block most of them, and a tool would otherwise keep that, so it couldn't be
+// stopped), with only the descriptors `files` sets up, and suspended for a background one. Unless `keepsGrants`, it
+// starts as its own (StartsAsItsOwn), with none of the permissions you gave Whozmove.
+static void SpawnAttributes(posix_spawnattr_t *attr, NSString *path, BOOL background, BOOL keepsGrants) {
+    posix_spawnattr_init(attr);
+    if (!keepsGrants) StartsAsItsOwn(attr, path);
     // A session leader's process group is its own pid, so killpg still reaches everything it started.
     // (POSIX_SPAWN_SETPGROUP alongside SETSID makes posix_spawn fail.)
-    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF
-                                    | POSIX_SPAWN_CLOEXEC_DEFAULT | (background ? POSIX_SPAWN_START_SUSPENDED : 0));
+    posix_spawnattr_setflags(attr, POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF
+                                   | POSIX_SPAWN_CLOEXEC_DEFAULT | (background ? POSIX_SPAWN_START_SUSPENDED : 0));
     sigset_t noSignals, allSignals;
     sigemptyset(&noSignals);
     sigfillset(&allSignals);
-    posix_spawnattr_setsigmask(&attr, &noSignals);
-    posix_spawnattr_setsigdefault(&attr, &allSignals);
-    // The arguments go as UTF-8, as typed: a path's file-system form would decompose accented letters in a command.
-    NSMutableArray<NSString *> *all = [NSMutableArray arrayWithObject:path];
-    [all addObjectsFromArray:arguments];
-    char **argv = calloc(all.count + 1, sizeof(char *));
-    for (NSUInteger i = 0; i < all.count; i++) argv[i] = (char *)all[i].UTF8String;
+    posix_spawnattr_setsigmask(attr, &noSignals);
+    posix_spawnattr_setsigdefault(attr, &allSignals);
+}
+
+// posix_spawn with the arguments as UTF-8, as typed (a path's file-system form would decompose accented letters in a
+// command), and `environment` in place of this app's when given. A background one is put in the band, then let go.
+static int SpawnWith(pid_t *pid, NSString *path, NSArray<NSString *> *argv,
+                     NSDictionary<NSString *, NSString *> *environment, posix_spawn_file_actions_t *files,
+                     posix_spawnattr_t *attr, BOOL background) {
+    char **args = calloc(argv.count + 1, sizeof(char *));
+    for (NSUInteger i = 0; i < argv.count; i++) args[i] = (char *)argv[i].UTF8String;
     NSMutableArray<NSString *> *pairs = [NSMutableArray array];
     for (NSString *key in environment) [pairs addObject:[NSString stringWithFormat:@"%@=%@", key, environment[key]]];
     char **env = environ;
@@ -357,7 +420,7 @@ static int Spawn(pid_t *pid, NSString *path, NSArray<NSString *> *arguments,
         env = calloc(pairs.count + 1, sizeof(char *));
         for (NSUInteger i = 0; i < pairs.count; i++) env[i] = (char *)pairs[i].UTF8String;
     }
-    int started = posix_spawn(pid, path.fileSystemRepresentation, files, &attr, argv, env);
+    int started = posix_spawn(pid, path.fileSystemRepresentation, files, attr, args, env);
     // Refused, it would run at full speed with nothing to show why; one already done needs no band. Either way it's let
     // go: started suspended, it would otherwise never run.
     if (started == 0 && background) {
@@ -366,16 +429,197 @@ static int Spawn(pid_t *pid, NSString *path, NSArray<NSString *> *arguments,
                         path.lastPathComponent, strerror(errno)]);
         kill(*pid, SIGCONT);
     }
-    free(argv);
+    free(args);
     if (environment) free(env);
-    posix_spawnattr_destroy(&attr);
     return started;
 }
 
-// Starts a command-line tool that outlives this app: in a session of its own (Spawn), so when launchd stops the app's
-// login item, which takes the app's process group with it, the tool carries on. Its output goes to the file `log`
-// (made afresh), or nowhere when that's nil. `ended`, when given, is called once it has ended (on a global queue),
-// should this app still be running then. Returns its pid, or 0 if it didn't start.
+// Reads the helper's report, the program's pid and posix_spawn's answer, for 5 seconds at most: 1 once it came, 0
+// when the helper ended without it (it refused, or crashed), -1 when it said nothing in time.
+static int ReadHelperReport(int fd, int report[2]) {
+    size_t got = 0;
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:5];
+    while (got < 2 * sizeof(int)) {
+        struct pollfd ready = {fd, POLLIN, 0};
+        int waited = poll(&ready, 1, (int)MAX(0, until.timeIntervalSinceNow * 1000));
+        if (waited < 0 && errno == EINTR) continue;
+        if (waited == 0) return -1;
+        if (waited < 0) return 0;
+        ssize_t n = read(fd, (char *)report + got, 2 * sizeof(int) - got);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return 0;
+        got += (size_t)n;
+    }
+    return 1;
+}
+
+// Puts nothing (/dev/null) on descriptor `fd`, which stays open and close-on-exec.
+static void NothingOn(int fd) {
+    int nothing = open("/dev/null", O_RDWR | O_CLOEXEC);
+    if (nothing < 0) return;
+    dup2(nothing, fd);
+    fcntl(fd, F_SETFD, FD_CLOEXEC);
+    close(nothing);
+}
+
+// How a program starts while Whozmove Helper can't be used, in the helper's sandbox all the same (Sandbox.h): directly,
+// when this app is in a sandbox already that keeps Apple Events from it (a test's: macOS refuses a sandbox inside
+// another, and what's started inherits it); through macOS's sandbox-exec with that sandbox, once it has been seen to
+// work here; else directly, and the line under the header says a program that controls another app makes macOS ask.
+typedef NS_ENUM(NSInteger, DirectWay) { DirectWayInherits, DirectWaySandboxExec, DirectWayMayAsk };
+static NSString *const kSandboxExec = @"/usr/bin/sandbox-exec";
+static DirectWay gDirectWay = -1;
+static DirectWay DirectStartWay(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        if (AppleEventsDeniedAlready(getpid())) {
+            gDirectWay = DirectWayInherits;
+            return;
+        }
+        posix_spawn_file_actions_t files;
+        posix_spawn_file_actions_init(&files);
+        for (int fd = 0; fd <= 2; fd++) posix_spawn_file_actions_addopen(&files, fd, "/dev/null", O_RDWR, 0);
+        posix_spawnattr_t attr;
+        SpawnAttributes(&attr, kSandboxExec, NO, NO);
+        pid_t pid = 0;
+        int status = -1;
+        if (SpawnWith(&pid, kSandboxExec, @[kSandboxExec, @"-p", @NO_APPLE_EVENTS, @"/usr/bin/true"], nil, &files, &attr,
+                      NO) == 0)
+            while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+        posix_spawnattr_destroy(&attr);
+        posix_spawn_file_actions_destroy(&files);
+        gDirectWay = WIFEXITED(status) && WEXITSTATUS(status) == 0 ? DirectWaySandboxExec : DirectWayMayAsk;
+        if (gDirectWay == DirectWayMayAsk)
+            LogProblem(@"sandbox-exec didn't run, so a program started without Whozmove Helper can make macOS ask to "
+                       @"control another app");
+    });
+    return gDirectWay;
+}
+
+BOOL StartedProgramsMayAskForApps(void) {
+    return gDirectWay == DirectWayMayAsk;
+}
+
+// Starts a tool with posix_spawn, its standard input, output and errors set up by `files`: in a session apart from
+// this app's (Whozmove Helper's, when it starts through it), in a process group of its own, with nothing of this app's
+// but what it's given (SpawnAttributes). `environment` replaces this app's when given. With
+// `background`, it's in macOS's background band before it runs a single instruction, every thread of it: on the
+// efficiency cores, its reads throttled, behind whatever you're doing (as `taskpolicy -b` puts a command). It starts
+// suspended, is put in the band, then let go, so a busy Mac holding this app's queue up for a moment never lets it run
+// outside the band. A tool doesn't take the priority of the queue it was started from. It starts through Whozmove
+// Helper (above), unless `keepsGrants` says it runs with the permissions you gave Whozmove, for a tool that reads your
+// files for it and needs them. `*pid` is the program's, its own process group too; `*carrier` is the process this app
+// waits for and reaps: the helper, which ends as the program does, or the program itself when it starts directly.
+// Returns posix_spawn's answer for the program, 0 when it started.
+static int Spawn(pid_t *pid, pid_t *carrier, NSString *path, NSArray<NSString *> *arguments,
+                 NSDictionary<NSString *, NSString *> *environment, posix_spawn_file_actions_t *files,
+                 BOOL background, BOOL keepsGrants) {
+    NSMutableArray<NSString *> *argv = [NSMutableArray arrayWithObject:path];
+    [argv addObjectsFromArray:arguments];
+    NSString *helper = keepsGrants ? nil : HelperToRun();
+    int pair[2] = {-1, -1};
+    if (helper && socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) helper = nil;
+    int helperFailed = 0;
+    if (helper) {
+        fcntl(pair[0], F_SETFD, FD_CLOEXEC);
+        fcntl(pair[1], F_SETFD, FD_CLOEXEC);
+        // The helper's report comes on its descriptor 3, the program's own never get it (the helper closes it first).
+        posix_spawn_file_actions_adddup2(files, pair[1], 3);
+        posix_spawnattr_t attr;
+        SpawnAttributes(&attr, helper, background, NO);
+        pid_t helperPid = 0;
+        int started = SpawnWith(&helperPid, helper, [@[helper.lastPathComponent] arrayByAddingObjectsFromArray:argv],
+                                environment, files, &attr, background);
+        posix_spawnattr_destroy(&attr);
+        // This app's own copy of the helper's end is nothing from now on: the helper holds the only one, so a helper
+        // that ends without a word is seen at once, and the same action gives a program started directly below
+        // nothing on its descriptor 3.
+        NothingOn(pair[1]);
+        int report[2] = {0, 0};
+        int answer = started == 0 ? ReadHelperReport(pair[0], report) : 0;
+        close(pair[0]);
+        if (answer == 1 && report[1] == 0 && report[0] > 0) {
+            close(pair[1]);
+            *pid = report[0];
+            *carrier = helperPid;
+            return 0;
+        }
+        int ended = 0;
+        if (started == 0) {
+            if (answer == -1) kill(helperPid, SIGKILL);
+            while (waitpid(helperPid, &ended, 0) < 0 && errno == EINTR) {}
+        }
+        if (answer == 1) {
+            close(pair[1]);
+            return report[1] ? report[1] : ECHILD;
+        }
+        // Silent for 5 seconds, a busy Mac's as likely as the helper's: only this program fails, and the next one goes
+        // through the helper again.
+        if (answer == -1) {
+            close(pair[1]);
+            LogProblem([NSString stringWithFormat:@"Whozmove Helper said nothing in 5s, so %@ didn't start",
+                        path.lastPathComponent]);
+            return ETIMEDOUT;
+        }
+        // The helper ran nothing (macOS refused it its sandbox, it refused this copy of Whozmove, or it crashed), or
+        // posix_spawn refused it: the program starts as its own directly. posix_spawn's refusal can be the caller's
+        // own (a folder that has gone), so the helper is put aside only once the program has started without it.
+        helperFailed = started ? started
+            : WIFEXITED(ended) && WEXITSTATUS(ended) == HELPER_NO_SANDBOX ? HelperNoSandbox : HelperRefused;
+    }
+    // Directly, as its own: in the helper's sandbox all the same, through sandbox-exec, which becomes the program
+    // (DirectStartWay), unless it keeps the permissions you gave Whozmove.
+    NSString *start = path;
+    NSArray<NSString *> *startArgv = argv;
+    if (!keepsGrants && DirectStartWay() == DirectWaySandboxExec) {
+        start = kSandboxExec;
+        startArgv = [@[kSandboxExec, @"-p", @NO_APPLE_EVENTS] arrayByAddingObjectsFromArray:argv];
+    }
+    posix_spawnattr_t attr;
+    SpawnAttributes(&attr, start, background, keepsGrants);
+    int started = SpawnWith(pid, start, startArgv, environment, files, &attr, background);
+    posix_spawnattr_destroy(&attr);
+    if (pair[1] >= 0) close(pair[1]);
+    *carrier = *pid;
+    // It isn't used again until Try Again: every program starts as its own directly meanwhile.
+    if (helperFailed && started == 0) HelperRanNothing(helperFailed);
+    return started;
+}
+
+// For --print-started-as (app/core/main.m) alone, never for a project's program: the helper's copy started as Spawn
+// starts it, but with `report` on its descriptor 3 in place of the socket pair Spawn makes (a connection to a socket
+// this app listens on, say), and waited for. Its exit status, or 128 plus its signal; -1 when it couldn't start.
+int HelperEndsWith(int report, NSArray<NSString *> *arguments) {
+    NSString *helper = HelperToRun();
+    if (!helper) return -1;
+    posix_spawn_file_actions_t files;
+    posix_spawn_file_actions_init(&files);
+    for (int fd = 0; fd <= 2; fd++) posix_spawn_file_actions_addopen(&files, fd, "/dev/null", O_RDWR, 0);
+    posix_spawn_file_actions_adddup2(&files, report, 3);
+    posix_spawnattr_t attr;
+    SpawnAttributes(&attr, helper, NO, NO);
+    pid_t pid = 0;
+    int started = SpawnWith(&pid, helper, [@[helper.lastPathComponent] arrayByAddingObjectsFromArray:arguments], nil,
+                            &files, &attr, NO);
+    posix_spawnattr_destroy(&attr);
+    posix_spawn_file_actions_destroy(&files);
+    if (started != 0) return -1;
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0)
+        if (errno != EINTR) return -1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+}
+
+// After the carrier has been reaped: a program the helper ran that's still there (its pid and start time; the helper
+// stopped some other way than its program ending) is stopped, with all it started.
+static void StopLeftBehind(pid_t pid, pid_t carrier, long long started) {
+    if (pid != carrier && started && ProcessStartedAt(pid) == started) killpg(pid, SIGKILL);
+}
+
+// Starts a command-line tool that outlives this app: in a session apart from this app's (Spawn), so when launchd stops
+// the app's login item, which takes the app's process group with it, the tool carries on. Its output goes to the file
+// `log` (made afresh), or nowhere when that's nil. `ended`, when given, is called once it has ended (on a global
+// queue), should this app still be running then. Returns its pid, or 0 if it didn't start.
 pid_t SpawnDetached(NSString *path, NSArray<NSString *> *arguments, NSDictionary<NSString *, NSString *> *environment,
                     NSString *log, void (^ended)(void)) {
     posix_spawn_file_actions_t files;
@@ -384,10 +628,11 @@ pid_t SpawnDetached(NSString *path, NSArray<NSString *> *arguments, NSDictionary
     const char *output = log ? log.fileSystemRepresentation : "/dev/null";
     posix_spawn_file_actions_addopen(&files, 1, output, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     posix_spawn_file_actions_adddup2(&files, 1, 2);
-    pid_t pid = 0;
-    int status = Spawn(&pid, path, arguments, environment, &files, NO);
+    pid_t pid = 0, carrier = 0;
+    int status = Spawn(&pid, &carrier, path, arguments, environment, &files, NO, NO);
     posix_spawn_file_actions_destroy(&files);
     if (status != 0) return 0;
+    long long started = ProcessStartedAt(pid);
     // Reaped when it ends, should this app still be running then, so it doesn't linger as a zombie. Told by the
     // kernel rather than waited for, which would hold a thread for as long as the tool runs. One that ended before
     // the source was set up is reaped straight away. Both go on one serial queue, so it's reaped, and `ended` called,
@@ -395,12 +640,13 @@ pid_t SpawnDetached(NSString *path, NSArray<NSString *> *arguments, NSDictionary
     static dispatch_queue_t reaper;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ reaper = dispatch_queue_create("whozmove.reaper", DISPATCH_QUEUE_SERIAL); });
-    dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, pid, DISPATCH_PROC_EXIT, reaper);
+    dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, carrier, DISPATCH_PROC_EXIT, reaper);
     __block BOOL reaped = NO;
     void (^reap)(void) = ^{
-        if (reaped || waitpid(pid, NULL, WNOHANG) != pid) return;
+        if (reaped || waitpid(carrier, NULL, WNOHANG) != carrier) return;
         reaped = YES;
         dispatch_source_cancel(source);
+        StopLeftBehind(pid, carrier, started);
         if (ended) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ended);
     };
     dispatch_source_set_event_handler(source, reap);
@@ -421,11 +667,12 @@ static int WaitUntil(pid_t pid, NSDate *until) {
     }
 }
 
-// Stops a tool Spawn started, with everything it started, and waits for it: its wait status.
-static int StopGroup(pid_t pid) {
+// Stops a tool Spawn started, with everything it started, and waits for its carrier (Spawn): its wait status.
+static int StopGroup(pid_t pid, pid_t carrier) {
     int status = 0;
     killpg(pid, SIGKILL);
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    if (carrier != pid) kill(carrier, SIGKILL);
+    while (waitpid(carrier, &status, 0) < 0 && errno == EINTR) {}
     return status;
 }
 
@@ -434,12 +681,100 @@ static int ExitCode(int status) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + (WIFSIGNALED(status) ? WTERMSIG(status) : 0);
 }
 
+// Runs a command-line tool: {status, out, err}, or nil if it couldn't start. It runs in a process group of its own, in
+// a session apart from this app's (Spawn), in `directory` when given, with this app's environment, and nothing on its
+// input. What it prints and its errors are read side by side, so neither pipe fills up and holds it. After 20s it's
+// stopped, with everything it started: told first (SIGTERM), so git can take its lock off the checkout, then a second
+// later made to (SIGKILL); and its output isn't waited for past then, should something it started keep that open.
+// Blocking; call off the main thread.
+NSDictionary *RunTool(NSString *path, NSArray<NSString *> *arguments, NSString *directory) {
+    return RunToolWithin(path, arguments, directory, 20);
+}
+
+// The same, stopped after `seconds`.
+NSDictionary *RunToolWithin(NSString *path, NSArray<NSString *> *arguments, NSString *directory,
+                            NSTimeInterval seconds) {
+    // With no files left to open, a pipe can't be made, and what the tool says would go nowhere and read as nothing
+    // (a checkout with no changes, say), so it isn't run.
+    int output[2], errors[2];
+    if (pipe(output) != 0) return nil;
+    if (pipe(errors) != 0) {
+        close(output[0]);
+        close(output[1]);
+        return nil;
+    }
+    // As for RunConversation: nothing else this app starts meanwhile holds these open; the tool gets its own copies.
+    for (int fd = 0; fd < 2; fd++) {
+        fcntl(output[fd], F_SETFD, FD_CLOEXEC);
+        fcntl(errors[fd], F_SETFD, FD_CLOEXEC);
+    }
+    posix_spawn_file_actions_t files;
+    posix_spawn_file_actions_init(&files);
+    posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_adddup2(&files, output[1], 1);
+    posix_spawn_file_actions_adddup2(&files, errors[1], 2);
+    // The _np form, for the reason RunConversationOn gives.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    if (directory) posix_spawn_file_actions_addchdir_np(&files, directory.fileSystemRepresentation);
+#pragma clang diagnostic pop
+    pid_t pid = 0, carrier = 0;
+    int started = Spawn(&pid, &carrier, path, arguments, nil, &files, NO, NO);
+    posix_spawn_file_actions_destroy(&files);
+    close(output[1]);
+    close(errors[1]);
+    if (started != 0) {
+        close(output[0]);
+        close(errors[0]);
+        return nil;
+    }
+    long long programStart = ProcessStartedAt(pid);
+    NSMutableData *out = [NSMutableData data], *err = [NSMutableData data];
+    BOOL outOpen = YES, errOpen = YES, timedOut = NO;
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    char buffer[16384];
+    while (outOpen || errOpen) {
+        // The limit holds even while it never stops writing, when poll never has to wait.
+        if (deadline.timeIntervalSinceNow <= 0) {
+            timedOut = YES;
+            break;
+        }
+        struct pollfd ready[2] = {{outOpen ? output[0] : -1, POLLIN, 0}, {errOpen ? errors[0] : -1, POLLIN, 0}};
+        int waited = poll(ready, 2, (int)MAX(0, deadline.timeIntervalSinceNow * 1000));
+        if (waited < 0 && errno == EINTR) continue;
+        if (waited == 0) timedOut = YES;
+        if (waited <= 0) break;
+        for (int i = 0; i < 2; i++) {
+            if (!ready[i].revents) continue;
+            ssize_t got = read(ready[i].fd, buffer, sizeof buffer);
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0) {
+                if (i == 0) outOpen = NO;
+                else errOpen = NO;
+                continue;
+            }
+            [i == 0 ? out : err appendBytes:buffer length:(NSUInteger)got];
+        }
+    }
+    close(output[0]);
+    close(errors[0]);
+    int status = timedOut ? -1 : WaitUntil(carrier, deadline);
+    if (status == -1) {
+        killpg(pid, SIGTERM);
+        status = WaitUntil(carrier, [NSDate dateWithTimeIntervalSinceNow:1]);
+    }
+    if (status == -1) status = StopGroup(pid, carrier);
+    StopLeftBehind(pid, carrier, programStart);
+    return @{@"status": @(ExitCode(status)), @"out": out,
+             @"err": [[NSString alloc] initWithData:err encoding:NSUTF8StringEncoding] ?: @""};
+}
+
 // Runs a command-line tool and waits for it, for `seconds` at most: {status, out, timedOut, clipped}, or nil if it
-// couldn't start. Its output is kept up to `cap` bytes, the last of them (where a failing tool says why), starting on
-// a whole character; with `errors` its error output joins it, else that goes nowhere. It runs in a session of its own
-// (Spawn), so a login shell can't take over the terminal this app was started from, and one that runs too long is
-// stopped along with everything it started. `environment` replaces this app's when given. Blocking; call off the main
-// thread.
+// couldn't start. Its output is kept up to `cap` bytes, the last of them (where a failing tool says why), starting on a
+// whole character; with `errors` its error output joins it, else that goes nowhere. It runs in a session apart from
+// this app's (Spawn), so a login shell can't take over the terminal this app was started from, and one that runs too
+// long is stopped along with everything it started. `environment` replaces this app's when given. Blocking; call off
+// the main thread.
 NSDictionary *RunBriefly(NSString *path, NSArray<NSString *> *arguments, NSDictionary<NSString *, NSString *> *environment,
                          NSTimeInterval seconds, NSUInteger cap, BOOL errors) {
     int output[2];
@@ -450,14 +785,15 @@ NSDictionary *RunBriefly(NSString *path, NSArray<NSString *> *arguments, NSDicti
     posix_spawn_file_actions_adddup2(&files, output[1], 1);
     if (errors) posix_spawn_file_actions_adddup2(&files, output[1], 2);
     else posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0);
-    pid_t pid = 0;
-    int started = Spawn(&pid, path, arguments, environment, &files, NO);
+    pid_t pid = 0, carrier = 0;
+    int started = Spawn(&pid, &carrier, path, arguments, environment, &files, NO, NO);
     posix_spawn_file_actions_destroy(&files);
     close(output[1]);
     if (started != 0) {
         close(output[0]);
         return nil;
     }
+    long long programStart = ProcessStartedAt(pid);
     NSMutableData *out = [NSMutableData data];
     BOOL timedOut = NO, clipped = NO;
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:seconds];
@@ -487,21 +823,22 @@ NSDictionary *RunBriefly(NSString *path, NSArray<NSString *> *arguments, NSDicti
     }
     // Its output can close before it ends (or something it started can hold the output open), so the wait for it
     // to end keeps to the same time.
-    int status = timedOut ? -1 : WaitUntil(pid, deadline);
+    int status = timedOut ? -1 : WaitUntil(carrier, deadline);
     if (status == -1) {
         timedOut = YES;
-        status = StopGroup(pid);
+        status = StopGroup(pid, carrier);
     }
+    StopLeftBehind(pid, carrier, programStart);
     return @{@"status": @(ExitCode(status)), @"out": out, @"timedOut": @(timedOut), @"clipped": @(clipped)};
 }
 
 // Runs a command-line tool that answers requests on its input, one line each, and stops it once it has answered:
 // {status, answered, timedOut}, or nil if it couldn't start. `send` goes to its input; each line of its output goes to
-// `line` until that says it's the answer (YES), for `seconds` at most. Then its input closes, which is how it's told
-// to finish, and it gets 3 seconds to end on its own (tidying up after itself, as Claude Code removes its session
-// file), then SIGTERM, then a second later SIGKILL, each to everything it started. It runs in a session of its own
-// (Spawn), in `folder`; `told`, when given, gets its pid as it starts, before anything is sent to it, so the
-// caller can know it for its own while it runs. Blocking; call off the main thread.
+// `line` until that says it's the answer (YES), for `seconds` at most. Then its input closes, which is how it's told to
+// finish, and it gets 3 seconds to end on its own (tidying up after itself, as Claude Code removes its session file),
+// then SIGTERM, then a second later SIGKILL, each to everything it started. It runs in a process group of its own, in a
+// session apart from this app's (Spawn), in `folder`; `told`, when given, gets its pid as it starts, before anything is
+// sent to it, so the caller can know it for its own while it runs. Blocking; call off the main thread.
 NSDictionary *RunConversation(NSString *path, NSArray<NSString *> *arguments,
                               NSDictionary<NSString *, NSString *> *environment, NSString *folder, NSData *send,
                               BOOL (^line)(NSData *line), NSTimeInterval seconds, void (^told)(pid_t pid)) {
@@ -541,8 +878,8 @@ NSDictionary *RunConversationOn(NSString *path, NSArray<NSString *> *arguments,
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     if (folder) posix_spawn_file_actions_addchdir_np(&files, folder.fileSystemRepresentation);
 #pragma clang diagnostic pop
-    pid_t pid = 0;
-    int started = Spawn(&pid, path, arguments, environment, &files, NO);
+    pid_t pid = 0, carrier = 0;
+    int started = Spawn(&pid, &carrier, path, arguments, environment, &files, NO, NO);
     posix_spawn_file_actions_destroy(&files);
     close(input[0]);
     close(output[1]);
@@ -551,6 +888,7 @@ NSDictionary *RunConversationOn(NSString *path, NSArray<NSString *> *arguments,
         close(output[0]);
         return nil;
     }
+    long long programStart = ProcessStartedAt(pid);
     if (told) told(pid);
     int toIt = input[1];
     void (^writeAll)(NSData *) = ^(NSData *data) {
@@ -614,12 +952,13 @@ NSDictionary *RunConversationOn(NSString *path, NSArray<NSString *> *arguments,
         if (got <= 0) ended = YES;
     }
     close(output[0]);
-    int status = WaitUntil(pid, grace);
+    int status = WaitUntil(carrier, grace);
     if (status == -1) {
         killpg(pid, SIGTERM);
-        status = WaitUntil(pid, [NSDate dateWithTimeIntervalSinceNow:1]);
+        status = WaitUntil(carrier, [NSDate dateWithTimeIntervalSinceNow:1]);
     }
-    if (status == -1) status = StopGroup(pid);
+    if (status == -1) status = StopGroup(pid, carrier);
+    StopLeftBehind(pid, carrier, programStart);
     return @{@"status": @(ExitCode(status)), @"answered": @(answered), @"timedOut": @(timedOut)};
 }
 
@@ -627,10 +966,13 @@ NSDictionary *RunConversationOn(NSString *path, NSArray<NSString *> *arguments,
 // couldn't start. Its input is written and its output read at the same time, so a long input and a long report can't
 // each fill their pipe and wait on the other. `more` gives the next piece of its input until there's none left (nil),
 // when its input closes; each line of its output goes to `line`, the last one too if it has no line break. After
-// `seconds` it's stopped, with everything it started. It runs in a session of its own (Spawn), with its output's
-// errors dropped, and in macOS's background band with `background`. Blocking; call off the main thread.
+// `seconds` it's stopped, with everything it started. It runs in a process group of its own, in a session apart from
+// this app's (Spawn), with its output's errors dropped, and in macOS's background band with `background`; with
+// `keepsGrants`, with the permissions you gave Whozmove, for a tool that reads your files itself on Whozmove's behalf
+// (Spawn). Blocking; call off the main thread.
 NSDictionary *RunFeeding(NSString *path, NSArray<NSString *> *arguments, NSDictionary<NSString *, NSString *> *environment,
-                         NSData *(^more)(void), void (^line)(NSData *line), NSTimeInterval seconds, BOOL background) {
+                         NSData *(^more)(void), void (^line)(NSData *line), NSTimeInterval seconds, BOOL background,
+                         BOOL keepsGrants) {
     int input[2], output[2];
     if (pipe(input) != 0) return nil;
     if (pipe(output) != 0) {
@@ -651,8 +993,8 @@ NSDictionary *RunFeeding(NSString *path, NSArray<NSString *> *arguments, NSDicti
     posix_spawn_file_actions_adddup2(&files, input[0], 0);
     posix_spawn_file_actions_adddup2(&files, output[1], 1);
     posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0);
-    pid_t pid = 0;
-    int started = Spawn(&pid, path, arguments, environment, &files, background);
+    pid_t pid = 0, carrier = 0;
+    int started = Spawn(&pid, &carrier, path, arguments, environment, &files, background, keepsGrants);
     posix_spawn_file_actions_destroy(&files);
     close(input[0]);
     close(output[1]);
@@ -661,6 +1003,7 @@ NSDictionary *RunFeeding(NSString *path, NSArray<NSString *> *arguments, NSDicti
         close(output[0]);
         return nil;
     }
+    long long programStart = ProcessStartedAt(pid);
     NSData *piece = more();
     NSUInteger at = 0;
     BOOL feeding = piece != nil, timedOut = NO;
@@ -711,8 +1054,9 @@ NSDictionary *RunFeeding(NSString *path, NSArray<NSString *> *arguments, NSDicti
     if (feeding) close(input[1]);
     if (pending.length && !timedOut) line(pending);
     close(output[0]);
-    int status = timedOut ? -1 : WaitUntil(pid, [NSDate dateWithTimeIntervalSinceNow:3]);
-    if (status == -1) status = StopGroup(pid);
+    int status = timedOut ? -1 : WaitUntil(carrier, [NSDate dateWithTimeIntervalSinceNow:3]);
+    if (status == -1) status = StopGroup(pid, carrier);
+    StopLeftBehind(pid, carrier, programStart);
     return @{@"status": @(ExitCode(status)), @"timedOut": @(timedOut)};
 }
 
@@ -763,8 +1107,7 @@ NSString *LoginPath(void) {
 
 // The git in the folder xcode-select names (Apple's command line developer tools, or Xcode), or nil without one there.
 // xcode-select isn't one of the stand-ins in /usr/bin that run a developer tool, so asking it never sets off macOS's
-// offer to install them. It's run with RunBriefly, whose wait for it takes a few milliseconds where RunTool's can take
-// 70, as every call waits for the first answer.
+// offer to install them. Every call waits for its first answer.
 static NSString *DeveloperGit(void) {
     NSDictionary *run = RunBriefly(@"/usr/bin/xcode-select", @[@"-p"], nil, 5, 4096, NO);
     if (!run || [run[@"status"] intValue] != 0) return nil;

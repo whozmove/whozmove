@@ -12,7 +12,8 @@ with Whozmove, and carries on by itself when that comes.
   has to say comes first, such as a try it handed you in One Task.
 - **When something comes,** it carries on by itself, with nothing typed into it:
   - an approval, a review asking for changes, a merge or a close of its pull request;
-  - a comment, only when the session asked to be woken for comments too.
+  - a comment, only once you've told the session that comments on that pull request should wake it; it then wakes for
+    them on each wait there.
 
   Only someone GitHub says can change the repo (its owner, a member or a collaborator) wakes it, never an account
   marked as a bot, or a stranger. The session is told what came and who, and reads the rest itself, taking a

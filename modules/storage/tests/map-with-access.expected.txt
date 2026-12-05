@@ -1,0 +1,16 @@
+== With Full Disk Access: the map opens every guarded folder (each, shut here, refused)
+  Music/Music: unread: Whozmove isn't allowed to look inside it
+  Movies/TV: unread: Whozmove isn't allowed to look inside it
+  Pictures/Photos Library.photoslibrary: unread: Whozmove isn't allowed to look inside it
+  Library/Caches/com.apple.Music: unread: Whozmove isn't allowed to look inside it
+  Library/Application Support/Some App: unread: Whozmove isn't allowed to look inside it
+  Library/Photos: unread: Whozmove isn't allowed to look inside it
+  media/Old Library.photoslibrary: unread: Whozmove isn't allowed to look inside it
+== Without it, with HOME given with a slash at its end: still none of them opened
+  Music/Music: not on the map
+  Movies/TV: not on the map
+  Pictures/Photos Library.photoslibrary: not on the map
+  Library/Caches/com.apple.Music: not on the map
+  Library/Application Support/Some App: not on the map
+  Library/Photos: not on the map
+  media/Old Library.photoslibrary: unread: Allow Full Disk Access to look inside

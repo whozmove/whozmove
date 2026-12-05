@@ -16,7 +16,8 @@ session's tab, and new conversations and the usage strip's Sign in open in a new
   look alike. Either of a conversation's tabs in front marks it as the one you're on, unless more tabs fit it than it's
   open in, when another session's tab could be the one. What it's told goes in AppleScript (app/shared/AppleScript.h),
   on the main thread; which tab it shows is asked with Apple events of Whozmove's own (app/shared/AppleEvents.h), on a
-  queue of its own, as it's asked every second while Ghostty is in front. It lists Ghostty for the panel's back, with
+  queue of its own, as it's asked on each read of the rows while Ghostty is in front: each second while you type or click in it, every 5
+  seconds otherwise. It lists Ghostty for the panel's back, with
   the Automation permission its tabs need (`appEntries`).
 - `app/GhosttyFacts.h`: what the module relies on about Ghostty that Ghostty could change: its app id, and the codes
   in its scripting dictionary it's asked with. When Ghostty changes, the fix goes here.

@@ -32,8 +32,12 @@ Your tools' caches: Downloaded again when they're needed
 == The first pass in a home folder that's a checkout: listed, and kept until the disk is measured
 Your tools' caches: Downloaded again when they're needed
   locked  npm's cache · 2.0 MB · ~/.npm
-            Part of the checkout in your home folder: git is asked about it once your disk is measured
-== …and once it's measured, kept for what git says of that checkout
+            Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
+== …and once it's measured, without Full Disk Access, kept till git may look through it
+Your tools' caches: Downloaded again when they're needed
+  locked  npm's cache · 2.0 MB · ~/.npm
+            Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
+== …and with it, kept for what git says of that checkout
 Your tools' caches: Downloaded again when they're needed
   locked  npm's cache · 2.0 MB · ~/.npm
             Part of home, which has changes not committed yet

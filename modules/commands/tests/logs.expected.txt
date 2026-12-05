@@ -3,5 +3,10 @@ An effort pick, as the log says it: effort high
 A mode pick, as the log says it: mode plan
 A /compact with no focus, as the log says it: /compact
 A /compact with a focus holding a made-up token: /compact with a focus of 71 characters
+Switch model?, asked, nothing answered on its row: Switch to claude-haiku-5-5 from claude-sonnet-5-5, 152000 tokens
+Switch model?, answered on its row 2 seconds ago: not shown
+Switch model?, answered on its row 30 seconds ago: Switch to claude-haiku-5-5 from claude-sonnet-5-5, 152000 tokens
+Switch model?, no question asked: nothing
+Switch model?, Keep pressed on its row, then its result: 1 Backspace
 Sent to Compacter, going in by itself: not sent
 …panel.log: says why it wasn't sent, hasn't the token

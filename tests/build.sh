@@ -37,8 +37,8 @@ AGENT_FILE="$T/Elsewhere/$ID.plist"
 
 # The files a build is made from, as a repo of their own, with a stand-in for the app's sources; and a worktree of it.
 mkdir -p "$T/repo" "$D"
-(cd "$REPO" && tar -cf - build.sh tools app/Info.plist app/swap-in.sh app/ask-panel.sh icon/AppIcon.icns panel \
-   $(ls -d parts modules 2>/dev/null)) | tar -C "$T/repo" -xf -
+(cd "$REPO" && tar -cf - build.sh tools app/Info.plist app/swap-in.sh app/ask-panel.sh app/helper icon/AppIcon.icns \
+   panel $(ls -d parts modules 2>/dev/null)) | tar -C "$T/repo" -xf -
 # The app's own code isn't needed: one stand-in file compiles in its place.
 find "$T/repo" -name '*.m' -delete
 printf 'int main(void) { return 0; }\n' > "$T/repo/app/main.m"
@@ -127,7 +127,7 @@ PY
 hardened() { grep -q '^CodeDirectory .*flags=0x[0-9a-f]*([^)]*runtime' <<<"$(codesign --display --verbose "$1" 2>&1)"; }
 # The hooks the app in place carries, and whether its signature covers them: a copy of it checks out, until a hook in
 # it is changed. And the script a session asks the panel with, ready to run. How it's signed: with the hardened
-# runtime, Betterleaks inside too, and the entitlements it asks for, each with its value.
+# runtime, Betterleaks and Whozmove Helper inside too, and the entitlements each asks for, with its value.
 carried() {
   local hooks=Contents/Resources/plugin
   echo "it carries the hooks: $(plutil -extract version raw -o - "$APP/$hooks/.claude-plugin/plugin.json")"
@@ -136,8 +136,14 @@ carried() {
   hardened "$APP" && echo "it runs with the hardened runtime" || echo "it runs without the hardened runtime"
   hardened "$APP/Contents/Helpers/betterleaks" && echo "and so does Betterleaks inside" \
     || echo "but Betterleaks inside doesn't"
+  local helper="$APP/Contents/Helpers/Whozmove Helper.app"
+  codesign --verify --strict "$helper" 2>/dev/null && echo "Whozmove Helper inside is signed" \
+    || echo "Whozmove Helper inside isn't signed"
+  hardened "$helper" && echo "and runs with the hardened runtime" || echo "but runs without the hardened runtime"
+  codesign --display --requirements - "$helper" 2>/dev/null | sed -n 's/^designated => /its requirement: /p'
   entitlements "its entitlements" "$APP"
   entitlements "Betterleaks' entitlements" "$APP/Contents/Helpers/betterleaks"
+  entitlements "Whozmove Helper's entitlements" "$helper"
   rm -rf "$T/changed.app"
   cp -R "$APP" "$T/changed.app"
   codesign --verify --strict "$T/changed.app" 2>/dev/null && echo "an unchanged copy checks out" \

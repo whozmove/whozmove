@@ -1,22 +1,31 @@
 // InstallModule: the install module's face for the core (contracts/Module.h): Whozmove setting itself up as it opens
 // (Install), looked at again while it waits; the sessions running since before the hooks went in, reloaded from the
-// panel (Reloads); a newer version out through Homebrew, said and never installed (Updates), and Open at Login in the
-// pawn menu (LoginItem); the line under the header told how it stands, and its presses; the cards on the panel's back,
-// on Git's page and the one the agent's settings go on; and its print modes.
+// panel (Reloads); a newer version out through Homebrew, said and never installed (Updates), and restarted into once
+// Homebrew has put it in place of this copy, when nothing waits for it; Open at Login in the pawn menu (LoginItem); the
+// line under the header told how it stands, and its presses; the cards on the panel's back, on Git's page and the one
+// the agent's settings go on; Whozmove Helper's copy put in place as it opens, and a line when it can't be used; and
+// its print modes.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Cocoa/Cocoa.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import "Module.h"
+#import "Notice.h"
 #import "Agent.h"
 #import "Core.h"
+#import "PanelWindow.h"
+#import "Row.h"
+#import "Allowed.h"
+#import "Send.h"
 #import "Page.h"
 #import "Builds.h"
 #import "Files.h"
 #import "Links.h"
 #import "Log.h"
 #import "Processes.h"
+#import "Helper.h"
 #import "Install.h"
 #import "Reloads.h"
+#import "Rows.h"
 #import "LoginItem.h"
 #import "LaunchdFacts.h"
 #import "HomebrewFacts.h"
@@ -51,6 +60,9 @@ static void AskForTools(void) {
 // Your last press on it, until the check's queue has done it, so its tick follows the press at once.
 @property (strong) NSNumber *loginWanted;
 @property (weak) id<AgentInstall> agent;
+// What a restart into the version Homebrew put in waits for, as RestartWaits last said, for the line.
+@property (copy) NSString *restartWaits;
+@property (copy) NSArray<NSDictionary *> *switchesOn; // {name, session}: each switch on, which a restart turns off
 @end
 
 @implementation InstallModule
@@ -107,11 +119,14 @@ static void AskForTools(void) {
     };
     self.install = install;
     [install check:nil];
+    // Whozmove Helper's copy in Whozmove's folder, put in place now rather than as the first program starts.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ PutHelperInPlaceNow(); });
     // A new version out, for a copy Homebrew installed; a build from a checkout (one with a build record,
     // RunningBuild in parts/builds) never looks.
     NSString *own = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
     Updates *updates = [[Updates alloc] initWithPrefix:kHomebrewPrefix version:own fromCheckout:RunningBuild() != nil];
     updates.fetch = ^NSString *(NSURL *url) { return FetchText(url); };
+    updates.app = NSBundle.mainBundle.bundlePath;
     updates.onFound = ^{ [weakSelf tell]; };
     self.updates = updates;
     [updates look];
@@ -151,9 +166,43 @@ static NSString *FetchText(NSURL *url) {
     [self.updates tick];
 }
 
-// Once the rows are whole, each session that runs without the hooks is marked, for its row.
+// Once the rows are whole, each session that runs without the hooks is marked, for its row; and a newer version
+// Homebrew has put in restarts once nothing waits for it, judged on this read of the rows.
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase {
-    if (phase == RowPhaseListed) [self.reloads mark:rows];
+    if (phase != RowPhaseListed) return;
+    [self.reloads mark:rows];
+    NSDictionary *found = self.updates.found;
+    if (![found[@"installed"] boolValue]) {
+        self.restartWaits = nil;
+        self.switchesOn = nil;
+        return;
+    }
+    // Each switch on, by its name and its session's, which any restart turns off: the line names them by each button
+    // that restarts.
+    Allowed *allowed = self.core.allowed;
+    NSMutableArray *switchesOn = [NSMutableArray array];
+    for (Row *row in rows)
+        for (SessionSwitch *one in allowed.switches)
+            if ([allowed isOn:one.key for:row])
+                [switchesOn addObject:@{@"name": one.title ?: @"",
+                                        @"session": row.name.length ? row.name : row.cwd.lastPathComponent ?: @""}];
+    NSString *waits = nil;
+    if (!found[@"stillOld"] && !found[@"elsewhere"]) {
+        Send *send = self.core.send;
+        BOOL busy = [AsNumber(self.reloads.summary[@"waiting"]) integerValue] > 0 || self.install.working;
+        waits = RestartWaits(rows, ^BOOL(Row *row) { return [send reachOf:row].changing; }, busy,
+                             switchesOn.count > 0, self.core.window.shown, [self.core.window inUseWithin:5]);
+        if (!waits) {
+            [self restartIntoNewVersion:YES];
+            return;
+        }
+    }
+    if (![waits ?: @"" isEqualToString:self.restartWaits ?: @""]
+        || ![switchesOn isEqualToArray:self.switchesOn ?: @[]]) {
+        self.restartWaits = waits;
+        self.switchesOn = switchesOn;
+        [self tell];
+    }
 }
 
 #pragma mark The line, and the presses
@@ -170,7 +219,15 @@ static NSString *FetchText(NSURL *url) {
         if (found[key]) told[key] = found[key];
     told[@"busy"] = @(self.install.working || self.pressed != nil);
     if (self.reloads.summary) told[@"reload"] = self.reloads.summary;
-    if (self.updates.found) told[@"update"] = self.updates.found;
+    NSDictionary *update = self.updates.found;
+    if ([update[@"installed"] boolValue]) {
+        NSMutableDictionary *waiting = [update mutableCopy];
+        if ([@[@"request", @"session", @"switches"] containsObject:self.restartWaits ?: @""])
+            waiting[@"waits"] = self.restartWaits;
+        if (self.switchesOn.count) waiting[@"switches"] = self.switchesOn;
+        update = waiting;
+    }
+    if (update) told[@"update"] = update;
     [self.core.page call:@"setInstall" with:@[told]];
 }
 
@@ -179,11 +236,15 @@ static NSString *FetchText(NSURL *url) {
     return @{@"install": ^(NSDictionary *msg) {
         NSString *action = AsText(msg[@"action"]);
         if ([action isEqualToString:@"copyUpgrade"]) [weakSelf copyUpgrade];
-        else if ([action isEqualToString:@"restart"]) [weakSelf restartIntoNewVersion];
+        else if ([action isEqualToString:@"copyReinstall"]) [weakSelf copyReinstall];
+        else if ([action isEqualToString:@"restart"]) [weakSelf restartIntoNewVersion:NO];
         else if ([action isEqualToString:@"putAwayUpdate"]) [weakSelf.updates putAway:AsText(msg[@"version"])];
-        else if ([action isEqualToString:@"reloadAll"]) [weakSelf.reloads reloadAll];
-        else if ([action isEqualToString:@"reload"]) [weakSelf.reloads reload:AsText(msg[@"sessionId"])];
-        else [weakSelf act:action];
+        else if ([action isEqualToString:@"reloadAll"] || [action isEqualToString:@"reload"]) {
+            if ([action isEqualToString:@"reloadAll"]) [weakSelf.reloads reloadAll];
+            else [weakSelf.reloads reload:AsText(msg[@"sessionId"])];
+            // Each row says it waits or reloads, as you press, while nothing works too.
+            [weakSelf.core.rows refresh];
+        } else [weakSelf act:action];
     }};
 }
 
@@ -230,6 +291,13 @@ static void CopyCommand(NSString *command) {
     if (command) CopyCommand(command);
 }
 
+// The command that puts Homebrew's copy in again, for a copy Homebrew didn't replace when Whozmove isn't where
+// Homebrew's link leads.
+- (void)copyReinstall {
+    NSString *command = self.updates.found[@"reinstall"];
+    if (command) CopyCommand(command);
+}
+
 #pragma mark Getting it again (WhozmoveAgain)
 
 // The command that installs this copy again, for one Homebrew installed (its receipt names the tap it came from), read
@@ -254,15 +322,79 @@ static void CopyCommand(NSString *command) {
     else OpenLink(kWhozmoveReleases);
 }
 
-// Homebrew put the new version in place of this one, which still runs: it's opened again from where it is, a second
-// after this copy quits (a copy opened sooner would bow out to it), by a shell of its own with a clean environment.
-- (void)restartIntoNewVersion {
-    if (![self.updates.found[@"installed"] boolValue]) return;
-    NSString *app = NSBundle.mainBundle.bundlePath;
-    PanelLog(@"updates: restarting into %@", self.updates.found[@"version"]);
-    pid_t pid = SpawnDetached(@"/bin/sh", @[@"-c", @"sleep 1; /usr/bin/open \"$0\"", app],
+// Which way forward the helper's line offers: none (it works, or a new version in place waits for a restart), getting
+// Whozmove again (the copy it carries is missing or broken), or Try Again (anything else). Decided apart from the line,
+// so --print-helper-notice checks it.
+typedef NS_ENUM(NSInteger, HelperWay) { HelperWayNone, HelperWayGetWhozmoveAgain, HelperWayTryAgain };
+static HelperWay HelperNoticeWay(NSString *problem, BOOL awaitsRestart, BOOL needsWhozmoveAgain) {
+    if (!problem || awaitsRestart) return HelperWayNone;
+    return needsWhozmoveAgain ? HelperWayGetWhozmoveAgain : HelperWayTryAgain;
+}
+
+// `Whozmove --print-helper-notice`: the way forward the helper's line offers in each case. The install module's tests
+// check it.
+static int PrintHelperNotice(void) {
+    const char *ways[] = {"no line", "get Whozmove again", "Try Again"};
+    printf("works: %s\n", ways[HelperNoticeWay(nil, NO, NO)]);
+    printf("its copy couldn't be put in place: %s\n", ways[HelperNoticeWay(@"a copy", NO, NO)]);
+    printf("this copy of Whozmove carries none, or a broken one: %s\n", ways[HelperNoticeWay(@"carried", NO, YES)]);
+    printf("a new version in place waits for a restart: %s\n", ways[HelperNoticeWay(@"restart", YES, NO)]);
+    return 0;
+}
+
+// While Whozmove Helper can't be used (Helper.h), every program starts as its own with no permissions, so git and
+// your Deploy command are refused in Documents, Desktop and Downloads without a word from macOS: one line says so,
+// with Try Again, or the way to get Whozmove again when the copy it carries is what's wrong. None while a new version
+// in place waits for a restart: the update's own line says to restart, and a build put in place restarts by itself.
+- (NSArray<Notice *> *)notices {
+    NSString *problem = HelperProblem();
+    HelperWay way = HelperNoticeWay(problem, HelperAwaitsRestart(), HelperNeedsWhozmoveAgain());
+    if (way == HelperWayNone) return @[];
+    Notice *notice = [Notice noticeWithKey:@"helper" level:NoticeSoon
+                                      text:[NSString stringWithFormat:@"Whozmove Helper isn't working (%@), so git and "
+                                            @"your Deploy command can't open projects in Documents, Desktop or "
+                                            @"Downloads.%@", problem, StartedProgramsMayAskForApps()
+                                            ? @" Meanwhile, if macOS asks whether a program may control another app, "
+                                              @"choose Don't Allow: an Allow there holds for every project's programs."
+                                            : @""]];
+    notice.title = @"Whozmove Helper";
+    notice.since = problem;
+    __weak typeof(self) weakSelf = self;
+    if (way == HelperWayGetWhozmoveAgain) {
+        notice.button = [self wayToGetWhozmoveAgain][@"title"];
+        notice.press = ^{ [weakSelf getWhozmoveAgain]; };
+    } else {
+        notice.button = @"Try Again";
+        notice.press = ^{
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ HelperTryAgain(); });
+        };
+    }
+    return @[notice];
+}
+
+// Homebrew put the new version in place of this one, which still runs: it's opened again from where it is (or, for a
+// copy Homebrew didn't replace, Homebrew's own copy is opened) once this copy has ended, as a copy opened sooner would
+// bow out to it; should this copy still run after 10 seconds, nothing is opened, and it carries on. By a shell of its
+// own with a clean environment, and in the background (`open -g`), so the app you're typing in keeps the keyboard. The
+// version is noted first, so a copy that comes up still old says so rather than restarting again; by itself
+// (`byItself`), it doesn't restart when that note couldn't be kept.
+- (void)restartIntoNewVersion:(BOOL)byItself {
+    NSDictionary *found = self.updates.found;
+    if (![found[@"installed"] boolValue]) return;
+    NSString *app = found[@"elsewhere"] ?: NSBundle.mainBundle.bundlePath;
+    if (!app.length) return;
+    if (![self.updates restartingFor:found[@"version"]] && byItself) {
+        LogProblem(@"updates: couldn't note the restart, so it doesn't restart by itself");
+        [self tell];
+        return;
+    }
+    PanelLog(@"updates: restarting into %@", found[@"version"]);
+    NSString *wait = @"i=0; while kill -0 \"$1\" 2>/dev/null; do [ $i -ge 100 ] && exit 0; sleep 0.1; i=$((i+1)); "
+                     @"done; /usr/bin/open -g \"$0\"";
+    pid_t pid = SpawnDetached(@"/bin/sh", @[@"-c", wait, app, [NSString stringWithFormat:@"%d", getpid()]],
                               @{@"PATH": @"/usr/bin:/bin"}, nil, nil);
     if (pid <= 0) {
+        [self tell];
         LogProblem(@"updates: couldn't start Whozmove again, so it's left running");
         return;
     }
@@ -351,6 +483,7 @@ static void CopyCommand(NSString *command) {
         @"--print-install": ^(Core *core, NSArray<NSString *> *arguments) { return PrintInstall(arguments); },
         @"--print-install-cards": ^(Core *core, NSArray<NSString *> *arguments) { return PrintInstallCards(); },
         @"--print-updates": ^(Core *core, NSArray<NSString *> *arguments) { return PrintUpdates(arguments); },
+        @"--print-helper-notice": ^(Core *core, NSArray<NSString *> *arguments) { return PrintHelperNotice(); },
     };
 }
 

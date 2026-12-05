@@ -143,8 +143,11 @@ static NSImage *MenuBarMark(void) {
         if (entry.willOpen) entry.willOpen();
 }
 
+// The pawn's count, set only when it changes: the page sends it each time it draws the list, and every title set, even
+// to the same words, has macOS draw the menu bar's copies of the pawn again.
 - (void)showCount:(NSInteger)count {
-    self.statusItem.button.title = count > 0 ? [NSString stringWithFormat:@" %ld", (long)count] : @"";
+    NSString *title = count > 0 ? [NSString stringWithFormat:@" %ld", (long)count] : @"";
+    if (![self.statusItem.button.title isEqualToString:title]) self.statusItem.button.title = title;
 }
 
 // The switches: each changes its preference, and the page is told.

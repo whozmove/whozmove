@@ -15,18 +15,24 @@
 #import "Agent.h"
 #import "Work.h"
 #import "Files.h"
+#import "Text.h"
 #import "Menus.h"
 #import "Printing.h"
 #import "Processes.h"
 #import "Disk.h"
 #import "Scanner.h"
+#import "Reach.h"
 #import "CleanUpFacts.h"
 #import "KeyFacts.h"
 #import "KeyScan.h"
 
 // Its switches on its page on the panel's back, kept in the app's preferences: Storage itself (the map), off until you
-// turn it on; and the line above the list, on until turned off.
+// turn it on; the line above the list, on until turned off; and Keys' asking before Claude reads a key file, on until
+// turned off, whether Storage is on or not.
 static NSString *const kStorageOn = @"storageOn", *const kStorageWarn = @"storageWarn";
+static NSString *const kKeysAskFirst = @"keysAskFirst", *const kKeysHold = @"keysHold";
+// How long a message's check may take before the message goes as usual, in seconds.
+static const NSTimeInterval kKeysInMessageWithin = 2;
 // How often the disk is looked at, in seconds; how old the map may be before it's measured again as the map opens or
 // Storage is turned on; and as the app starts, when nobody's asked: a day, as measuring reads the whole disk.
 static const NSTimeInterval kLookEvery = 60, kMeasureAfter = 3600, kMeasureAtLaunch = 24 * 3600;
@@ -137,8 +143,8 @@ static int PrintKeys(Core *core, NSArray<NSString *> *arguments) {
     NSMutableDictionary *found = [KeysForPage(scan, nil) mutableCopy];
     found[@"soFar"] = steps;
     found[@"recordsRead"] = @(scan.recordsRead);
-    // The way to get Whozmove again is the install module's, which reads Homebrew's record from $HOME here.
-    MachineFilesInHome = YES;
+    // The way to get Whozmove again is the install module's, which reads Homebrew's record from $HOME, as every print
+    // run reads the Mac's files.
     id<WhozmoveAgain> again = [core moduleThat:@protocol(WhozmoveAgain)];
     if ([found[@"getAgain"] boolValue] && again) found[@"again"] = again.wayToGetWhozmoveAgain;
     return PrintJSON(found);
@@ -159,6 +165,69 @@ static int PrintKeysAct(NSArray<NSString *> *arguments) {
     NSArray *busy = arguments.count > 3 ? [arguments subarrayWithRange:NSMakeRange(3, arguments.count - 3)] : @[];
     NSString *why = [scan act:arguments[0] on:arguments[1] place:place file:nil busy:busy];
     return PrintJSON(@{@"why": why ?: NSNull.null, @"ids": [AsList(scan.found[@"keys"]) valueForKey:@"id"] ?: @[]});
+}
+
+// `Whozmove --print-keys-sent-anyway between|during|launch <betterleaks> <session>`: the keys found in that session's
+// held messages, in the home folder in $HOME, as the page would be told them: `between`, after a look and then once its
+// held message has gone after all (KeyScan's sentAnywayIn:); `during`, a look that starts, the message going while it
+// runs (told then), and the look ended, which read the record from before the send; `launch`, as the app starts again
+// after a look that said a key was held back (and whether it looks again at once), then once its first look has ended.
+// As JSON: each key's masked form, group, band, how real it looks, its fix and its places. It writes in Whozmove's
+// folder there, so it refuses your own home.
+static int PrintKeysSentAnyway(Core *core, NSArray<NSString *> *arguments) {
+    if (HomeIsYourOwn() || arguments.count < 3 || ![@[@"between", @"during", @"launch"] containsObject:arguments[0]]) {
+        fprintf(stderr, "usage, in a throwaway home: --print-keys-sent-anyway between|during|launch <betterleaks> "
+                        "<session>\n");
+        return 2;
+    }
+    KeyScan *scan = [[KeyScan alloc] initWithFolder:AppDir(@"keys")];
+    scan.scanner = arguments[1];
+    scan.runFor = 3600;
+    scan.agents = [core agentsThat:@protocol(AgentRecords)];
+    NSString *session = arguments[2];
+    NSMutableArray *steps = [NSMutableArray array];
+    void (^say)(NSString *) = ^(NSString *when) {
+        NSMutableArray *keys = [NSMutableArray array];
+        for (NSDictionary *item in AsList([scan told][@"keys"])) {
+            BOOL there = NO;
+            for (NSDictionary *place in AsList(item[@"places"])) if ([place[@"session"] isEqual:session]) there = YES;
+            if (there)
+                [keys addObject:@{@"masked": item[@"masked"] ?: @"", @"group": item[@"group"] ?: @"",
+                                  @"band": item[@"band"] ?: @"", @"real": item[@"real"] ?: @"",
+                                  @"fix": AsRecord(AsList(item[@"ways"]).firstObject)[@"title"] ?: @"",
+                                  @"places": [AsList(item[@"places"]) valueForKey:@"where"] ?: @[]}];
+        }
+        [steps addObject:@{@"when": when, @"keys": keys}];
+    };
+    void (^waitForLook)(void) = ^{
+        while (scan.looking) [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:NSDate.distantFuture];
+    };
+    if ([arguments[0] isEqualToString:@"launch"]) {
+        say(scan.heldBefore ? @"started again, before its first look, which starts at once"
+                            : @"started again, before its first look, which waits its day");
+        [scan lookIn:@[]];
+        waitForLook();
+        say(@"its first look ended");
+    } else if ([arguments[0] isEqualToString:@"between"]) {
+        [scan lookIn:@[]];
+        waitForLook();
+        say(@"after a look");
+        [scan sentAnywayIn:session];
+        say(@"its held message gone after all");
+    } else {
+        __block BOOL sent = NO;
+        __weak KeyScan *looking = scan;
+        scan.onChange = ^(NSDictionary *told) {
+            if (sent || !looking.looking || [AsRecord(told[@"soFar"])[@"read"] integerValue] < 1) return;
+            sent = YES;
+            [looking sentAnywayIn:session];
+            say(@"a look under way, the held message gone after all");
+        };
+        [scan lookIn:@[]];
+        waitForLook();
+        say(@"that look ended, having read the record from before the send");
+    }
+    return PrintJSON(@{@"steps": steps});
 }
 
 @interface StorageModule : NSObject <Module, KeyPlaces>
@@ -200,7 +269,8 @@ static int PrintKeysAct(NSArray<NSString *> *arguments) {
 - (instancetype)initWithCore:(Core *)core {
     if (!(self = [super init])) return nil;
     self.core = core;
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kStorageOn: @NO, kStorageWarn: @YES}];
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{kStorageOn: @NO, kStorageWarn: @YES, kKeysAskFirst: @YES,
+                                                                kKeysHold: @NO}];
     self.disk = [[Disk alloc] initWithFile:[AppDir(@"storage") stringByAppendingPathComponent:@"disk.json"]];
     self.scanner = [[Scanner alloc] initWithFile:[AppDir(@"storage") stringByAppendingPathComponent:@"map.json"]];
     self.cleanable = -1;
@@ -254,16 +324,19 @@ static int PrintKeysAct(NSArray<NSString *> *arguments) {
     }];
     self.looking.tolerance = 10;
     if (SwitchedOn(kStorageOn)) [self.scanner measureIfOlderThan:kMeasureAtLaunch];
-    // Keys looks by itself, from the first launch: once the rows have been read, a moment after launch, and then once a
-    // day. A look that couldn't look at all is tried again then, as the app may have just been installed again to put
-    // that right. It looks in the agents' records too.
+    // Keys looks by itself, from the first launch: once the rows have been read, a moment after launch, when the last
+    // look is a day old or said a key was held back, and then once a day. A look that couldn't look at all is tried
+    // again then, as the app may have just been installed again to put that right. It looks in the agents' records
+    // too.
     self.keys.agents = [self.core agentsThat:@protocol(AgentRecords)];
     self.keys.onChange = ^(NSDictionary *found) { [weakSelf tellKeys]; };
+    [self tellGuard];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kKeysFirstLook * NSEC_PER_SEC)), dispatch_get_main_queue(),
                    ^{
         StorageModule *me = weakSelf;
         me.keysStarted = YES;
-        if (!me.keys.looking && me.keys.found[@"stopped"]) [me keysLook];
+        // A key last said held back may have been sent while Whozmove wasn't running: looked at again at once.
+        if (!me.keys.looking && (me.keys.found[@"stopped"] || me.keys.heldBefore)) [me keysLook];
         else [me keysLookIfDue];
     });
 }
@@ -275,6 +348,37 @@ static int PrintKeysAct(NSArray<NSString *> *arguments) {
 }
 
 #pragma mark Keys
+
+// The keys a message is held back for: what Keys' check found, or when it found none, or couldn't tell (another
+// message's check was running, or it ran past its time), what tasks and the inbox refuse, by the one list of shapes
+// (Text.m), named as that list names it with nothing of it shown. So a message that comes while the check is busy is
+// still checked for the common shapes, though not for every kind Betterleaks knows.
+static NSArray *HeldFor(NSArray *found, NSString *text) {
+    NSString *shape = found.count ? nil : SecretShape(text);
+    return shape ? @[@{@"kind": shape, @"masked": @""}] : found;
+}
+
+// What Keys has the agents guard, as its switch says: what kind of key file a path is, by KeyFacts' one list, and the
+// hints a quick check looks for; nil while it's off. Only here and as the switch moves, so a print run tells no agent.
+- (void)tellGuard {
+    BOOL ask = SwitchedOn(kKeysAskFirst), hold = SwitchedOn(kKeysHold);
+    NSString *home = Home();
+    KeyScan *keys = self.keys;
+    if (hold) [keys readyForText];
+    for (id<AgentGuard> agent in [self.core agentsThat:@protocol(AgentGuard)]) {
+        // Set first, and whatever the switch says, as turning holding off tells it of messages still in their window.
+        agent.sentAnyway = ^(NSString *sessionId) {
+            dispatch_async(dispatch_get_main_queue(), ^{ [keys sentAnywayIn:sessionId]; });
+        };
+        agent.keyFileKind = ask ? ^NSDictionary *(NSString *path) { return KeyFileKind(path, home); } : nil;
+        agent.keyFileHints = ask ? KeyFileHints() : nil;
+        // What tasks and the inbox refuse holds a message back too, by the one list of shapes (Text.m), as Betterleaks'
+        // own rules leave some out (a password set by its name): named as that list names it, with nothing of it shown.
+        agent.keysIn = hold ? ^(NSString *text, void (^done)(NSArray *)) {
+            [keys keysInText:text within:kKeysInMessageWithin done:^(NSArray *found) { done(HeldFor(found, text)); }];
+        } : nil;
+    }
+}
 
 // Where keys are kept, from KeyFacts, the one list Keys looks in by.
 - (NSArray<NSString *> *)keyPlacesInHome {
@@ -684,7 +788,8 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
     storage.tool = YES;
     storage.present = ^BOOL { return YES; };
     storage.permission = AppPermissionFullDiskAccess;
-    storage.permissionFor = @"Lets the map look inside Desktop, Documents, Downloads and other apps' folders";
+    storage.permissionFor = @"Lets the map look inside Desktop, Documents, Downloads, Music, Movies, Pictures and "
+                            @"other apps' folders";
     storage.card = ^NSDictionary * {
         StorageModule *me = weakSelf;
         NSDictionary *said = me.disk.said;
@@ -732,6 +837,21 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
                                  SetSwitch(kStorageWarn, on);
                                  [weakSelf tell];
                              }],
+        [AppSwitch switchWithKey:@"askKeyFiles" title:@"Ask before Claude reads key files"
+                            help:@".env files, your shell's settings and sign-in files. Works only while Whozmove is running."
+                              on:^BOOL { return SwitchedOn(kKeysAskFirst); }
+                             set:^(BOOL on) {
+                                 SetSwitch(kKeysAskFirst, on);
+                                 [weakSelf tellGuard];
+                             }],
+        [AppSwitch switchWithKey:@"holdKeys" title:@"Hold back messages with keys"
+                            help:@"A message you send with a key in it waits for you. Works only while Whozmove is "
+                                 @"running."
+                              on:^BOOL { return SwitchedOn(kKeysHold); }
+                             set:^(BOOL on) {
+                                 SetSwitch(kKeysHold, on);
+                                 [weakSelf tellGuard];
+                             }],
     ];
     return @[storage];
 }
@@ -749,6 +869,9 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
         @"--print-disk": ^int(Core *core, NSArray<NSString *> *arguments) { return PrintDisk(arguments); },
         @"--print-keys": ^int(Core *core, NSArray<NSString *> *arguments) { return PrintKeys(core, arguments); },
         @"--print-keys-act": ^int(Core *core, NSArray<NSString *> *arguments) { return PrintKeysAct(arguments); },
+        @"--print-keys-sent-anyway": ^int(Core *core, NSArray<NSString *> *arguments) {
+            return PrintKeysSentAnyway(core, arguments);
+        },
         // `Whozmove --print-keys-judge <cases.json>`: each case {rule, line, match} as Keys judges it (KeyJudged), by
         // its line's own words, never the line.
         @"--print-keys-judge": ^int(Core *core, NSArray<NSString *> *arguments) {
@@ -757,6 +880,65 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
                 [judged addObject:KeyJudged(AsText(each[@"rule"]) ?: @"", AsText(each[@"line"]) ?: @"",
                                             AsText(each[@"match"]) ?: @"")];
             return PrintJSON(judged);
+        },
+        // `Whozmove --print-keys-in-text <betterleaks> <file>…`: the keys in each file's text as a held message's
+        // check finds them (keysInText, given 10 seconds here, as a test's Mac can be busy), by the file's name:
+        // [{kind, masked}], or null when it couldn't tell, as JSON. Betterleaks keeps its home in Whozmove's folder in
+        // $HOME, so it refuses your own home folder. Each file is checked by a KeyScan that has never looked. With
+        // --two-at-once before the files, the first file's check and another started while it runs.
+        @"--print-keys-in-text": ^int(Core *core, NSArray<NSString *> *arguments) {
+            if (HomeIsYourOwn() || arguments.count < 1) {
+                fprintf(stderr, "usage: --print-keys-in-text <betterleaks> <file>…, with a throwaway home folder\n");
+                return 2;
+            }
+            KeyScan *scan = [[KeyScan alloc] initWithFolder:AppDir(@"keys")];
+            scan.scanner = arguments[0];
+            // With --two-at-once, the first file's check and then another at once, while it runs: the second is told it
+            // couldn't tell, never queued behind the first.
+            if ([arguments containsObject:@"--two-at-once"] && arguments.count > 2) {
+                NSString *text = [NSString stringWithContentsOfFile:arguments[2] encoding:NSUTF8StringEncoding
+                                                              error:nil] ?: @"";
+                dispatch_semaphore_t told = dispatch_semaphore_create(0);
+                __block NSArray *first = nil;
+                [scan keysInText:text within:10 done:^(NSArray *keys) {
+                    first = keys;
+                    dispatch_semaphore_signal(told);
+                }];
+                NSArray *second = [scan keysInText:text within:10];
+                dispatch_semaphore_wait(told, DISPATCH_TIME_FOREVER);
+                return PrintJSON(@{@"first": first ?: NSNull.null,
+                                   @"second, while the first runs": second ?: NSNull.null,
+                                   @"second, as the hold takes it": HeldFor(second, text) ?: NSNull.null});
+            }
+            NSMutableDictionary *found = [NSMutableDictionary dictionary];
+            for (NSString *file in [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)]) {
+                NSString *text = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
+                found[file.lastPathComponent] = [scan keysInText:text ?: @"" within:10] ?: NSNull.null;
+            }
+            return PrintJSON(found);
+        },
+        // `Whozmove --print-key-file-kinds <home> <path>…`: what kind of key file each path is (KeyFileKind), as if
+        // <home> were the home folder, by its path, null for one that isn't; and the hints a quick check looks for.
+        @"--print-key-file-kinds": ^int(Core *core, NSArray<NSString *> *arguments) {
+            NSString *home = arguments.firstObject ?: @"";
+            NSMutableDictionary *kinds = [NSMutableDictionary dictionary];
+            for (NSString *path in arguments.count > 1 ? [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)]
+                                                       : @[])
+                kinds[path] = KeyFileKind(path, home) ?: NSNull.null;
+            return PrintJSON(@{@"kinds": kinds, @"hints": KeyFileHints()});
+        },
+        // `Whozmove --print-git-waits [--kinds-unsaid] <checkout>…`: what keeps git from each checkout without Full
+        // Disk Access (WhyGitWaitsWithoutAccess), by its path: home, guarded, library or nothing; with --kinds-unsaid,
+        // its library looked for as on a disk that never says what kind each thing in a folder is.
+        @"--print-git-waits": ^int(Core *core, NSArray<NSString *> *arguments) {
+            BOOL unsaid = [arguments containsObject:@"--kinds-unsaid"];
+            NSArray *names = @[@"nothing", @"home", @"guarded", @"library"];
+            NSMutableDictionary *waits = [NSMutableDictionary dictionary];
+            for (NSString *root in arguments) {
+                if ([root isEqualToString:@"--kinds-unsaid"]) continue;
+                waits[root] = names[unsaid ? WhyGitWaitsIfKindsUnsaid(root) : WhyGitWaitsWithoutAccess(root, nil)];
+            }
+            return PrintJSON(waits);
         },
         @"--print-map": ^int(Core *core, NSArray<NSString *> *arguments) {
             NSDictionary *busy = arguments.count ? AsRecord(ReadJSON(arguments[0])) : @{};

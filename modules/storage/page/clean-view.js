@@ -31,7 +31,8 @@ function cleanRowHTML(item) {
   const step = cleanPage.steps[item.id] || went?.step, said = step ? cleanStepWords(step) : null;
   const command = item.command && !item.lock ? `<code class="clean-command">${esc(item.command)}</code>` : '';
   const open = item.lock && item.open ? `<button class="button clean-open" data-clean-open="${esc(item.open.app)}">`
-    + `Open ${esc(item.open.name)}</button>` : '';
+    + `Open ${esc(item.open.name)}</button>`
+    : item.lock && item.allow ? '<button class="button clean-open" data-map-allow="1">Allow Access</button>' : '';
   const press = item.lock || went ? '' : cleanPage.cleaning ? (step ? ' aria-checked="true"' : '')
     : ` data-clean-tick="${esc(item.id)}" role="checkbox" aria-checked="${cleanPage.ticked.has(item.id)}"`;
   const resting = cleanPage.cleaning && !step && !item.lock ? ' resting' : '';
@@ -63,14 +64,24 @@ function cleanBodyHTML() {
       + `<span class="clean-size">${size ? mapSize(size) : ''}</span>`
       + `</div>${group.items.map(cleanRowHTML).join('')}</section>`;
   }).join('');
+  const needs = `${list.tools ? mapToolsHTML() : ''}${list.access ? cleanAccessHTML() : ''}`;
   if (!groups) {
-    return `${cleanOnHTML()}${list.tools ? mapToolsHTML() : ''}<p class="map-empty">Nothing to clean in `
+    return `${cleanOnHTML()}${needs}<p class="map-empty">Nothing to clean in `
       + `${list.usual ? 'the usual places' : 'what comes back on its own'}. The map shows what’s using the rest.</p>`
       + `<p class="map-empty"><button class="button" data-map-view="map">Open the Map</button></p>${later}`;
   }
-  // Worktrees you're done with are found with git, which waits for Apple's developer tools (the map's notice).
+  // Worktrees you're done with are found with git, which waits for Apple's developer tools (the map's notice), and,
+  // in or holding folders macOS guards, for Full Disk Access.
   return `<div class="clean">${cleanOnHTML()}<div class="clean-lede"><span>Space you can get back. Each of these comes `
-    + `back by itself when it’s needed.</span></div>${list.tools ? mapToolsHTML() : ''}${groups}${later}</div>`;
+    + `back by itself when it’s needed.</span></div>${needs}${groups}${later}</div>`;
+}
+
+// Worktrees of projects in or holding folders macOS guards: git looks for those you're done with once Full Disk Access
+// is allowed, with the map's way to allow it.
+function cleanAccessHTML() {
+  return '<div class="notice boxed map-need"><span class="notice-text">Worktrees you’re done with, of projects in or '
+    + 'holding folders macOS guards, are found once Full Disk Access is allowed.</span>'
+    + '<button class="button small" data-map-allow="1">Allow Access</button></div>';
 }
 
 // Under it: how many are ticked and Clean Up with how much, there but off until something's ticked; Clean Up's

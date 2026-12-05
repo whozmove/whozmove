@@ -6,6 +6,16 @@
 
 @class Core;
 
+// Whether `step` (commit, commitPush, commitPR, push, publish, pr or draftPR) can be taken in a checkout as last read
+// (`checkout`, Checkouts' stateOf:, on `branch`): a commit while something isn't committed (one that pushes only with a
+// remote); Push while the branch is ahead of its upstream; Publish while a branch never pushed has commits, with a
+// remote to push to; a pull request once a branch other than the base is pushed with nothing waiting, and GitHub has
+// said it has none (`pr` null) or only a closed one, as the page offers it: not while gh hasn't answered, nor once one
+// has merged. Plain, for the tests.
+BOOL StepOffered(NSString *step, NSDictionary *checkout, id branch);
+// Whether any of them can: Commit, Push, Publish or Create PR. Plain, for the tests.
+BOOL AnyStepOffered(NSDictionary *checkout, id branch);
+
 @interface NextSteps : NSObject
 // The steps ask the agent through the core (its Send), which has the rows and the page too.
 - (instancetype)initWithCore:(Core *)core;

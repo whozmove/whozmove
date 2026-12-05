@@ -50,6 +50,11 @@
     [
       "shop",
       "try",
+      true
+    ],
+    [
+      "shop",
+      "other",
       false
     ],
     [
@@ -201,8 +206,124 @@
       [
 
       ]
+    ],
+    [
+      "the worktree's branch pushed (its remote copy, a loose ref)",
+      [
+        "shop-link: refs repo",
+        "shop-try: refs repo"
+      ]
     ]
   ],
+  "visited" : {
+    "a step to take" : [
+      [
+        "nothing to commit or push",
+        false
+      ],
+      [
+        "a file changed",
+        true
+      ],
+      [
+        "a new file",
+        true
+      ],
+      [
+        "a commit not pushed",
+        true
+      ],
+      [
+        "a commit, no remote",
+        false
+      ],
+      [
+        "a branch pushed, GitHub says no pull request",
+        true
+      ],
+      [
+        "a branch pushed, not asked of GitHub yet",
+        false
+      ],
+      [
+        "its pull request open",
+        false
+      ],
+      [
+        "its pull request merged",
+        false
+      ],
+      [
+        "its pull request closed",
+        true
+      ],
+      [
+        "a read that failed",
+        true
+      ],
+      [
+        "no read yet",
+        false
+      ]
+    ],
+    "due" : [
+      [
+        "no read yet",
+        true
+      ],
+      [
+        "an edit since, settled",
+        true
+      ],
+      [
+        "an edit since, still going",
+        false
+      ],
+      [
+        "edits since, going on for 10s",
+        true
+      ],
+      [
+        "an edit during the read, settled",
+        true
+      ],
+      [
+        "a turn ended since, with a step to take",
+        true
+      ],
+      [
+        "a turn ended since, with none",
+        false
+      ],
+      [
+        "a turn ended before the read, with a step to take",
+        false
+      ],
+      [
+        "its branch switched, seen 1s ago",
+        false
+      ],
+      [
+        "its branch switched, seen 3s ago",
+        true
+      ],
+      [
+        "its row come to, 10s after a read",
+        false
+      ],
+      [
+        "its row come to, 200s after a read",
+        true
+      ],
+      [
+        "an hour idle since its last read",
+        false
+      ]
+    ],
+    "of sample rows" : [
+      "\/work\/shop-try"
+    ]
+  },
   "watched" : [
     [
       "shop-link",

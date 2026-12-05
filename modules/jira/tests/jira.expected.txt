@@ -904,6 +904,8 @@ done
 its description: "Made-up description: the **Login** button does nothing on Safari 17.\n\n1. Open the checkout\n2. Press <b>Pay</b> & see <script>nothing</script>"
 == take PAY-142 31
 sign in: This sign-in may only read tickets; it stands: unknown
+== label PAY-142
+sign in: This sign-in may only read tickets; its labels: not said, assigned to no one
 == card
 card: {"actions":[{"id":"signIn","main":true,"title":"Sign In Again"},{"id":"signOut","title":"Sign Out"}],"figure":"Signed in","lines":["To your Jira sites, found as you first look for a ticket.","Sign in again to let Whozmove move tickets.","What you search for and the tickets you give conversations are read from Jira, as you, and their moves, with their notes, are made there as you. The sign-in stays in this Mac's Keychain."]}
 == log
@@ -940,3 +942,160 @@ POST tools/call executeRead listJiraIssueTransitions
 POST tools/call executeRead listJiraBoards
 POST tools/call executeRead listJiraProjectIssueTypesMetadata
 POST tools/call executeRead getJiraIssueTypeMetaWithFields
+## talk (labels)
+== signin
+opened: Atlassian's page, with an S256 challenge and a state
+the browser's tab: Signed in. You can close this tab.
+sign-in: signed in
+sites: ["acme.atlassian.net"]
+== projects
+done, 2 projects
+  PAY Payments (project)
+  WEB Website (project)
+== statuses PAY
+done: [{"id":"10000","name":"To Do"},{"id":"3","name":"In Progress"},{"id":"10002","name":"In Review"}]
+== statuses NOPE
+not found: There's no such Jira project, or it isn't yours to see: []
+== yours PAY
+page 1: done, ["PAY-160 To Do [\"whozmove\"]","PAY-161 In Progress [\"whozmove\"]","PAY-162 To Do [\"whozmove\"]","PAY-163 To Do [\"whozmove\"]","PAY-164 In Progress [\"whozmove\"]"], and a next page
+page 2: done, ["PAY-165 In Review [\"whozmove\"]","PAY-166 To Do [\"whozmove\"]"]
+== yours PAY 3
+page 1: done, ["PAY-161 In Progress [\"whozmove\"]","PAY-164 In Progress [\"whozmove\"]"]
+== yours GO
+page 1: done, []
+== label PAY-142
+done; its labels: ["checkout","whozmove"], assigned to made-up-sam
+== label PAY-142
+done; its labels: ["checkout","whozmove"], assigned to made-up-sam
+== labelled
+done: PAY-151
+== log
+log: Jira: signed in with Atlassian
+log: Jira: executeRead didn't answer (5): its own error, 404
+log: Jira: PAY-142 labelled
+log: Jira: PAY-151 created
+log: has none of a ticket's description
+log: has none of a failed answer's words
+## what the stand-in was asked
+GET the resource's page
+GET the sign-in service's page
+POST register Whozmove, a 127.0.0.1 return, no secret
+GET the page you'd see: as Atlassian wants it
+POST token for a code: proven with its verifier
+POST initialize
+POST tools/call getAccessibleAtlassianResources
+POST tools/call executeRead getVisibleJiraProjects
+POST tools/call executeRead getJiraProjectStatuses
+POST tools/call executeRead getJiraProjectStatuses
+POST tools/call searchJiraIssuesUsingJql for project = "PAY" AND assignee = currentUser() AND labels = "whozmove" AND statusCategory != Done ORDER BY priority DESC, Rank ASC
+POST tools/call searchJiraIssuesUsingJql for project = "PAY" AND assignee = currentUser() AND labels = "whozmove" AND statusCategory != Done ORDER BY priority DESC, Rank ASC
+POST tools/call searchJiraIssuesUsingJql for project = "PAY" AND assignee = currentUser() AND labels = "whozmove" AND statusCategory != Done AND status = 3 ORDER BY priority DESC, Rank ASC
+POST tools/call searchJiraIssuesUsingJql for project = "GO" AND assignee = currentUser() AND labels = "whozmove" AND statusCategory != Done ORDER BY priority DESC, Rank ASC
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call executeRead listJiraBoards
+POST tools/call executeRead listJiraProjectIssueTypesMetadata
+POST tools/call executeRead getJiraIssueTypeMetaWithFields
+POST tools/call atlassianUserInfo
+POST tools/call editJiraIssue with fields {"labels": ["checkout", "whozmove"]}
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call createJiraIssue labelled ["whozmove"], assigned to made-up-sam
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call executeRead listJiraProjectIssueTypesMetadata
+POST tools/call executeRead getJiraIssueTypeMetaWithFields
+## talk (unassigned)
+== signin
+opened: Atlassian's page, with an S256 challenge and a state
+the browser's tab: Signed in. You can close this tab.
+sign-in: signed in
+sites: ["acme.atlassian.net"]
+== label PAY-142 assign
+done; its labels: ["checkout","whozmove"], assigned to made-up-sam
+## what the stand-in was asked
+GET the resource's page
+GET the sign-in service's page
+POST register Whozmove, a 127.0.0.1 return, no secret
+GET the page you'd see: as Atlassian wants it
+POST token for a code: proven with its verifier
+POST initialize
+POST tools/call getAccessibleAtlassianResources
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call executeRead listJiraBoards
+POST tools/call executeRead listJiraProjectIssueTypesMetadata
+POST tools/call executeRead getJiraIssueTypeMetaWithFields
+POST tools/call atlassianUserInfo
+POST tools/call editJiraIssue with fields {"assignee": {"accountId": "made-up-sam"}, "labels": ["checkout", "whozmove"]}
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+## talk (notyours)
+== signin
+opened: Atlassian's page, with an S256 challenge and a state
+the browser's tab: Signed in. You can close this tab.
+sign-in: signed in
+sites: ["acme.atlassian.net"]
+== label PAY-142 assign
+refused: PAY-142 is assigned to someone else; its labels: ["checkout"], assigned to made-up-sam
+== label PAY-142
+done; its labels: ["checkout","whozmove"], assigned to made-up-sam
+## what the stand-in was asked
+GET the resource's page
+GET the sign-in service's page
+POST register Whozmove, a 127.0.0.1 return, no secret
+GET the page you'd see: as Atlassian wants it
+POST token for a code: proven with its verifier
+POST initialize
+POST tools/call getAccessibleAtlassianResources
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call executeRead listJiraBoards
+POST tools/call executeRead listJiraProjectIssueTypesMetadata
+POST tools/call executeRead getJiraIssueTypeMetaWithFields
+POST tools/call atlassianUserInfo
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call editJiraIssue with fields {"labels": ["checkout", "whozmove"]}
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+## talk (nolabels)
+== signin
+opened: Atlassian's page, with an S256 challenge and a state
+the browser's tab: Signed in. You can close this tab.
+sign-in: signed in
+sites: ["acme.atlassian.net"]
+== label PAY-142
+failed: Couldn't read PAY-142's labels; its labels: not said, assigned to made-up-sam
+## what the stand-in was asked
+GET the resource's page
+GET the sign-in service's page
+POST register Whozmove, a 127.0.0.1 return, no secret
+GET the page you'd see: as Atlassian wants it
+POST token for a code: proven with its verifier
+POST initialize
+POST tools/call getAccessibleAtlassianResources
+POST tools/call getJiraIssue
+POST tools/call executeRead listJiraIssueTransitions
+POST tools/call executeRead listJiraBoards
+POST tools/call executeRead listJiraProjectIssueTypesMetadata
+POST tools/call executeRead getJiraIssueTypeMetaWithFields
+## talk (noidentity)
+== signin
+opened: Atlassian's page, with an S256 challenge and a state
+the browser's tab: Signed in. You can close this tab.
+sign-in: signed in
+sites: ["acme.atlassian.net"]
+== labelled
+failed: Couldn't reach Jira just now: no key, nothing sent
+## what the stand-in was asked
+GET the resource's page
+GET the sign-in service's page
+POST register Whozmove, a 127.0.0.1 return, no secret
+GET the page you'd see: as Atlassian wants it
+POST token for a code: proven with its verifier
+POST initialize
+POST tools/call getAccessibleAtlassianResources
+POST tools/call atlassianUserInfo

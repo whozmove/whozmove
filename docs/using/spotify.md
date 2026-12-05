@@ -49,7 +49,7 @@ While you talk to Claude by voice, Spotify's music is turned down, and once you'
 was.
 
 - **What counts:** Claude Code's voice mode in any terminal, Claude Desktop's dictation, and a dictation app such as
-  macOS Dictation into a session's tab in Ghostty or iTerm2, into Claude Desktop, or into one of the panel's own boxes.
+  macOS Dictation into a session's tab in Ghostty, iTerm2 or Terminal, into Claude Desktop, or into one of the panel's own boxes.
   A call that was already going when you came to a session doesn't count.
 - **How it moves:** as you start, the volume turns down a point at a time, as a steady hand turns a knob, to the level
   you picked, about 3 seconds for half. A pause inside one talk keeps it down. Once you've stopped, it waits

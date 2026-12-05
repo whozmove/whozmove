@@ -134,7 +134,9 @@ only once they press Create Ticket on this session's row.
    - `can't now: …`: it couldn't be checked or made just now, or the user signs in again first, or Whozmove couldn't
      tell whether it was made, so they look in that group first. It waits on the row for their Try Again or Create
      Again: tell them, then wait again with `ticket --wait`, which says how it ends.
-   A second `ticket-draft` takes the first's place on the row.
+   A second `ticket-draft` takes the first's place on the row. Where the user's project starts tickets by themselves,
+   the card says the ticket is made assigned to them and labelled whozmove, which Whozmove sets as it's made: never
+   put a label or an assignee in the draft yourself.
 
 ## Guards
 

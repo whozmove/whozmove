@@ -30,6 +30,34 @@ rows, the list scrolls by however far that row has gone each frame (`waitingKeep
 (`showLeast`). Held at the list's edge, they're the first of the row's lines to fold (`foldsFirst`). [The details
 part](../../parts/details/README.md#rules) has the rules: when they open and how they fold.
 
+A team's area (modules/team) moves as the list's rows do, with two pieces of morph's. A row that takes the place of
+others (`data-was`, `rowTakesPlace`) moves from where the first of them was, as one row: an area's one session's row
+turning into the area's own as a second comes, and back. And something in a row marked to be carried (`data-carry`,
+`carriedKeys`) that's in another row after the rebuild goes there as one: the area's ask, from its row to its own
+session's as the area opens, and back as it folds. It goes in an order that never has it cross words. The rows make
+room first (`CARRY_AFTER`, 300ms, by when the list's moves are 83% done), then an inert copy of it travels over the
+list (`CARRY_MS`, 420ms, the list's ease, done by when they're 99% done), from where it was to where the layout ends
+up, measured as rebuilt, before anything has its starting size. The lines of its new row it passed over (that
+session's title, and any line of the row it left that stays and slides up under it) write in after it, lifting 3px
+(`CARRY_WRITE_MS`, `carryWay`), and those of a row it left that's going fade first, by the time it sets off
+(`carryClears`). Where it was, only its room folds. It shows itself where it landed once the list's motion is done,
+where its copy already is, so nothing jumps as it hands over. A press on it on its way answers nothing: its copy rides
+in an empty box that takes the pointer. It isn't carried, but folds and grows as any line does, when another row lies
+between the two (`rowsBetween`), when it holds the keyboard (a box being typed in stays in sight), when it's out of
+sight both where it was and where it goes, and under reduced motion, where the list is drawn as it ends up. Carried or
+not, what it holds counts as only just shown where it lands (`core.carried`, `carriedAtOnce`), so a press meant for
+where it was never answers it. As the area's sessions come and go, no words are drawn over others either: a row coming
+in fades in only once the rows, headers and foot lines moving on past its place have moved off it (`arrivalWait`,
+`clearsBy`, by the list's ease, `morphTimeAt`), and as they go, what leaves fades by the time the ask sets off
+(`LEAVE_MS`) and only then does the rest of the list move into its place, the ask going up ahead of it. The row under
+the pointer keeps its place as an area folds (`core.keepStill`). Scrolled to the very end, the list holds the room
+it was scrolled into, as the rows that leave stop taking room at once and the ask's room starts from nothing, and that
+room shrinks away as the gap closes (`carryRoom`): a row below the area stays put all the way, and one above it (the
+area's own row, after a press on its count) moves down only by what the list can no longer scroll back, easing with
+the gap, never in one go. Scrolled partway, the row is kept as far as the list can scroll back, as when a row's details
+fold. In a list too short to scroll, nothing can keep it, and it moves up as the gap closes. The ask's room grows and
+folds by its exact height, its border and padding left out while it's hidden, so nothing below steps as it lands.
+
 How long a chat line takes goes by how far its text runs (`writeMs` and `eraseMs`, in `parts/morph/page/morph.js`):
 writing keeps a steady pace and lands softly, and erasing mirrors it in about two thirds of the time, each with a
 shortest and a longest, so a short word still reads and a long line still fits. Your line starts first and Claude's
@@ -45,6 +73,11 @@ the rest close up (300ms). The marks lie inside the dot, over a waiting dot's ri
 fill alone (`::before`), so they never fade with it. With reduced motion the ring stands still, one mark at the top,
 and a change fades the old marks out as the new ones fade in. The line that names them, under Claude's or under the card
 that follows it, is one of the row's lines, which grows, folds and cross-fades as the others do.
+
+A task's pipeline (`pipelineHTML`, in parts/pipeline/page/pipeline.js), on a row's details or Team Board's card: a press
+on a circle draws the card again with that stage under the line, which then cross-fades in (morph's `swapIn`, once the
+list or the reader is drawn), the rest of the card staying as it was, its height easing as the row's does. Only a press
+cross-fades it: as a card opens it grows in as a whole. With reduced motion, the stage shows at once.
 
 Deploy's round button (`deployHTML`, in modules/deploy/page/deploys.js): its icon comes in whenever it changes, and
 while a deploy starts a thin arc turns round it, once every 1.2s (`playTurn`, in parts/morph/page/motion.css), from the

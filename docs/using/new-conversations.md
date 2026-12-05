@@ -1,6 +1,6 @@
 # Starting a conversation
 
-Write what Claude should do, choose where, and it starts in Claude Desktop, Ghostty or iTerm2.
+Write what Claude should do, choose where, and it starts in Claude Desktop, Ghostty, iTerm2 or Terminal.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../readme/start-dark.webp"><img src="../readme/start-light.webp" width="100%" alt="A new conversation typed into the card, with #gift-cards making a new worktree; the card turns into its row"></picture></p>
 
@@ -72,7 +72,7 @@ changes a project's way later.
 ## The app it starts in
 
 The Start button shows the app it starts in, its icon and, once you've written something, its name, saying **Start in
-Claude** while you hold ⌘; the arrow beside it switches between Claude Desktop, Ghostty and iTerm2 (those on your
+Claude** while you hold ⌘; the arrow beside it switches between Claude Desktop, Ghostty, iTerm2 and Terminal (those on your
 Mac), and the next card starts with the one you chose last. With **Track Claude Desktop app sessions** off, on Claude's
 page on [the panel's back](the-back-and-look.md), new conversations start only in a terminal.
 
@@ -81,7 +81,7 @@ page on [the panel's back](the-back-and-look.md), new conversations start only i
   This needs the Accessibility permission; without it, if the folder's environment isn't among Claude's recent ones,
   or if Claude doesn't take the press, your words wait there for you to choose it and send. If Claude starts it in
   another folder anyway, the row follows it there and says so.
-- **In Ghostty or iTerm2**, a new tab runs `claude` with them.
+- **In Ghostty or iTerm2**, a new tab runs `claude` with them; **in Terminal**, a new window does.
 
 ## A folder Claude hasn't worked in
 

@@ -51,6 +51,13 @@ git -C "$T/repo" add b.txt
 git -C "$T/repo" -c user.email=t@t -c user.name=t commit -q -m more
 echo two >> "$T/repo/a.txt"
 printf 'new\nfile\n' > "$T/repo/new.txt"  # a new file, which counts toward the lines added
+# A checkout no session runs in, which only a session outside any checkout edited in (k-visits, below), with one
+# uncommitted change: read once for its row, as no read has been.
+git -C "$T" init -q -b main visited
+echo one > "$T/visited/notes.md"
+git -C "$T/visited" add notes.md
+git -C "$T/visited" -c user.email=t@t -c user.name=t commit -q -m init
+echo two >> "$T/visited/notes.md"
 # A branch with work of its own, measured from where it left main: a commit, and a change on top.
 git -C "$T" clone -q repo clone
 git -C "$T/clone" checkout -q -b topic
@@ -409,9 +416,16 @@ put(f"{app}/team/team.json", {"version": 1, "projects": {repo: {
                  "group": "Reviewers", "doing": " Reviewing ", "status": "Wren's search box",
                  "tag": "Too many words here"},
         "Bea": {"session": "s-desk", "worktree": twice, "part": "icons"},
-        "Pim": {"session": "s-pim-was", "worktree": pim, "part": "sounds"},
-        "Ivy": {"session": "s-ivy", "worktree": ivy, "part": "colours"}},
+        "Pim": {"session": "s-pim-was", "worktree": pim, "part": "sounds", "area": "paint", "group": "Writers"},
+        "Ivy": {"session": "s-ivy", "worktree": ivy, "part": "colours", "area": "nowhere"}},
     "groups": ["Reviewers", "Writers", "Nobody's"],
+    # The project's areas: one kept, its name trimmed; an id with a space, one named twice, one with no name and one
+    # whose name hides what it says left out; a long name clipped; and none past the 20th. Pim is in one (its group not
+    # used); Ivy names one the project hasn't, so it's in none.
+    "areas": [{"id": "paint", "name": " Paint and colour "}, {"id": "has space", "name": "Bad id"},
+              {"id": "paint", "name": "Named twice"}, {"id": "noname"}, {"id": "hides", "name": "\u202e\u202e"},
+              {"id": "long", "name": "An area whose name runs on far past forty characters"}]
+             + [{"id": f"a{i}", "name": f"Area {i}"} for i in range(20)],
     "goals": [{"id": "launch", "name": "Spring launch", "due": "Fri"}, {"id": "speed", "name": " Faster pages "},
               {"id": "a goal", "name": "An id with a space"}, {"id": "launch", "name": "Named twice"}, {"id": "nameless"},
               {"id": "how-we-work", "name": "How we work", "work": True}],
@@ -767,6 +781,11 @@ keep("k-folder-gone", "com.mitchellh.ghostty", 60, cwd=os.path.join(T, "never-ma
 keep("k-cleared", "com.mitchellh.ghostty", 30, pid=clone_pid, procStart="start-clone")
 keep("s-term", "com.mitchellh.ghostty", 9, cwd=repo, transcript=False, name="old name")
 keep("s-closed", "com.mitchellh.ghostty", 120, cwd=repo, transcript=False)
+# Ended, run in the folder above the checkouts, its last edit in one no session runs in: its row goes by that one.
+keep("k-visits", "com.mitchellh.ghostty", 50, cwd=T)
+put(f"{app}/sessions/k-visits.json", {"lastPrompt": "note what we found", "lastPromptAt": ms(51),
+                                     "lastReply": "Noted.", "lastReplyAt": ms(50), "stageAt": ms(50),
+                                     "workRoot": os.path.join(T, "visited"), "editedAt": ms(50)})
 put(f"{kept}/broken.json", "not json")
 put(f"{kept}/k-misnamed.json", {"sessionId": "k-other", "cwd": ended})
 
@@ -1011,6 +1030,80 @@ HOME="$T" "$APP" --print-on-top
 echo "== A file read every second is read again only once it has changed (its size, or only its date), and never kept"
 echo "   while it can't be read or once it's gone"
 HOME="$T" "$APP" --print-file-reads
+echo "== Each program the app starts, and anything it starts in turn, runs as Whozmove Helper's in macOS's eyes, asking"
+echo "   for a folder in the helper's name; only the one started keeping the panel's permissions is the panel's"
+HOME="$T" "$APP" --print-started-as
+helper="$T/Library/Application Support/Whozmove/Whozmove Helper"
+echo "== The helper's copy in Whozmove's folder, changed by another program, is put back before it runs one"
+printf 'changed' >> "$helper"
+HOME="$T" "$APP" --print-started-as | head -1
+codesign --verify "$helper" 2>/dev/null && echo "its copy checks out again" || echo "its copy is still changed"
+echo "== A link to another program in its place is never followed: a copy goes there instead"
+rm -f "$helper"
+ln -s /bin/echo "$helper"
+HOME="$T" "$APP" --print-started-as | head -1
+[ -L "$helper" ] && echo "still a link" || echo "a copy again"
+echo "== Started by anything but Whozmove, the copy runs nothing: a shell with its descriptor 3 open, and a program"
+echo "   with a socket of its own there"
+"$helper" /usr/bin/touch "$T/stranger-ran" 3>/dev/null
+echo "from a shell: $?"
+python3 -c '
+import os, socket, subprocess, sys
+mine, its = socket.socketpair()
+started = subprocess.Popen(sys.argv[1:], preexec_fn=lambda: os.dup2(its.fileno(), 3), close_fds=False)
+its.close()
+print("from a program of its own: %d, told %d bytes" % (started.wait(), len(mine.recv(8))))' \
+  "$helper" /usr/bin/touch "$T/stranger-ran"
+[ -e "$T/stranger-ran" ] && echo "and it ran it" || echo "and nothing ran"
+echo "== Started by Whozmove itself, the copy runs a program only with the socket pair Whozmove makes on descriptor 3:"
+echo "   never a connection to a socket Whozmove listens on, nor one its listener accepted"
+HOME="$T" "$APP" --print-started-as sockets
+echo "== A tool run as git is, which never stops writing, is still stopped at its time"
+HOME="$T" "$APP" --print-tool-limit
+echo "== The git folder a .git file names, by its words alone: absolute, relative to the folder it's in, on a line not"
+echo "   the first with spaces round it; and none, for a file that names none, or is empty"
+mkdir -p "$T/git-files"
+printf 'gitdir: /repo/.git/worktrees/side\n' > "$T/git-files/absolute"
+printf 'gitdir: ../repo/.git/worktrees/side\n' > "$T/git-files/relative"
+printf '# a note\ngitdir:   /repo/.git/modules/lib  \n' > "$T/git-files/second-line"
+printf 'not a pointer\n' > "$T/git-files/none"
+: > "$T/git-files/empty"
+HOME="$T" "$APP" --print-git-folder-named /home/code/side "$T/git-files/absolute" "$T/git-files/relative" \
+  "$T/git-files/second-line" "$T/git-files/none" "$T/git-files/empty"
+echo "== Whether the rows are read at a second's beat: when something says they may have changed, while a session"
+echo "   works or you use a terminal, or a folder can't be watched; otherwise every few seconds, the clocks moved on"
+echo "   between"
+HOME="$T" "$APP" --print-read-due
+echo "== A press whose result shows only on its row reads the rows at once, so with nothing at work it doesn't wait"
+echo "   for the next few seconds' read; what the page sends by itself reads nothing"
+# Each press as the page sends it, for a session that isn't listed: a ticket card's answers, Reload and Reload Them,
+# and the menu bar's count, which the page sends by itself.
+cat > "$T/presses.jsonl" <<'EOF2'
+{"what": "Use It or Not Now on a ticket's card", "type": "ticketAnswer", "message": {"sessionId": "sample-session", "key": "PAY-142", "act": "notNow"}}
+{"what": "Move It or Not Now on a ticket's move card", "type": "ticketMove", "message": {"sessionId": "sample-session", "key": "PAY-142", "stepId": "21", "at": 1700000000000, "act": "notNow"}}
+{"what": "Create Ticket or Not Yet on a new ticket's card", "type": "ticketDraft", "message": {"sessionId": "sample-session", "at": 1, "act": "notYet"}}
+{"what": "Reload on a row", "type": "install", "message": {"action": "reload", "sessionId": "sample-session"}}
+{"what": "Reload Them", "type": "install", "message": {"action": "reloadAll"}}
+{"what": "the menu bar's count, which the page sends by itself", "type": "badge", "message": {"value": 0}}
+EOF2
+HOME="$T" "$APP" --print-press-reads "$T/presses.jsonl"
+echo "== Which folders a change macOS tells reaches, and a folder that isn't there is read once it's made (a file"
+echo "   written in a watched one is counted, where the sandbox lets macOS tell it: only a failure is printed here)"
+HOME="$T" "$APP" --print-folder-watch 2>"$T/folder-watch.err" \
+  || echo "the live check failed: $(cat "$T/folder-watch.err")"
+echo "== A listed session's process paused (Ctrl+Z), carried on or ended is told by the kernel, so the rows are read"
+echo "   at the next second rather than on a clock; one already ended is counted once"
+# Taken off the shell's list of jobs, so its end isn't announced (with its pid) in what's compared.
+sleep 30 &
+sleeper=$!
+disown "$sleeper"
+HOME="$T" "$APP" --print-process-watch "$sleeper"
+echo "== …and it's sent nothing for a sleep its own shell didn't start (another's, waiting out a deploy, say)"
+# Started by a shell that's gone by the time it's asked about, so its parent isn't the run's.
+others=$( (sleep 30 >/dev/null 2>&1 & echo $!) )
+HOME="$T" "$APP" --print-process-watch "$others" 2>&1 || true
+echo "still sleeping, as it was: $([ "$(status_of "$others")" = 2 ] && echo yes || echo no)"
+kill "$others" 2>/dev/null
 echo "== From a home that isn't your own, Whozmove presses, types and sends nothing in other apps, whichever way it"
 echo "   would, and panel.log says so once"
 HOME="$T/other-apps" "$APP" --print-other-apps

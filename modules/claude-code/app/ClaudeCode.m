@@ -18,6 +18,8 @@
 #import "Edits.h"
 #import "AgentDetails.h"
 #import "Asks.h"
+#import "GuardReads.h"
+#import "GuardHold.h"
 #import "Switches.h"
 #import "DontWait.h"
 #import "HookLine.h"
@@ -98,9 +100,32 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
 @property (strong) NSDictionary<NSString *, id> *shellSettings;
 @property (assign) NSTimeInterval settingReadAt;
 @property (assign) BOOL readingSettings;
+// Each waiting request's line about the key file it reads, by its id (NSNull for none), worked out once.
+@property (copy) NSDictionary<NSString *, id> *keysWhys;
+@property (strong) GuardHold *hold;  // a message you send with a key in it, held back while Keys says so
 @end
 
 @implementation ClaudeCode
+
+@synthesize keyFileKind = _keyFileKind, keyFileHints = _keyFileHints;
+
+// What finds a message's keys is the hold's, which keeps its flag beside it.
+- (void (^)(NSString *, void (^)(NSArray<NSDictionary<NSString *, NSString *> *> *)))keysIn {
+    return self.hold.keysIn;
+}
+
+- (void)setKeysIn:(void (^)(NSString *, void (^)(NSArray<NSDictionary<NSString *, NSString *> *> *)))keysIn {
+    self.hold.keysIn = keysIn;
+}
+
+// And whom it tells when a held message goes anyway.
+- (void (^)(NSString *))sentAnyway {
+    return self.hold.sentAnyway;
+}
+
+- (void)setSentAnyway:(void (^)(NSString *))sentAnyway {
+    self.hold.sentAnyway = sentAnyway;
+}
 
 + (NSString *)moduleName {
     return @"claude-code";
@@ -115,6 +140,7 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
     self.usage = [ClaudeUsage new];
     self.kept = [KeptSessions new];
     self.betweenSteps = [BetweenSteps new];
+    self.hold = [[GuardHold alloc] initWithFlag:[AppDir(@"guard") stringByAppendingPathComponent:@"hold"]];
     self.aside = [[ClaudeAside alloc] initWithChecker:NSBundle.mainBundle.executablePath program:nil];
     self.asideWhy = [NSMutableDictionary dictionary];
     self.takesWords = [NSMutableDictionary dictionary];
@@ -162,6 +188,22 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
     BetweenSteps *betweenSteps = self.betweenSteps;
     [HookLine shared].wordsFor = ^NSString *(NSString *sessionId, pid_t hookPid, NSString *event) {
         return [betweenSteps handOver:sessionId hookPid:hookPid event:event];
+    };
+    // The guard hook's asks: whether a message its own session's process is sending holds a key (GuardHold).
+    GuardHold *hold = self.hold;
+    [hold start];
+    // A request or "Switch model?" taken, changed or gone, and what's new in a transcript, show at the next second,
+    // though the rows are read only every few seconds while nothing works.
+    __weak Core *weakCore = self.core;
+    [HookLine shared].changed = ^{
+        dispatch_async(dispatch_get_main_queue(), ^{ [weakCore.rows readSoon]; });
+    };
+    transcripts.onNew = ^{ [weakCore.rows readSoon]; };
+    [HookLine shared].keysFor = ^(NSString *sessionId, NSString *text,
+                                  void (^done)(NSArray<NSDictionary *> *, NSString *)) {
+        [hold keysToHold:text session:sessionId done:^(NSArray<NSDictionary *> *keys) {
+            done(keys, keys.count ? GuardHeldReason(keys) : nil);
+        }];
     };
     [self dropDontWaitWithoutSwitch];
 }
@@ -240,6 +282,12 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
 
 #pragma mark The rows
 
+// Claude Code's own record of each running copy (its registry), and what the hooks write: each session's record, and
+// the requests an older hook left as files.
+- (NSArray<NSString *> *)foldersReadFrom {
+    return @[ClaudeDir(kClaudeCodeRegistry), AppDir(@"sessions"), AppDir(@"asks")];
+}
+
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase {
     switch (phase) {
         case RowPhaseCheckout:
@@ -301,7 +349,9 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
 // In the first phase, so the reads start as soon as the rows are known: what's new in the listed sessions'
 // transcripts, every 10s, and at once when a compaction has just ended, as the context's new size is there; and
 // whether Claude Code records shell commands' changes in their folders. What they find shows in the rows from a later
-// read on.
+// read on. A session whose hooks wrote after the transcripts were last read has more in its transcript (a turn's end
+// writes both), so the rows are read again once the 10s are up, and that read reads it: with nothing at work, no other
+// read may come.
 - (void)readNewFor:(NSArray<Row *> *)rows {
     self.transcripts.sessionIds = [rows valueForKey:@"sessionId"];
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
@@ -316,6 +366,12 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
         if (soon) self.readSoon = NO;
         if (timed) self.lastRead = now;
         [self.transcripts readNew];
+    } else {
+        for (Row *row in rows)
+            if (row.hookRecordedAt.doubleValue > self.lastRead) {
+                [self.core.rows readAt:self.lastRead + 10];
+                break;
+            }
     }
     [self readSettingSoon:rows];
 }
@@ -392,14 +448,37 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
     return [self.kept endedBesides:listed];
 }
 
+// The hook's record; and while a message of the session's is held back, the row says so in its place.
 - (void)addRecordTo:(Row *)row {
     AddHookRecord(row);
+    [self.hold showOn:row];
 }
 
+// Each session's request for your OK, the oldest; and, while Keys asks before a key file is read, a line saying so on
+// one that reads one, worked out from the request's own input, so no file a session can write puts words on it: once
+// for each request, as it looks up the names it gives, and kept only while it waits.
 - (void)addRequestsTo:(NSArray<Row *> *)rows {
     NSDictionary *asks = PendingAsks();
-    for (Row *row in rows)
-        if (row.sessionId && asks[row.sessionId]) row.ask = asks[row.sessionId];
+    NSDictionary *(^kind)(NSString *) = self.keyFileKind;
+    NSArray<NSString *> *hints = self.keyFileHints;
+    NSMutableDictionary<NSString *, id> *whys = [NSMutableDictionary dictionary];
+    for (Row *row in rows) {
+        NSDictionary *ask = row.sessionId ? asks[row.sessionId] : nil;
+        if (!ask) continue;
+        NSString *askId = AsText(ask[@"id"]);
+        id kept = askId ? self.keysWhys[askId] : nil;
+        NSString *why = kept ? AsText(kept)
+                      : kind ? GuardWhy(GuardKeyFile(AsText(ask[@"tool"]), AsRecord(ask[@"input"]), row.cwd, Home(),
+                                                     hints, kind)) : nil;
+        if (askId && kind) whys[askId] = why ?: NSNull.null;
+        if (why) {
+            NSMutableDictionary *more = [ask mutableCopy];
+            more[@"keysWhy"] = why;
+            ask = more;
+        }
+        row.ask = ask;
+    }
+    self.keysWhys = whys;
 }
 
 // A plan's request with what the page needs before your press on Approve: its digest, and why it can't be approved

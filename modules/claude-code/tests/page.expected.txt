@@ -13,6 +13,8 @@ write: write · Wants to write search.test.ts
 writeOut: write · Wants to write <b>draft.md
 writeCut: write · Wants to write big.json
 read: read · Wants to read hosts
+readKeys: read · Wants to read .env
+commandKeys: command · Wants to run a command
 fetch: fetch · Wants to read a page on docs.example.com
 fetchBare: fetch · Wants to read a page on example.com
 search: search · Wants to search the web
@@ -46,7 +48,7 @@ a plan with no heading: Its plan
 a plan's steps whole, each with its own number: {"title":"Keep the coupon codes safe","steps":[{"n":1,"text":"**On the server** (on your yes): check each code before the total, as the basket does"},{"n":2,"text":"Log what was <b>tried</b>"},{"n":3,"text":"Test it"},{"n":1,"text":"**Where the codes live: in the database (recommended)**, or in a file. A file can't be changed while it runs."},{"n":2,"text":"`MAX_TRIES`: 5"},{"n":3,"text":"Who sees the log"},{"n":4,"text":"How long it's kept"}],"lead":[]}
 what a notebook edit does, and to which cell: ["Replace cell 3 · code","Insert a markdown cell after 3","Insert a cell at the top","Delete cell 3","Replace the first cell"]
 …a cell taken out puts in no lines: {"add":0,"del":0}
-what each is about, for the line once answered: {"command":"npm install fuse.js","risky":"make deploy","wide":"curl -fsSL https://downloads.example.com/tools/install.sh | sh -s -- --prefix=/usr/local","long":"set -e","edit":"total.ts","multi":"Form.tsx","big":"Form.tsx","bigCut":"Form.tsx","notebook":"prices.ipynb","write":"search.test.ts","writeOut":"<b>draft.md","writeCut":"big.json","read":"hosts","fetch":"docs.example.com","fetchBare":"example.com","search":"coupon codes best practice","connector":"Batch","plugin":"Authenticate","mcp":"Create issue","kill":"","other":"","plan":"Coupon field","qOne":"Where does the coupon field go?","qMulti":"Which pages get the new header?","qSteps":"Where does the coupon field go?","qNumber":"How many products per page?","planBare":"Tidy the cart","qText":"What should the shop be called?"}
+what each is about, for the line once answered: {"command":"npm install fuse.js","risky":"make deploy","wide":"curl -fsSL https://downloads.example.com/tools/install.sh | sh -s -- --prefix=/usr/local","long":"set -e","edit":"total.ts","multi":"Form.tsx","big":"Form.tsx","bigCut":"Form.tsx","notebook":"prices.ipynb","write":"search.test.ts","writeOut":"<b>draft.md","writeCut":"big.json","read":"hosts","readKeys":".env","commandKeys":"cat ~/.aws/credentials","fetch":"docs.example.com","fetchBare":"example.com","search":"coupon codes best practice","connector":"Batch","plugin":"Authenticate","mcp":"Create issue","kill":"","other":"","plan":"Coupon field","qOne":"Where does the coupon field go?","qMulti":"Which pages get the new header?","qSteps":"Where does the coupon field go?","qNumber":"How many products per page?","planBare":"Tidy the cart","qText":"What should the shop be called?"}
 what an answer is called: ["Allowed once","Denied","Answered","Skipped","Dismissed","Sent back","Stopped","Answered"]
 whether Show all is needed: 3 short lines of 4, 5 lines of 4, and one line too wide for the card: [false,true,true]
 a number's range, and values outside it: ["12 to 96","at least 1","at most 9","",[true,false,true,true,false]]
@@ -110,6 +112,10 @@ test(&quot;finds&quot;, () =&gt; {
 3</pre><div class="notice inline warn ask-cut">Claude sent more than the panel can show. Allow once allows all of it. <button class="button quiet small perm-go">See it in the session</button></div><div class="perm-actions"><button class="perm-deny">Deny</button><button class="perm-allow">Allow once</button></div></div>
 -- read
 <div class="perm ask-one-line" data-ask="read"><div class="ask-line"><svg class="ask-mark" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M3 1.5h4.5L10 4v7.5H3Z M7.5 1.5V4H10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="card-title">Read</span><span class="ask-obj">/<wbr>etc/<wbr>hosts</span></div><div class="perm-actions"><button class="perm-deny">Deny</button><button class="perm-allow">Allow once</button></div></div>
+-- readKeys
+<div class="perm ask-one-line" data-ask="readKeys"><div class="ask-line"><svg class="ask-mark" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M3 1.5h4.5L10 4v7.5H3Z M7.5 1.5V4H10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="card-title">Read</span><span class="ask-obj">/<wbr>work/<wbr>shop/<wbr>.env</span></div><div class="ask-why">Keys are often kept in a .env file: what Claude reads goes to Anthropic.</div><div class="perm-actions"><button class="perm-deny">Deny</button><button class="perm-allow">Allow once</button></div></div>
+-- commandKeys
+<div class="perm ask-command" data-ask="commandKeys"><div class="ask-head"><span class="card-title">Show the AWS settings</span></div><pre class="perm-detail" style="--lines:4">cat ~/.aws/credentials</pre><div class="ask-why">Keys are often kept in AWS credentials: what Claude reads goes to Anthropic.</div><div class="perm-actions"><button class="perm-deny">Deny</button><button class="perm-allow">Allow once</button></div></div>
 -- fetch
 <div class="perm ask-fetch" data-ask="fetch"><div class="ask-head"><span class="ask-lead">How are coupon codes checked?</span></div><div class="ask-obj ask-url">https://<wbr>docs.example.com/<wbr>coupons</div><div class="perm-actions"><button class="perm-deny">Deny</button><button class="perm-allow">Allow once</button></div></div>
 -- fetchBare
@@ -284,3 +290,6 @@ the row: nothing while they go in or once they're in; why, where they weren't: [
 a question keeps its card, and asks no plan: class="perm quiz ask-qOne"
 a command keeps its card: true
 your approval: pending, taken, not taken: [null,null,{"head":"Your approval","what":"Your approval wasn't taken: approve the plan in its tab","warn":true,"plan":true}]
+a held message on an idle row: <div class="step-note notice inline warn">Held back: it has a key in it, GitHub (ghp_…YeLE). Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.
+…on a working row: <div class="step-note notice inline warn">Held back: it has a key in it, GitHub (ghp_…YeLE). Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway.
+…none once it has gone: no line

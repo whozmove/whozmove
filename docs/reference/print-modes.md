@@ -1,7 +1,9 @@
 # Print runs
 
 Run with one of these, `Whozmove` prints what the panel would do, for the home folder in `$HOME` or for sample
-cases, and quits. The tests compare what they print with recorded copies. Helper runs (`Whozmove --helper-<job>`)
+cases, and quits. The tests compare what they print with recorded copies. Every print run reads files the whole Mac
+shares (Claude Code's managed settings, Homebrew's records, macOS's record of what apps may do) from that home folder
+too, so what it prints never depends on the Mac it runs on. Helper runs (`Whozmove --helper-<job>`)
 aren't print runs: they're the app's own jobs, which it runs as a process of its own on your real files, described in
 [Modules](../how-it-works/modules.md).
 
@@ -19,19 +21,19 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   quits: what `tests/rows.sh` compares. It never asks GitHub, so PRs show as UNKNOWN there.
   `Whozmove --print-mode-moves` prints, for each terminal session, why keys can't go into it now (or that they
   can) and the Shift+Tabs its mode menu would type; the same test checks them, because a wrong answer types
-  into a session at the wrong moment, and a wrong count lands it in another mode. Both read files the whole
-  Mac shares (Claude Code's managed settings) from that home folder too, so what they print never depends on
-  the Mac they run on. `Whozmove --print-typing`
+  into a session at the wrong moment, and a wrong count lands it in another mode. `Whozmove --print-typing`
   prints the keys a command is typed with, through a stand-in terminal, and where typing stops once the
   session moves on or the terminal refuses a key. `Whozmove --print-why-not` prints what each session's model,
   effort and mode menus, its Compact card and its next steps would say about why nothing can go into it now, and
   `Whozmove --print-results <command> <transcript>…` what the panel takes each command's result in a transcript to
   say.
 - `Whozmove --print-command-logs` prints how panel.log says each kind of command (a model, effort or mode pick by the
-  menu's word, a /compact by its focus's length, never its words), then sends a /compact whose focus holds a made-up
-  token to the sample session Compacter in `$HOME`, which nothing can type into, and prints whether the log says why it
-  wasn't sent and whether the token reached it. The token is made as it runs and never printed. The commands
-  module's tests run it. It writes Whozmove's log in `$HOME`, so it refuses your own.
+  menu's word, a /compact by its focus's length, never its words); what a terminal session's row asks as "Switch
+  model?" with nothing answered there, answered there 2 or 30 seconds ago, and with no question asked; and how many
+  Backspaces Keep pressed there and the result after it press (one, for the filler). Then it sends a /compact whose
+  focus holds a made-up token to the sample session Compacter in `$HOME`, which nothing can type into, and prints
+  whether the log says why it wasn't sent and whether the token reached it. The token is made as it runs and never
+  printed. The commands module's tests run it. It writes Whozmove's log in `$HOME`, so it refuses your own.
 - `Whozmove --print-desktop-logs` prints how panel.log says what's written in a Claude Desktop conversation's message
   box (a slash command by its first word, anything else as "words", each with its length), and what Claude's window
   shows round it (only Claude's own labels by name, any other name by its length), from sample words holding a
@@ -66,6 +68,37 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
 - `Whozmove --print-file-reads` prints what a file read every second gives as it's written, rewritten (a new size, or
   only a new date), caught half-written, written whole and taken away, and a file's date: it's read again only once it
   has changed, and nothing is kept while it can't be read; `tests/rows.sh` checks it.
+- `Whozmove --print-started-as` starts Whozmove itself through each way the app starts a program, through `/bin/sh`,
+  and as a filter `git status` runs in a made-up checkout, and prints whether macOS counts each as the panel's or as
+  Whozmove Helper's, which asks macOS for a folder in its own name: only the one started keeping the panel's
+  permissions is the panel's. It puts the helper's copy in place in the home's Whozmove folder as it runs, and refuses
+  your own home; `tests/rows.sh` checks it, with the copy changed, a link in its place, and strangers starting it.
+  `Whozmove --print-started-as sockets` starts the helper's copy itself, with a connection to a socket it listens on,
+  the end its listener accepted, and a socket pair on the helper's descriptor 3, and prints which ran a program: only
+  the pair; `tests/rows.sh` checks it.
+- `Whozmove --print-tool-limit` runs a tool that never stops writing as git is run, with a twentieth of a second,
+  and prints whether it was stopped in time; `tests/rows.sh` checks it.
+- `Whozmove --print-git-folder-named <dir> <file>…` prints the git folder each sample .git file names
+  (`GitFolderNamed`, which the rows' `GitInfo` and Storage's rule share), as if it were in `<dir>`, looking at nothing
+  it names; `tests/rows.sh` checks it.
+- `Whozmove --print-read-due` prints whether the rows are read at a second's beat (`RowsReadDue`) in each case: something
+  said they may have changed, a session working (one waiting on you isn't), a key or click with a terminal in front or
+  another app, a folder that can't be watched, the time since the last read (the Mac waking, the clock set back), and
+  none of them; then the moments modules asked to be read at (`RowsMoments`: one asked for, an earlier or a later one,
+  the same again, those a read has passed) and whether one has come (`RowsMomentCame`); `tests/rows.sh` checks it.
+- `Whozmove --print-press-reads <file>` prints, for each press in that file (a line of JSON each: what it is, and the
+  message's type and fields as the page sends them, for a session that isn't listed, so nothing changes), whether it
+  reads the rows at once, at the next second, or not at all; `tests/rows.sh` gives it a ticket card's answers, Reload
+  and Reload Them, and a message the page sends by itself.
+- `Whozmove --print-folder-watch` prints which watched folders a change macOS tells reaches (`FoldersReached`: in a
+  folder, inside it, beside it, about a folder as a whole, dropped), that a folder that isn't there counts as watched,
+  with nothing in it to read, and is counted once it's made; then, in a folder of the home in `$HOME`, whether a file
+  written there is counted, on stderr, as the tests' sandbox may not let macOS tell it; `tests/rows.sh` checks the
+  rest.
+- `Whozmove --print-process-watch <pid>` watches that process (`WatchProcesses`), which must be a `sleep` its own
+  shell started for it, pauses it, carries it on and ends it, and prints whether each was counted (`ProcessEvents`),
+  and that one asked for after it ended is counted once; it refuses in your own home, and for any other process;
+  `tests/rows.sh` starts the `sleep` and checks it, and that another shell's is left as it was.
 - `Whozmove --print-ticked <step>…` runs each step as one copy of the panel would, against the switches in
   `ticked.json` in Whozmove's folder in `$HOME`, with stand-in switches of its own (three kept while Whozmove runs, two
   kept for a folder): a sample session (`row`, with `in=` its folder), one that may not hold a switch kept for its
@@ -74,6 +107,16 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   Turn Back On (`bring`), why a switch is off (`ask`), what is on and waiting (`show`), the file (`file`), the folder
   made unwritable (`lock`, `unlock`) and the copy ending as a Quit or a restart ends it (`quit`, `restart`). Without
   `start` nothing is written, as in any print run. It refuses your own home; `tests/ticked.sh` checks it.
+- `Whozmove --print-sealed <step>…` runs each step as one copy of the panel would, against the switches kept in files
+  (`allowed/<id>.json`), sealed under the key in the Keychain's stand-in file in `$HOME`, with stand-in switches of its
+  own (one kept for the conversation, one for the process, each saying when its module is told it went on or off): a
+  sample session (`row`), your press on a switch (`on`, `off`), why it's off for an ask (`ask`), the mode menu's line
+  for it, whether it's greyed, whether another app changed it (for the row's line) and what Turn Back On offers
+  (`menu`), your press of Turn Back On (`back`), whether it keeps a record (`has`), another program rewriting its file where it lies (`tamper`) or putting
+  back the copy of it kept in `$HOME/kept`, seal and all (`put`), the Keychain's stand-in changed (`keychain refuse`,
+  `others`, `stuck`, `locked`, `unlocked` or `gone`), where the key stands (`key`), the key looked at again at once, as
+  it is each minute while it waits (`look`), and the names the stand-in keeps entries under (`entries`). Each copy
+  reads the key afresh, so one run after the shell edited the files is a restart. It refuses your own home; `tests/sealed.sh` checks it.
 - `Whozmove --print-attention <events.json>` takes made-up events as Keep App Switches does (the switch ticked,
   an app coming to the front, away and back, a look at a session, the old days taken away) into the home's attention folder, then prints
   each day's file, its mode and its lines. It refuses your own home; the attention module's tests check it.
@@ -83,20 +126,25 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   checkout in `$HOME`, one of its tabs: `unstaged`, `staged` or `outgoing`; `tests/rows.sh` checks each on a checkout
   with a file staged and changed again, files git doesn't track, and a commit not on its upstream.
 - `Whozmove --print-count-due` prints whether a checkout's changes are due a count for sample states (watched or not,
-  what changed, and how long since the last count, the latest change and the first one not counted); the changes
-  module's tests check it.
+  what changed, and how long since the last count, the latest change and the first one not counted), whether one only
+  visited is (read since its last count or not, its editors' lines moved or not, and settled or not), and whether its
+  commits not on GitHub are due a read ahead; the changes module's tests check it.
 - `Whozmove --print-watched <root>…` tells those checkouts' changes as the app does (CheckoutWatch), runs each
   `<what>\t<command>` line on its standard input, and prints which checkouts each was told for (their files, refs or
   repo); then whether the branches on the lines after `branches` are on a remote, when a git status read is due for
   sample states, how long each checkout is left while nothing in it seems to change (`CheckoutQuietEvery`), and when a
-  burst of changes has settled for sample times (`CheckoutSettled`); the git module's tests run it on a throwaway repo.
+  burst of changes has settled for sample times (`CheckoutSettled`), when a checkout only visited is due a read for
+  sample times (`CheckoutVisitReadDue`), whether sample checkouts have a step to take (`CheckoutHasStepToTake`), and which
+  checkouts sample rows only visit (`VisitedCheckouts`); the git module's tests run it on a throwaway repo.
 - `Whozmove --print-pr-wakes <activity.json> <since>` prints what would wake a session waiting on a pull request,
   from gh's answer as the file gives it, for a wait begun at `since` (ISO 8601): the events kept from it, the wakes
   without comments and with them, and what its row says it waits on; the git module's tests run it on a made-up
   answer.
 - `Whozmove --print-pr-due` prints, for sample states, whether a checkout's branch can have a pull request of its own
-  (the branch and the repo's base branch), and whether it's due its look-up (those, the branch last looked up, and how
-  long ago); the git module's tests run it.
+  (the branch and the repo's base branch), whether it's due its look-up (those, the branch last looked up, how long
+  ago, the last push and a session's last work there, and whether you're at the Mac with the panel showing), whether
+  two git status reads saw a push, and how many times a branch is asked in made-up hours; the git module's tests run
+  it.
 - `Whozmove --print-deploys <folder>…` prints the command Deploy would suggest for each folder, the port a deploy
   there gets in $PORT, how its last run went as the page would be told, what a deploy from it would note it starts from now (its commit, and how many files
   aren't committed), and its project's build in place as Deploy keeps it, keeping nothing itself; `Whozmove
@@ -137,6 +185,16 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   each answer, and panel.log, hold the token. The deploy module's tests run it. It changes Whozmove's folder in
   `$HOME`, so it refuses your own, and where Deploy's saves are refused there it says so as `--print-builds-up` does.
   Given nothing else, it only checks that: it prints that line and exits 3, or prints nothing and exits 0.
+  `Whozmove --print-deploy-sealed <project> <step>…` tries the seal on `deploy.json` in a sample project, a step at a
+  time: a command confirmed on the card's two steps (`confirm`), what ▾ and the set-up card are told (`state`: the
+  command, or why it doesn't count, what the card's box holds for one Whozmove couldn't check, and what's said while
+  the key waits), why a press wouldn't run it (`run`, run only while no command counts, so nothing runs), Forget and
+  Skip (`forget`, `skip`, and whether the file has the project then), where the key stands (`key`), the Keychain's
+  stand-in unlocked (`unlock`) and the key looked at again at once (`look`). The deploy module's tests run it between hand edits of the file, each run a restart. It refuses
+  your own home.
+  `Whozmove --print-deploy-resend` prints whether what a press or a run changed asks the rows for a read at the next
+  second: at once with no read of Deploy's own out; with one out, only once it ends; and that the read after it, with
+  nothing new, asks nothing. The deploy module's tests run it.
 - `Whozmove --print-jira facts <samples>` prints what Jira's module makes of the made-up samples in that JSON file:
   keys and links read, links made from a site and key, the search each set of words makes, the kind each status
   category counts as, the scopes, the sign-in service's published pages, PKCE's challenge, which sign-in services it
@@ -177,7 +235,19 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   folder that's no project now (`elsewhere`) and Forget It on it (`forget`), the card's ask (`ask`, from a folder given), the guide's Start (`set`), Settings' picks
   (`pick way`, `pick option`) and its page (`settings`), a conversation working a ticket there (`busy`), what's kept
   (`kept`), a new copy reading it (`relaunch`), a file changed by hand (`hand`), the plain match by name (`match`),
-  and what panel.log says (`logged`). The ticket routing module's tests.
+  where a module starting a ticket itself would start it (`place`, TicketRoutes), and what panel.log says (`logged`).
+  The ticket routing module's tests.
+- `Whozmove --print-pulling plain`, and `<repo> <checkout> <steps…>`, drive the pulling module: first its plain
+  functions case by case (Now's every reason, Give to Whozmove's every state, a Mac's kind, what's kept checked); then
+  the module as Settings and the card would, with stand-ins of its own (a made-up tracker, Sample, on acme.example; a
+  level; where each ticket goes; the usage module's gear), in a throwaway home only: a level or none (`levels`),
+  signing out and in (`signout`, `signin`), the tracker's next read failing (`fail`), another account signed in
+  (`kim`), the gear (`gear off|unmeasured|none|full|limit|room`), a conversation with a ticket (`row`), the project's
+  group (`settings`), a Jira project's before and after (`confirm`) and its pick (`pick`), a status (`status`), Now
+  and its button (`now`, `press-now`, with how often the usage card was shown), the card's ask and your press
+  (`give-ask`, `give`), what a new ticket is given, drafted in PAY or another Jira project (`marks [group]`), the line
+  under the header (`notices`), what the tracker was asked (`asked`), what's kept (`kept`), a file changed by hand
+  (`hand`), a new copy reading it (`relaunch`), and what panel.log says (`logged`). The pulling module's tests.
 - `Whozmove --print-tickets <steps…>` drives the tickets module as the core and the page would, with a made-up
   tracker: sample sessions (`row`, `ended`), a start from the card with a ticket (`start`), each ask (`ask`), your Use
   It or Not Now (`press`), the rows' `ticket` (`rows`), a read that ends otherwise (`fails`), what's kept (`kept`), a
@@ -225,6 +295,13 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   what's said under the header (`notices`), where the walk up a session's parents stops (`stops`), and the rule alone on
   made-up facts (`rule`). The Claude Code module's tests run it, compared with `switch-holder.expected.txt`. It refuses
   your own home.
+- `Whozmove --print-guard-reads <cases.json>` prints what a request for your OK to run each case's tool would say of
+  the key file it reads, and the paths it found, with a stand-in for Storage's kinds and the home folder in `$HOME`:
+  your shell's settings sourced and a key given to `ssh -i` let through, a .env sourced not. The Claude Code module's
+  tests check it.
+- `Whozmove --print-guard-hold` prints whether a held message sent again goes anyway, at times around its 2 minutes,
+  and what the row and Claude Code say of a hold, for sample keys, and which sessions Keys is told a held message went
+  in after all (sent again, or holding turned off while one could still be). The Claude Code module's tests check it.
 - `Whozmove --print-spent <transcript>` prints what a transcript's replies and its sub-agents' (in the folder beside
   it) used today, as the panel counts it for a row's `agent.today`, read whole, a line at a time, and again from its
   start as if rewritten, which must agree; the Claude Code module's tests check it.
@@ -236,8 +313,9 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   its start, as every one is when Whozmove opens (`--times` adds how long each took); the Claude Code module's tests
   check it with a sample note and a long transcript.
 - `Whozmove --print-record-how <transcript>` prints, for each line of a sample transcript by its uuid, how Keys is
-  told it got there: sent (you sent it, or queued it while Claude worked), read (a tool read or returned it), wrote
-  (Claude wrote it, its prompts to sub-agents among them) or nobody; the Claude Code module's tests check it.
+  told it got there: sent (you sent it, or queued it while Claude worked), held (a hook held it back, never sent),
+  read (a tool read or returned it), wrote (Claude wrote it, its prompts to sub-agents among them) or nobody; the
+  Claude Code module's tests check it.
 - `Whozmove --print-reads <session> <grown folder> <keep folder> <day before> <day>` reads a sample session's
   transcript and its sub-agents' records, keeps what it found in a folder of its own as Whozmove does when it quits,
   lets each file grow by what its copy in the grown folder has past its end, then goes on from what was kept, and
@@ -299,6 +377,8 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   check it. Both change Whozmove's folder in `$HOME` (and the second the login item there), so they refuse to run in
   your own home folder: give them a throwaway one, as their tests do.
   `Whozmove --print-install-cards` prints every card the install module puts on the panel's back, for each state.
+  `Whozmove --print-helper-notice` prints the way forward Whozmove Helper's line under the header offers in each case
+  (none, getting Whozmove again, or Try Again).
   `Whozmove --print-updates <case>…` prints what the install module finds of a newer version in each sample case: a
   Homebrew receipt and its tap's cask, Homebrew's copy and GitHub's (from the case, never asked), and look by look
   through `Updates` itself; it writes in Whozmove's folder in `$HOME`, so it refuses your own home folder too.
@@ -340,8 +420,11 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   gives it, before the first map: the usual places only; and `Whozmove --print-cleanup-clean <stand-in Trash>
   <busy.json> [--stale] <id>…` what cleaning those does, step by step and at the end, moving into the stand-in folder
   rather than macOS's Trash (your account's whatever `HOME` says) and running no tool: it moves files in `$HOME`, so it
-  refuses your own home folder. With `cleanable` in a sample disk, `--print-disk` says the line's second part as it is
-  once Storage is on. The storage module's tests check all of them, against sample homes.
+  refuses your own home folder. `Whozmove --print-git-waits [--kinds-unsaid] <checkout>…` prints what keeps git from
+  each checkout without Full Disk Access (home, guarded, library or nothing), with `--kinds-unsaid` looking for a
+  library as on a disk that never says what kind each thing in a folder is. With `cleanable` in a sample disk,
+  `--print-disk` says the line's second part as it is once Storage is on. The storage module's tests check all of
+  them, against sample homes.
 - `Whozmove --print-notices` prints what the notifications module keeps for you, for sample cases: what a × puts away
   and until when (what makes a notice new changing, or its time away passing), a page sender's notice put away, and
   when it's quiet hours, by the time of day. It changes nothing on disk; the notifications module's tests check it.
@@ -354,6 +437,19 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   key's actions, or one of its place's; both write in Whozmove's folder in `$HOME`, so they refuse your own home
   folder. The storage module's tests (`keys.sh`) check them against a sample home whose keys are made up as they
   run.
+- `Whozmove --print-keys-in-text <betterleaks> <file>…` prints the keys in each file's text as holding back a message
+  checks it (keysInText, by a check that has never looked), each by its kind and masked form, or null when it couldn't
+  tell. It writes Betterleaks' home in Whozmove's folder in `$HOME`, so it refuses your own; the storage module's tests
+  (`keys.sh`) check it with keys made up as they run, and that none is printed or kept whole.
+- `Whozmove --print-keys-sent-anyway between|during|launch <betterleaks> <session>` prints the keys found in that
+  session's held messages, in the home folder in `$HOME`, as the page would be told them: `between`, after a look and
+  once its held message has gone after all; `during`, while a look runs as it goes and once that look, which read the
+  record from before, has ended; `launch`, as the app starts again after a look that said a key was held, and once its
+  first look has ended. It writes in Whozmove's folder in `$HOME`, so it refuses your own; the storage module's tests
+  (`keys.sh`) check it with a key made up as they run.
+- `Whozmove --print-key-file-kinds <home> <path>…` prints what kind of key file each path is, by its name alone, as
+  if `<home>` were the home folder (KeyFileKind: a .env file, your shell's settings, a sign-in file, an SSH key and the
+  rest, a template never one), and the hints a quick check looks for. The storage module's tests check it.
 - `Whozmove --print-starts` prints what sample starts would run (a terminal tab's command, Claude Desktop's link), and
   `Whozmove --print-trust [--trust <folder>] <folder>…` whether Claude may work in each folder, as the state file in
   `$HOME` says, recording your yes for one first with `--trust`. The starts module's tests check the first, and

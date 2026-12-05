@@ -50,7 +50,7 @@ reduced motion, the marks stand still, and fade in and out as jobs start and end
 A session waiting on someone else (a review of its pull request, a merge) says so where its row says how things stand,
 **Waits on #12**, and carries on by itself when that comes: [Waiting on someone else](waiting.md).
 
-Opening a session here, being on it in Claude, Ghostty or iTerm2 for a couple of seconds after it replied (watching the
+Opening a session here, being on it in Claude, Ghostty, iTerm2 or Terminal for a couple of seconds after it replied (watching the
 reply come in counts), or writing to it counts as reading its reply; for a session in another terminal, only opening
 it here or writing to it does. Another session writing to it doesn't. A reply to a message from another session went
 back to that session, not to you, so its dot is never filled amber; a question the session asks you itself still is.
@@ -144,7 +144,8 @@ part](../../parts/details/README.md#rules) has the rules.
 
 Click a session to jump to it: Claude Desktop opens it (launching Claude if needed), Ghostty switches to its tab (and
 its split, in a tab with several), and iTerm2 to its window, tab and pane, its hotkey window too (but not one that
-floats over every Space, which iTerm2 doesn't let scripts reach). When iTerm2 has quit while its sessions live on, the
+floats over every Space, which iTerm2 doesn't let scripts reach), and Terminal to its window and tab, out of the Dock
+if it's there. When iTerm2 has quit while its sessions live on, the
 click starts it, and the next one, once it has taken them back, goes to the session. In Ghostty and iTerm2 it does
 even while another app's window is above the session's, over it or beside it, without that app being in front (as
 Arc's single-page windows can be): the session's window comes up. The keyboard goes with it, even right after you've
@@ -154,7 +155,7 @@ typed in the panel, so you can type there straight away.
 
 Pick a session in Settings ▸ **Bring Forward**, and holding **Fn + Option** (or the keys you pick there) for a moment,
 from any app, brings it forward as a click on its row does, and that's all. The pick can be any session running in
-Ghostty, iTerm2 or Claude Desktop, or **The Chief** while a session is leading a team for you, whichever one that is.
+Ghostty, iTerm2, Terminal or Claude Desktop, or **The Chief** while a session is leading a team for you, whichever one that is.
 
 To speak to it, hold Fn + Option and the session comes forward; then speak with your dictation app's own keys, and your
 words go into it, as into any app in front. Whozmove only looks at its keys, so they still reach every app.
@@ -175,7 +176,7 @@ pointer stays an arrow and nothing else changes.
 ## The session you're on
 
 The session **you're on** is marked, and scrolled into view as you switch: the conversation open in Claude, or the
-session in the Ghostty or iTerm2 tab you're looking at, whichever of those apps you were in last.
+session in the Ghostty, iTerm2 or Terminal tab you're looking at, whichever of those apps you were in last.
 
 **Its row stays in view.** Scroll the list past the session you're on, or let the list move its row out of sight (to
 the top as a message comes in, say), and the row holds on at the top of the list (or at its bottom, while it's further
@@ -296,7 +297,8 @@ the member's session it's for, and its counts are on [Team Board](team-board.md)
 
 ### A team member's row
 
-- **Its title line**: its name, as the team names it (not its tab's), what it looks after, its job's steps as a short
+- **Its title line**: its name, as the team names it (not its tab's), then, right after it, its ticket's key, or,
+  with no ticket, its job's id ("j12"), in the same place and look, what it looks after, its job's steps as a short
   track, and its time. The track is one bar, the same length whatever the number of steps: what's done in grey, then
   the step it's on in the colour of whose move it is (yours, at work, or idle: idle too while the job waits its turn),
   never thinner than a dot, and what's to come faint. A job of one step has none. VoiceOver says where it stands in
@@ -345,10 +347,40 @@ would without the team.
 ### A job's details
 
 Resting on a job's track, or its line under its name, opens its details in the row: the step it's at and for how long
-("Your try for 30m · needs you"), the job's title (a short one in bold), and what's wanted of you in full. On the row
-on top, they say "Next for you", the job it's for, what's next in a few words with the whole of it under them, and the
-counts in words. They come from the track and that line only, so moving down the list doesn't open every row on the
-way.
+("Build for 30m · moving"), or, while it waits on you, how long it has ("Waiting on you for 30m"); the job's title (a
+short one in bold) after its ticket's key, else its job's id ("PAY-219 · Saved carts"); what's wanted of you in
+full; and its steps as
+a line of circles: those done grey with a check, the one it's at larger, in the colour of whose move it is, those to
+come after it, each named under its circle while there are six or fewer (past six, only the step shown is, and it says
+"7 of 12"). Under the line, the step it's at: "Now · your move", "Now · at work" or "Now · waiting its turn", who works
+on it (you, or its member while it's at work) and, on a step of yours, what moves it on ("You say it works → Your yes").
+Press another circle to see that step instead: one done says "Done", one to come its order ("Next", "2nd from now"),
+never a time, and "You" on a step that's yours. On the row on top, they say "Next for you", the job it's for, what's
+next in a few words with the whole of it under them, and the counts in words. They come from the track and that line
+only, so moving down the list doesn't open every row on the way. In an area, when another session there is changing a
+file this one is changing too (not yet committed), a line under them says so: "Also changing cart/total.ts: coupon
+rules".
+
+### A team's areas
+
+When the team file names a project's areas ([the team file](../reference/team.md)), each area is one row in the
+project's own group, where its newest session would be, with your own conversations there beside it:
+
+- **One session in it:** that session's row as ever, named for the area, its ticket's key (or its job's id) after it.
+- **Several:** a row of the area's own: "Checkout · 3 sessions", one track filled to how far they are together, with no
+  step marked, and the ask of the one that needs you most (a request for your OK, then a job's step, the most pressing
+  first, then a reply to read). It has no model, effort, numbers, Deploy or other controls of its own: each session's
+  row keeps them. "3 sessions" is in your move's colour while another of them waits on you too, and in a request's
+  colour while that one is a request. With all of them at work it's quiet with the working dot; with all ended, the
+  stopped dot. A press on it goes to the session whose ask it shows; Allow and Deny on a request there answer it.
+- **Its sessions:** rest on its count or its track a moment, or press the count, and they come in right under it as the
+  list's own rows, a little in, the one whose ask it showed first. Its ask moves down onto that session's row as they
+  come in, and back up as they go. The area's row then lends nothing: each says its own. Move off the area and its
+  sessions, or press the count again, and they fold away, the row under the pointer keeping its place. While you're on
+  one of them, they stay open, so it keeps its controls.
+- **Nobody in it now:** a quiet line at the project's foot ("Help pages · Nobody now"), folding with the project.
+- On a row in an area, a ticket's tag shows its key alone, where it stands being on its card, a point away. A folded
+  project's header counts each session waiting on you once.
 
 ### Beside the folded panel, with a team
 

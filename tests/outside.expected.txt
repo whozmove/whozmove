@@ -4,7 +4,7 @@ tests/outside-samples.txt names a made-up file outside its folder, ../climbs-out
 app/Info.plist:1 loosens App Transport Security: every certificate check is macOS's, so take it out
 modules/demo/app/Evaluates.m:2 answers a certificate check itself: every certificate check is macOS's, so take it out
 modules/demo/app/Plain.m:2 names a plain http:// address on plain.demo-service.io: only https:// may leave this Mac
-modules/demo/app/Runs.m:2 starts a program or loads code itself: the app's code starts programs only through app/shared/Processes.m, and loads only Apple's frameworks
+modules/demo/app/Runs.m:2 starts a program or loads code itself: the app's code starts programs only through app/shared/Processes.m (and Whozmove Helper, app/helper/main.c), and loads only Apple's frameworks
 modules/demo/app/Trust.m:2 answers a certificate check itself: every certificate check is macOS's, so take it out
 modules/demo/plugin/hook.py:4 turns a certificate check off: every certificate check is macOS's, so take it out
 modules/demo/plugin/hook.py:3 imports requests, which isn't in Python's own library

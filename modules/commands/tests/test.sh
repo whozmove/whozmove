@@ -1,7 +1,9 @@
 #!/bin/bash
-# The commands module's tests: how panel.log says each kind of command, never its words, and a /compact whose focus
-# holds a made-up token sent to a stand-in session named Compacter, which nothing can type into, with the token in none
-# of the log (Whozmove --print-command-logs, in a throwaway home), compared with logs.expected.txt.
+# The commands module's tests: how panel.log says each kind of command, never its words; when a terminal session's row
+# asks "Switch model?", and that Keep there presses one Backspace, for the filler, however its result comes after; and
+# a /compact whose focus holds a made-up token sent to a stand-in session named Compacter, which nothing can type into,
+# with the token in none of the log (Whozmove --print-command-logs, in a throwaway home), compared with
+# logs.expected.txt.
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Prints the difference and exits 1 if anything changed.

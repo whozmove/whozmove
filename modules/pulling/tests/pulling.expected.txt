@@ -1,0 +1,307 @@
+== Plain functions
+Now, signed out: {"act":"signIn","button":"Sign In","said":"Waiting: sign in to Jira"}
+Now, at Ask me: {"act":"trust","button":"Make Trusted","said":"Waiting: acme-shop is at Ask me"}
+Now, no project picked: {"said":"Waiting: pick where its tickets come from, above"}
+Now, your projects couldn't be read: {"act":"readAgain","button":"Try Again","said":"Couldn't read your Jira projects: Couldn't reach it"}
+Now, Usage Gear off: {"act":"gearOn","button":"Turn On Usage Gear","said":"Waiting: Usage Gear is off"}
+Now, your usage not measured yet: {"said":"Waiting: your usage isn't measured yet"}
+Now, no gear: {"act":"usage","button":"Show Usage","said":"Waiting: pick a gear on the usage card"}
+Now, at its limit: {"act":"usage","button":"Show Usage","said":"Waiting: your usage is at its limit"}
+Now, the gear full: {"act":"usage","button":"Show Usage","said":"Waiting: your gear is full"}
+Now, 5 wait on you: {"act":"list","button":"Show Them","said":"Waiting: 5 conversations wait on you"}
+Now, reading: {"said":"Reading your labelled Jira tickets…","tickets":true}
+Now, couldn't read: {"act":"readAgain","button":"Try Again","said":"Couldn't read your tickets: Couldn't reach it","tickets":true}
+Now, no Workspace: {"act":"openTicket","button":"Open PAY-162","said":"PAY-162 has no Workspace","tickets":true}
+Now, a Workspace with no folder: {"said":"PAY-163's Workspace has no folder here: pick its folder in its row above","tickets":true}
+Now, not trusted: {"act":"newThere","button":"New Conversation There","said":"acme-shop isn't trusted yet","tickets":true}
+Now, its folder in use: {"act":"showHolder","button":"Show It","said":"PAY-161 waits for checkout: PAY-151's conversation is there","tickets":true}
+Now, its folder held by one that has ended: {"act":"showHolder","button":"Show It","said":"PAY-161 waits for checkout: PAY-151's conversation, ended with its ticket not done, is there","tickets":true}
+Now, its Workspace not read: {"act":"readAgain","button":"Try Again","said":"Couldn't read PAY-164's Workspace","tickets":true}
+Now, what would start next: {"ok":true,"said":"Next: PAY-160 in pay-160, once tickets start by themselves","tickets":true}
+Now, more than one look reads: {"said":"More of your labelled tickets than one look reads: the rest at the next","tickets":true}
+Now, nothing waiting: {"said":"None of your labelled tickets is waiting","tickets":true}
+Give, being read: {"line":"Reading PAY-170…"}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, not read: {"act":"ask","button":"Try Again","line":"Couldn't read PAY-170: No such ticket","warn":true}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, yours, starting here: {"act":"give","button":"Give to Whozmove","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free"}; once given: Whozmove starts PAY-170 when a folder is free
+Give, unassigned, starting here: {"act":"give","button":"Take It for Whozmove","line":"Assigns PAY-170 to you and labels it whozmove: Whozmove starts it when a folder is free"}; once given: Whozmove starts PAY-170 when a folder is free
+Give, Ana's: {"line":"PAY-170 is Ana's: only your tickets start by themselves"}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, someone's, no name: {"line":"PAY-170 is someone else's: only your tickets start by themselves"}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, labelled already, no project takes it: {"line":"PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)"}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, labelled already, starting: {"line":"Whozmove starts PAY-170 when a folder is free"}; once given: Whozmove starts PAY-170 when a folder is free
+Give, labelled already, another project takes it, not Trusted: {"line":"PAY-170 is labelled whozmove. Starts once acme-web is Trusted"}; once given: PAY-170 is labelled whozmove. Starts once acme-web is Trusted
+Give, labelled, but unassigned: {"act":"give","button":"Take It for Whozmove","line":"Assigns PAY-170 to you, labelled whozmove already: Whozmove starts it when a folder is free"}; once given: Whozmove starts PAY-170 when a folder is free
+Give, picked, not Trusted: {"act":"give","button":"Give to Whozmove","line":"Labels PAY-170 whozmove. Starts once acme-shop is Trusted"}; once given: PAY-170 is labelled whozmove. Starts once acme-shop is Trusted
+Give, no project takes it: {"act":"give","button":"Give to Whozmove","line":"Labels PAY-170 whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)"}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, labelling: {"busy":true,"button":"Labelling…","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free"}; once given: Whozmove starts PAY-170 when a folder is free
+Give, couldn't label: {"act":"give","button":"Try Again","line":"Couldn't label PAY-170: Couldn't reach it","warn":true}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Give, couldn't label, its sign-in reads only: {"act":"signIn","button":"Sign In Again","line":"Couldn't label PAY-170: This sign-in may only read tickets","warn":true}; once given: PAY-170 is labelled whozmove. Starts once a project here takes tickets from PAY (Settings ▸ Tickets)
+Macmini9,1: Mac mini
+MacBookAir10,1: MacBook Air
+MacBookPro18,3: MacBook Pro
+iMac21,1: iMac
+Mac14,3: Mac
+VirtualMac2,1: Mac
+(none): Mac
+the mark: Mac mini (its id)
+a new id: four letters and digits
+marks, starting: {"assignToYou":true,"labels":["whozmove"],"says":"Assigned to you and labelled whozmove: Whozmove starts it when a folder is free"}
+marks, not starting: {"assignToYou":true,"labels":["whozmove"],"says":"Assigned to you and labelled whozmove"}
+before and after: {"after":"Each ticket in PAY assigned to you and labelled whozmove starts by itself, while acme-shop is Trusted","before":"You start each ticket","keep":"Each one it starts gets a comment from this Mac, \"Started by Whozmove on a Mac mini (its id)\", so your other Macs leave it. Conversations already started carry on."}
+…back to none: {"after":"You start each ticket","before":"Each ticket in PAY assigned to you and labelled whozmove starts by itself, while acme-shop is Trusted","keep":"Conversations already started carry on."}
+kept, checked: {"projects":{"/made/up/acme-shop":{"group":"PAY","groupName":"PAY","site":"acme.example","status":{"id":"3","name":"Doing"},"tracker":"Sample"},"/made/up/bad-status":{"group":"PAY","groupName":"PAY","site":"acme.example","tracker":"Sample"}}}
+kept, not a record: {"projects":{}}
+== No levels module: no group, nothing given to new tickets, nothing offered on the card
+## levels none
+## settings
+  no group
+  projects listed: []
+## marks
+  null
+## give-ask PAY-170
+  card: {"offered":false}
+== Tickets from: read only while its page is open; failing, then Try Again; signed out, with Sign In; picked
+   after its before and after; Status; Now through each of its checks
+## levels ask
+## unseen
+  tracker asked: []
+## fail
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Couldn't read your Sample projects: Couldn't reach it. Now has Try Again]: None (picked): Whozmove starts no ticket by itself here
+    Status: not shown
+    Now: Waiting: acme-shop is at Ask me, with Make Trusted
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: []
+## now
+  {"button":"Make Trusted","ok":false,"opens":null,"said":"Waiting: acme-shop is at Ask me"}
+## press-now
+  levels opened for ["acme-shop"]; tracker asked "projects"; the usage card shown: 0
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Couldn't read your Sample projects: Couldn't reach it. Now has Try Again]: None (picked): Whozmove starts no ticket by itself here
+    Status: not shown
+    Now: Waiting: acme-shop is at Ask me, with Make Trusted
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: []
+## signout
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Sign in to Sample to see your projects: Now has Sign In]: None (picked): Whozmove starts no ticket by itself here
+    Status: not shown
+    Now: Waiting: sign in to Sample, with Sign In
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: []
+## now
+  {"button":"Sign In","ok":false,"opens":null,"said":"Waiting: sign in to Sample"}
+## press-now
+  levels opened for ["acme-shop"]; tracker asked "signIn"; the usage card shown: 0
+## signin
+## now
+  {"button":"Make Trusted","ok":false,"opens":null,"said":"Waiting: acme-shop is at Ask me"}
+## press-now
+  levels opened for ["acme-shop","acme-shop"]; tracker asked "signIn"; the usage card shown: 0
+## confirm Sample|acme.example|PAY
+  {"after":"Each ticket in PAY assigned to you and labelled whozmove starts by itself, while acme-shop is Trusted","before":"You start each ticket","keep":"Each one it starts gets a comment from this Mac, \"Started by Whozmove on a Mac mini (its id)\", so your other Macs leave it. Conversations already started carry on."}
+## pick Sample|acme.example|PAY
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Couldn't read your Sample projects: Couldn't reach it. Now has Try Again]: PAY, PAY (picked): Picked; not among your projects as last read | None: Whozmove starts no ticket by itself here
+    Status [Only your labelled tickets in the one picked start by themselves]: Any that isn't done (picked) | To Do | Doing
+    Now: Waiting: acme-shop is at Ask me, with Make Trusted
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: ["<repos>/acme-shop"]
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{"<repos>/acme-shop":{"group":"PAY","groupName":"PAY","site":"acme.example","tracker":"Sample"}}}, only you can read it: yes
+## levels trusted
+## gear off
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Couldn't read your Sample projects: Couldn't reach it. Now has Try Again]: PAY, PAY (picked): Picked; not among your projects as last read | None: Whozmove starts no ticket by itself here
+    Status [Only your labelled tickets in the one picked start by themselves]: Any that isn't done (picked) | To Do | Doing
+    Now: Waiting: Usage Gear is off, with Turn On Usage Gear, opening Settings
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: ["<repos>/acme-shop"]
+## gear unmeasured
+## now
+  {"button":null,"ok":false,"opens":null,"said":"Waiting: your usage isn't measured yet"}
+## gear none
+## now
+  {"button":"Show Usage","ok":false,"opens":null,"said":"Waiting: pick a gear on the usage card"}
+## press-now
+  levels opened for ["acme-shop","acme-shop"]; tracker asked "statuses PAY"; the usage card shown: 1
+## gear limit
+## now
+  {"button":"Show Usage","ok":false,"opens":null,"said":"Waiting: your usage is at its limit"}
+## gear full
+## now
+  {"button":"Show Usage","ok":false,"opens":null,"said":"Waiting: your gear is full"}
+## gear room
+## now
+  {"button":null,"ok":true,"opens":null,"said":"Next: PAY-160 in pay-160, once tickets start by themselves"}
+## asked
+  tracker asked: ["projects","signIn","statuses PAY","yours PAY whozmove"]
+## status 1
+## settings
+  Starting tickets for you (order 40)
+    Tickets from [Couldn't read your Sample projects: Couldn't reach it. Now has Try Again]: PAY, PAY (picked): Picked; not among your projects as last read | None: Whozmove starts no ticket by itself here
+    Status [Only your labelled tickets in the one picked start by themselves]: Any that isn't done | To Do (picked) | Doing
+    Now: Next: PAY-160 in pay-160, once tickets start by themselves (all's well)
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: ["<repos>/acme-shop"]
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{"<repos>/acme-shop":{"group":"PAY","groupName":"PAY","site":"acme.example","status":{"id":"1","name":"To Do"},"tracker":"Sample"}}}, only you can read it: yes
+## marks
+  {"assignToYou":true,"labels":["whozmove"],"says":"Assigned to you and labelled whozmove: Whozmove starts it when a folder is free"}
+## marks WEB
+  {"assignToYou":true,"labels":["whozmove"],"says":"Assigned to you and labelled whozmove"}
+## logged
+  log: Pulling: acme-shop's Now pressed (trust)
+  log: Pulling: acme-shop's Now pressed (signIn)
+  log: Pulling: acme-shop's Now pressed (trust)
+  log: Pulling: acme-shop takes tickets from a project picked
+  log: Pulling: acme-shop's Now pressed (usage)
+  log: Pulling: acme-shop takes tickets from a project picked
+  panel.log has none of a ticket's words
+== Now's next ticket: past those with a conversation here; a folder in use, by one at work (Show It) or one that
+   has ended with its ticket not done, never one whose ticket is done; one with no Workspace; a read that failed,
+   then Try Again
+## levels trusted
+## pick Sample|acme.example|PAY
+## now
+  {"button":null,"ok":true,"opens":null,"said":"Next: PAY-160 in pay-160, once tickets start by themselves"}
+## row s1 PAY-160
+## relaunch
+## now
+  {"button":null,"ok":true,"opens":null,"said":"Next: PAY-161 in acme-shop-checkout, once tickets start by themselves"}
+## ended s2 PAY-150 checkout done
+## relaunch
+## now
+  {"button":null,"ok":true,"opens":null,"said":"Next: PAY-161 in acme-shop-checkout, once tickets start by themselves"}
+## ended s3 PAY-151 checkout
+## relaunch
+## now
+  {"button":"Show It","ok":false,"opens":null,"said":"PAY-161 waits for acme-shop-checkout: PAY-151's conversation, ended with its ticket not done, is there"}
+## row s4 PAY-152 checkout
+## relaunch
+## now
+  {"button":"Show It","ok":false,"opens":null,"said":"PAY-161 waits for acme-shop-checkout: PAY-151's conversation, ended with its ticket not done, is there"}
+## row s5 PAY-161
+## relaunch
+## now
+  {"button":"Open PAY-162","ok":false,"opens":null,"said":"PAY-162 has no Workspace"}
+## noread
+## relaunch
+## now
+  {"button":"Try Again","ok":false,"opens":null,"said":"Couldn't read your tickets: Couldn't reach it"}
+## press-now
+  levels opened for []; tracker asked "yours PAY whozmove"; the usage card shown: 0
+## now
+  {"button":"Open PAY-162","ok":false,"opens":null,"said":"PAY-162 has no Workspace"}
+## asked
+  tracker asked: ["projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","statuses PAY","yours PAY whozmove","projects","yours PAY whozmove"]
+## logged
+  log: Pulling: acme-shop takes tickets from a project picked
+  log: Pulling: acme-shop's Now pressed (readAgain)
+  panel.log has none of a ticket's words
+== A folder Claude Code hasn't trusted: said, with New Conversation There
+## levels trusted
+## pick Sample|acme.example|PAY
+## now
+  {"button":"New Conversation There","ok":false,"opens":null,"said":"acme-shop isn't trusted yet"}
+== Another project takes tickets from PAY already: it can't be picked here, and says which
+## levels trusted
+## settings
+  Starting tickets for you (order 40)
+    Tickets from: PAY, Payments (can't be picked): acme-shop-checkout takes tickets from PAY already | WEB, Website | None (picked): Whozmove starts no ticket by itself here
+    Status: not shown
+    Now: Waiting: pick where its tickets come from, above
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: ["<repos>/acme-shop-checkout"]
+## pick Sample|acme.example|PAY
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{"<repos>/acme-shop-checkout":{"group":"PAY","groupName":"PAY","site":"acme.example","tracker":"Sample"}}}, only you can read it: yes
+== Give to Whozmove: each ticket's state, a press, a failed label and Try Again, and the line it leaves
+## levels trusted
+## pick Sample|acme.example|PAY
+## give-ask PAY-170
+  card: {"line":"Reading PAY-170…","offered":true}
+  card: {"act":"give","button":"Give to Whozmove","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free","offered":true}
+## give-ask PAY-171
+  card: {"line":"Reading PAY-171…","offered":true}
+  card: {"act":"give","button":"Take It for Whozmove","line":"Assigns PAY-171 to you and labels it whozmove: Whozmove starts it when a folder is free","offered":true}
+## give-ask PAY-172
+  card: {"line":"Reading PAY-172…","offered":true}
+  card: {"line":"PAY-172 is Ana's: only your tickets start by themselves","offered":true}
+## give-ask PAY-173
+  card: {"line":"Reading PAY-173…","offered":true}
+  card: {"line":"Whozmove starts PAY-173 when a folder is free","offered":true}
+## give-ask PAY-999
+  card: {"line":"Reading PAY-999…","offered":true}
+  card: {"act":"ask","button":"Try Again","line":"Couldn't read PAY-999: No such ticket","offered":true,"warn":true}
+## give-press PAY-999 ask
+  card: {"line":"Reading PAY-999…","offered":true}
+  card: {"act":"ask","button":"Try Again","line":"Couldn't read PAY-999: No such ticket","offered":true,"warn":true}
+## give-ask WEB-5
+  card: {"line":"Reading WEB-5…","offered":true}
+  card: {"act":"give","button":"Give to Whozmove","line":"Labels WEB-5 whozmove. Starts once a project here takes tickets from WEB (Settings ▸ Tickets)","offered":true}
+## readonly
+## give PAY-170
+  card: {"busy":true,"button":"Labelling…","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free","offered":true}
+  card: {"act":"signIn","button":"Sign In Again","line":"Couldn't label PAY-170: This sign-in may only read tickets","offered":true,"warn":true}
+## give-press PAY-170 signIn
+  card: {"line":"Reading PAY-170…","offered":true}
+  card: {"act":"give","button":"Give to Whozmove","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free","offered":true}
+## give PAY-170
+  card: {"busy":true,"button":"Labelling…","line":"Labels PAY-170 whozmove: Whozmove starts it when a folder is free","offered":true}
+  card: {"given":true,"line":"Whozmove starts PAY-170 when a folder is free","offered":true}
+## notices
+  Whozmove starts PAY-170 when a folder is free (answers you yes, done yes)
+## fail
+## give PAY-171
+  card: {"busy":true,"button":"Taking It…","line":"Assigns PAY-171 to you and labels it whozmove: Whozmove starts it when a folder is free","offered":true}
+  card: {"act":"give","button":"Try Again","line":"Couldn't label PAY-171: Couldn't reach it","offered":true,"warn":true}
+## give PAY-171
+  card: {"busy":true,"button":"Taking It…","line":"Assigns PAY-171 to you and labels it whozmove: Whozmove starts it when a folder is free","offered":true}
+  card: {"given":true,"line":"Whozmove starts PAY-171 when a folder is free","offered":true}
+## give PAY-172
+  card: {"line":"PAY-172 is Ana's: only your tickets start by themselves","offered":true}
+## asked
+  tracker asked: ["read PAY-170","read PAY-171","read PAY-172","read PAY-173","read PAY-999","read PAY-999","read WEB-5","read PAY-170","label PAY-170 whozmove","read PAY-170","signIn","read PAY-170","read PAY-170","label PAY-170 whozmove","read PAY-171","label PAY-171 whozmove, assigned to you","read PAY-171","read PAY-171","label PAY-171 whozmove, assigned to you","read PAY-172"]
+## give-ask WEB-6
+  card: {"line":"Reading WEB-6…","offered":true}
+  card: {"line":"WEB-6 is labelled whozmove. Starts once a project here takes tickets from WEB (Settings ▸ Tickets)","offered":true}
+## levels ask
+## give-ask PAY-173
+  card: {"line":"Reading PAY-173…","offered":true}
+  card: {"line":"PAY-173 is labelled whozmove. Starts once acme-shop is Trusted","offered":true}
+## kim
+## give-ask PAY-170
+  card: {"line":"Reading PAY-170…","offered":true}
+  card: {"line":"PAY-170 is Sam's: only your tickets start by themselves","offered":true}
+## logged
+  log: Pulling: acme-shop takes tickets from a project picked
+  log: Pulling: couldn't label PAY-170 (1)
+  log: Pulling: PAY-170 given to Whozmove
+  log: Pulling: couldn't label PAY-171 (7)
+  log: Pulling: PAY-171 given to Whozmove, assigned to you
+  panel.log has none of a ticket's words
+== What's kept, read back after a restart, and an entry made by hand let go
+## levels trusted
+## pick Sample|acme.example|PAY
+## status 1
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{"<repos>/acme-shop":{"group":"PAY","groupName":"PAY","site":"acme.example","tracker":"Sample"}}}, only you can read it: yes
+## hand
+## relaunch
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{"/not/a/project":"by hand","<repos>/acme-shop":{"group":"PAY","groupName":"PAY","site":"acme.example","tracker":"Sample"}}}, only you can read it: yes
+## settings
+  Starting tickets for you (order 40)
+    Tickets from: PAY, Payments (picked) | WEB, Website | None: Whozmove starts no ticket by itself here
+    Status [Only your labelled tickets in the one picked start by themselves]: Any that isn't done (picked) | To Do | Doing
+    Now: acme-shop isn't trusted yet, with New Conversation There
+    foot: While acme-shop is Trusted and this Mac is awake, Whozmove starts each ticket assigned to you and labelled whozmove, in the folder its Workspace says, as soon as it's free and your gear has room. This Mac marks the tickets it starts as "Mac mini (its id)". It never stops a conversation it started.
+  projects listed: ["<repos>/acme-shop"]
+## pick none
+## kept
+  {"mac":"(this Mac's id, four letters and digits)","projects":{}}, only you can read it: yes

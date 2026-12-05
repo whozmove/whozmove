@@ -711,12 +711,12 @@ function oneTaskLinesBack(list) {
 core.drawn.push(oneTaskLinesBack);
 core.forgotten.keys.push('taskAskKeys', 'taskCopied');
 core.forgotten.prefixes.push('ot-row');
-// It's a bubble coloured by how pressing its ticket's priority is (taskLook: to do now, the tracker's lowest, or
-// between), the tracker's own word for it in the mark's place; a task with no ticket, or no priority on it, is in your
-// move's colour, with the mark. It's never more than your move: it gives way to a note that puts something right, as
-// it always has. A lead's picks are said on the lead's row by the team. It ends in its one action (taskRowAct), the
-// kit's icon for what it does. A command copied shows a tick for a moment (state.taskCopied), so the press is seen to
-// have done something.
+// It's a bubble coloured by how pressing its place is (taskLook: to do now, the tracker's lowest, or between; on a
+// team, as the team colours its job's priority), the place's own word in the mark's place (its tracker's, or the
+// team's); a task with neither, no ticket's priority and no team job, is in your move's colour, with the mark. It's
+// never more than your move: it gives way to a note that puts something right, as it always has. A lead's picks are
+// said on the lead's row by the team. It ends in its one action (taskRowAct), the kit's icon for what it does. A
+// command copied shows a tick for a moment (state.taskCopied), so the press is seen to have done something.
 const TASK_ROW_ICONS = { out: OUT_ICON, plan: PLAN_ICON, prototype: PROTOTYPE_ICON, answer: ANSWER_ICON,
                          copy: COPY_ICON, seen: SEEN_ICON };
 // Another module (the team, for a member's step of a kind) shows the same button for a kind of ask through the core,

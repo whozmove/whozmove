@@ -675,7 +675,7 @@ the header, just built: main · just now
 == Deploy
 a worktree: its project, and the folder it deploys from: ["/work/app","/work/app-fix"]
 outside git: the folder is both: ["/work/notes","/work/notes"]
-what a worktree session knows: {"key":"/work/app","folder":"/work/app-fix","command":"make install","suggested":"make install","at":1999998200000}
+what a worktree session knows: {"key":"/work/app","folder":"/work/app-fix","command":"make install","suggested":"make install","at":1999998200000,"seal":{}}
 due: built since the last deploy: true
 due: files edited since the last deploy, though the turn ended committing: true
 not due: committed since, with nothing edited after the last deploy: false
@@ -884,12 +884,28 @@ cp tool $(PREFIX)/</pre><div class="q-help">Before each run, Deploy checks that 
 -- opened again with the command macOS refused to save: why, in its words (escaped), on both steps
 <div class="perm deploy-setup" data-setup="d6" data-step="1"><div class="q-top"><span class="card-title">Set up Deploy for app</span><button class="icon-button small q-close" title="Close">×</button></div><div class="q-help" title="/work/app">What should Deploy run on this Mac? It runs in app, through your login shell: a command that does its job and finishes, or a server that keeps running.</div><input class="field q-type d-cmd" placeholder="A command, or a server" maxlength="1000" value="make install"><div class="c-note notice inline warn">Not saved: The file “deploy.json” couldn’t be saved &lt;because&gt; the volume is full</div><div class="perm-actions"><button class="d-cancel">Cancel</button><button class="perm-allow d-next">Use this</button></div></div>
 <div class="perm deploy-setup" data-setup="d6" data-step="2"><div class="q-top"><span class="card-title">Run this every time you press Deploy?</span></div><pre class="perm-detail">make install</pre><div class="q-help">That runs:</div><pre class="perm-detail">cc -o tool main.c</pre><div class="q-help" title="/work/app">In app, on this Mac. Nothing else is sent anywhere.</div><div class="c-note notice inline warn">Not saved: The file “deploy.json” couldn’t be saved because the volume is full</div><div class="perm-actions"><button class="d-back">Back</button><button class="perm-allow d-yes">Yes, use it</button></div></div>
+-- a command another app changed: why, as the app words it, on the card, with no command of the file's
+<div class="perm deploy-setup" data-setup="d6" data-step="1"><div class="q-top"><span class="card-title">Set up Deploy for app</span><button class="icon-button small q-close" title="Close">×</button></div><div class="q-help" title="/work/app">What should Deploy run on this Mac? It runs in app, through your login shell: a command that does its job and finishes, or a server that keeps running.</div><input class="field q-type d-cmd" placeholder="A command, or a server" maxlength="1000" value="make install"><div class="c-note notice inline warn">Deploy&#39;s command was changed by another app, so it&#39;s off</div><div class="perm-actions"><button class="d-cancel">Cancel</button><button class="perm-allow d-next">Use this</button></div></div>
+-- …one Whozmove couldn't check, as it started afresh: the command shown whole, on both steps, with a quiet line to check it's yours
+<div class="perm deploy-setup" data-setup="d6" data-step="1"><div class="q-top"><span class="card-title">Set up Deploy for app</span><button class="icon-button small q-close" title="Close">×</button></div><div class="q-help" title="/work/app">What should Deploy run on this Mac? It runs in app, through your login shell: a command that does its job and finishes, or a server that keeps running.</div><input class="field q-type d-cmd" placeholder="A command, or a server" maxlength="1000" value="make install"><div class="c-note notice inline">Check this is your command before Yes</div><div class="perm-actions"><button class="d-cancel">Cancel</button><button class="perm-allow d-next">Use this</button></div></div>
+<div class="perm deploy-setup" data-setup="d6" data-step="2"><div class="q-top"><span class="card-title">Run this every time you press Deploy?</span></div><pre class="perm-detail">make install</pre><div class="q-help">That runs:</div><pre class="perm-detail">cc -o tool main.c</pre><div class="q-help" title="/work/app">In app, on this Mac. Nothing else is sent anywhere.</div><div class="c-note notice inline">Check this is your command before Yes</div><div class="perm-actions"><button class="d-back">Back</button><button class="perm-allow d-yes">Yes, use it</button></div></div>
+…the line to check it's yours: for that command; not once the box holds another; not for a checked command, on either step: [true,false,false,false]
+-- …while Whozmove can't check it just now (the Keychain locked): why, with no button, as it looks again itself
+<div class="perm deploy-setup" data-setup="d6" data-step="1"><div class="q-top"><span class="card-title">Set up Deploy for app</span><button class="icon-button small q-close" title="Close">×</button></div><div class="q-help" title="/work/app">What should Deploy run on this Mac? It runs in app, through your login shell: a command that does its job and finishes, or a server that keeps running.</div><input class="field q-type d-cmd" placeholder="A command, or a server" maxlength="1000" value="make install"><div class="c-note notice inline warn">Whozmove can&#39;t check what you&#39;ve allowed just now, and tries again by itself</div><div class="perm-actions"><button class="d-cancel">Cancel</button><button class="perm-allow d-next">Use this</button></div></div>
+-- …and for a project with no command yet, the same words
+<div class="perm deploy-setup" data-setup="d6" data-step="1"><div class="q-top"><span class="card-title">Set up Deploy for app</span><button class="icon-button small q-close" title="Close">×</button></div><div class="q-help" title="/work/app">What should Deploy run on this Mac? It runs in app, through your login shell: a command that does its job and finishes, or a server that keeps running.</div><input class="field q-type d-cmd" placeholder="A command, or a server" maxlength="1000" value=""><div class="c-note notice inline warn">Whozmove can&#39;t check what you&#39;ve allowed just now, and tries again by itself</div><div class="perm-actions"><button class="d-cancel">Cancel</button><button class="perm-allow d-next" disabled>Use this</button></div></div>
+a project whose command doesn't count keeps its button, so the next press opens the card: ["ready","ready","ready"]
+…and the row says another app changed it, until a command is confirmed again: [{"text":"Deploy's command was changed by another app, so it's off"},null]
+the box, for a command Whozmove couldn't check, then one another app changed: ["make install","npm run build"]
+a session whose switches another app changed: <div class="step-note notice inline warn">Its switches were changed by another app, so they&#39;re off <button class="button quiet small switches-go" data-switches="sw1">Open the Menu</button></div>
+…none once they're saved again: no line
 the app's answer moves the card on to confirming: 2
 …and the new step waits before it takes a press: true
 …not when the command was changed after it was asked about: 1
 Back goes back to the command: 1
 …and Cancel, where Back was, doesn't take a press at once: true
 …so a double click on Back leaves the card up: true
+Change Deploy Command…, then Yes: saved, never deployed: [{"command":"make install","deployNow":false}]
 
 == The next steps
 clean: none: null
@@ -1460,6 +1476,7 @@ the folded cat's place from the name's o, with the header all there, and with it
 short: all bold: ["{\"head\":\"Search box\",\"rest\":\"\"}","{\"head\":\"Make the checkout page open at once\",\"rest\":\"\"}"]
 a head before a colon or a dash near the start: bold, the rest in the body's weight: ["{\"head\":\"Row details:\",\"rest\":\" open inside the row, never over the list\"}","{\"head\":\"Row details\",\"rest\":\" — open inside the row, never over the list\"}"]
 no colon or dash near the start, and long: all in the body's weight, never split mid-phrase: ["{\"head\":\"\",\"rest\":\"Let the list of sessions grow by adding a bigger folder of its own each time\"}","{\"head\":\"\",\"rest\":\"Try the dark theme at night, and say if it's easy to read\"}","{\"head\":\"\",\"rest\":\"Fix the gap. Close it as the details fold, every time\"}","{\"head\":\"\",\"rest\":\"Make every row of the list say who it waits on: you or the agent\"}"]
+led by its key: the head counted from after it, so a short title is still all bold, and a head before a colon too: ["{\"head\":\"PAY-212 · Make the checkout page open at once\",\"rest\":\"\"}","{\"head\":\"j27 · Row details:\",\"rest\":\" open inside the row, never over the list\"}"]
 clipped mid-word where it was read (200 characters): cut at a word well before, with "…": {"head":"Grouped list:","rest":" let the list grow by adding a bit more each time a member joins the team, and keep its headers where they…"}
 long and with no break, cut at a word: {"head":"","rest":"Let the list of sessions grow by adding a bigger folder of its own each time a member joins the team, and keep the…"}
 a word longer than the head: never cut inside it: ["{\"head\":\"\",\"rest\":\"Supercalifragilisticexpialidociousnessesqueness\"}","{\"head\":\"\",\"rest\":\"Supercalifragilisticexpialidociousnessesqueness and more\"}"]
@@ -1488,6 +1505,10 @@ hidden (or the screen asleep): not drawn, whatever else: ["none","none"]
 seen again after that: drawn afresh, without moving, even if it would draw the same: ["fresh","fresh"]
 seen, the same as last time but for its clocks: only they are set: tick
 seen, something else changed: rebuilt, with its motion: morph
+
+== Time moving on with the rows the same (tick)
+before any rows have come (the page just loaded again): nothing: []
+with rows: the same rows each second, its time moved on (ms from the last rows): [[["sample-a","sample-b"],1000],[["sample-a","sample-b"],2000]]
 
 == The list fills a taller panel
 what the panel asks for, its content 725pt with the list 640pt in it at its usual limit; the list filling a panel 200pt taller (840pt, the content then 925pt); a short list (300pt, the content 385pt): the same as with no filling: [725,725,385]
@@ -1564,3 +1585,38 @@ Esc in it: the box is left, keeping what's typed, and the card still holds the k
 Esc in a box in no card while a card holds the keys: that box is left alone, and the card still holds them: [false,true]
 pressed into a box in no card that answers to keys (a Deploy command): no card held, the box still asks for the keyboard: [null,null,["keyboard on"]]
 a digit typed in the box of a held card: left to the box, nothing answered or held for it: [false,true,false,[]]
+
+== A task's pipeline (parts/pipeline)
+the stage shown: the one pressed, else the one it's at, else the first: [1,3,3,0]
+where each stands, as an order for those to come: ["Done 5h ago","Done","Done","Now · your move","Next","2nd from now"]
+…the twelfth of twelve, the 5th from now; and the 11th, 12th and 13th: ["5th from now","11th from now","12th from now","13th from now"]
+whose move, as the module says it, whatever its colour: ["Now · your move","Now · at work","Now · waiting its turn","Now · at work"]
+the words before a stage's lines, done, at it and to come: [{"who":"Worked on","reviews":"Reviewed by","moves":"Moved on","waits":"Waits for"},{"who":"Works on it","reviews":"Reviewed by","moves":"Moves on","waits":"Waits for"},{"who":"Picks it up","reviews":"Reviews","moves":"Moves on","waits":"Waits for"}]
+what VoiceOver hears of a circle, and of the line: ["Your try, 4 of 6, Now · your move, You","Payments board: 12 stages"]
+<div class="pl" data-pl-key="job:search"><ol class="pl-line" style="--n:6" aria-label="6 stages"><li class="pl-st pl-done"><button type="button" class="pl-dot" data-act="pl:0" data-pl-at="0" aria-pressed="false" aria-label="Plan, 1 of 6, Done 5h ago"><svg class="pl-check" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.2l1.7 1.7L6.5 2.4"/></svg></button><span class="pl-name">Plan</span></li><li class="pl-st pl-done"><button type="button" class="pl-dot" data-act="pl:1" data-pl-at="1" aria-pressed="false" aria-label="Build, 2 of 6, Done"><svg class="pl-check" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.2l1.7 1.7L6.5 2.4"/></svg></button><span class="pl-name">Build</span></li><li class="pl-st pl-done"><button type="button" class="pl-dot" data-act="pl:2" data-pl-at="2" aria-pressed="false" aria-label="Review, 3 of 6, Done"><svg class="pl-check" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.2l1.7 1.7L6.5 2.4"/></svg></button><span class="pl-name">Review</span></li><li class="pl-st pl-now pl-normal pl-shown"><button type="button" class="pl-dot" data-act="pl:3" data-pl-at="3" aria-pressed="true" aria-label="Your try, 4 of 6, Now · your move, You"></button><span class="pl-name">Your try</span></li><li class="pl-st pl-next"><button type="button" class="pl-dot" data-act="pl:4" data-pl-at="4" aria-pressed="false" aria-label="Your yes, 5 of 6, Next, You"></button><span class="pl-name">Your yes</span></li><li class="pl-st pl-later"><button type="button" class="pl-dot" data-act="pl:5" data-pl-at="5" aria-pressed="false" aria-label="Merge, 6 of 6, 2nd from now, Kit"></button><span class="pl-name">Merge</span></li></ol><div class="pl-stages"><div class="pl-stage pl-now"><div class="pl-head"><span class="pl-sname">Your try</span><span class="pl-at">Now · your move</span></div><div class="pl-row"><span class="pl-lab">Works on it</span><span class="pl-val"><span class="pl-who pl-you">You</span></span></div><div class="pl-row"><span class="pl-lab">Moves on</span><span class="pl-val">You say it works<span class="pl-aside"> → Your yes</span></span></div></div></div></div>
+…its words, the stage at it shown: |Plan|Build|Review|Your try|Your yes|Merge|Your try|Now · your move|Works on it|You|Moves on|You say it works| → Your yes|
+a stage to come pressed: its order, who's likely to pick it up: |Plan|Build|Review|Your try|Your yes|Merge|Merge|2nd from now|Picks it up|Kit| · agent|likely|
+…one done: when nobody says when, "Done"; who reviewed it, as what, and why: |Plan|Build|Review|Your try|Your yes|Merge|Review|Done|Reviewed by|Ada| · architect|as it adds a module|
+a card closed and opened again: the stage it's at, and only just come: [true,true]
+…a pick made at another stage, once it moves on: the stage it's at now, and no longer only just come: ["Your yes",false]
+twelve stages: only the one shown named on the line, the stage saying which of how many: [["<span class=\"pl-name pl-lone pl-middle\">Column 7"],["Column 7","Now · at work · 7 of 12"]]
+…the first pressed, and the last: its name starting at the line's start, and ending at its end: [["<span class=\"pl-name pl-lone pl-start\">Column 1"],["<span class=\"pl-name pl-lone pl-end\">Column 12"]]
+one stage: a circle alone, named: |Open|Open|Now · at work|
+none: the module's words, else nothing: ["<div class=\"pl pl-none\">No stages: &lt;none&gt; known</div>","",""]
+a name in markup, drawn as text: true
+
+== A row a module makes for several sessions (the row part)
+a placed row's sessions and waits: a module's numbers, else one and its own way: [3,2,1,1,0]
+…folded, its header: many, folded, 3 wait on you, 4 sessions
+…drawn, it says which session it speaks for and which rows it takes the place of: data-for="s-real" data-was="s-real s-other"
+a group's foot, inside its body after its rows: true
+the line it carries, marked with an id holding `$&`, as it is: on the card, on Claude's line: [["made|$&amp; and $&#39;"],["made|$&amp; and $&#39;"]]
+
+== What the list's motion carries from row to row, and what waits (morph)
+a row taking the place of others moves from the first of them still gone (rowTakesPlace): [[["group","a"]],[]]
+carried when it's in another row now, and only then; never when marked twice (carriedKeys): [["k"],[],[]]
+…and landing at once when it doesn't travel there, as under reduced motion (carryLandsAtOnce): [["k"],[]]
+the lines in its way, going down and up, and not the one just above (carryCrosses): [[0],[0],[]]
+rows between two in the list's order, either way, none for one gone (rowsBetween): [0,2,0]
+its way: the lines held on the row it leaves and the row it lands in; none with a row between (carryWay): [{"source":[0],"dest":[0]},null]
+a row coming in waits for what moves off its place, by the list's ease (clearsBy, morphTimeAt, arrivalWait): [0.211,0,0.13,0,1,52,337]
