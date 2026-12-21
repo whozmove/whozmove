@@ -126,15 +126,17 @@ pid_t StartedWalkStopsAt(BOOL printing) {
     NSString *programWhy = nil;
     NSArray<NSNumber *> *copies = @[];
     NSDictionary *startedInside = nil, *otherHere = nil;
-    // The rest is read only once the process works in the folder: the rule asks no more of one that doesn't.
-    if (folder && working && PathWithin(working, folder)) {
+    BOOL background = row.shownBy != nil;
+    // The rest is read only once the process works in the folder, and doesn't run in the background: the rule asks no
+    // more of one that doesn't, or does.
+    if (!background && folder && working && PathWithin(working, folder)) {
         program = self.programOf(row.pid);
         programWhy = AtSentenceStart(ClaudeProgramCause(row.pid, program));
         if (row.alsoOpen.count) copies = ClaudeCopiesOf(row.sessionId, row.pid, self.programOf);
         startedInside = [self startedInside:row];
         otherHere = [self otherIn:folder besides:row.pid];
     }
-    NSDictionary *hold = WhyNotHold(folder, working, program, programWhy, row.alsoOpen.count > 0, copies,
+    NSDictionary *hold = WhyNotHold(background, folder, working, program, programWhy, row.alsoOpen.count > 0, copies,
                                     startedInside, otherHere);
     if (self.checked.count > 64) [self.checked removeAllObjects];
     self.checked[key] = @[@(now), hold];
@@ -143,9 +145,13 @@ pid_t StartedWalkStopsAt(BOOL printing) {
 
 @end
 
-NSDictionary *WhyNotHold(NSString *folder, NSString *working, ClaudeProgram program, NSString *programWhy,
-                         BOOL followsCopy, NSArray<NSNumber *> *copies, NSDictionary *startedInside,
-                         NSDictionary *otherHere) {
+NSDictionary *WhyNotHold(BOOL background, NSString *folder, NSString *working, ClaudeProgram program,
+                         NSString *programWhy, BOOL followsCopy, NSArray<NSNumber *> *copies,
+                         NSDictionary *startedInside, NSDictionary *otherHere) {
+    // Its parents are Claude Code's own, which the walk up them would take for another session it was started inside,
+    // and it has no tab of its own to start again in: so it's said as what it is.
+    if (background) return @{@"why": @"It runs in the background: start it in a terminal of its own",
+                                       @"kind": @"background"};
     if (!folder) return @{@"why": @"Its folder can't be read", @"kind": @"folder"};
     if (!working) return @{@"why": @"The folder its process works in can't be read", @"kind": @"folder"};
     if (!PathWithin(working, folder))

@@ -22,7 +22,8 @@ pick going in), with when a press on what's only just appeared counts.
   one in your move's colour giving way to any other), a module's ask line, what waits on you in a few words after its
   priority's name or a mark, with "+N" (`askLineHTML`: the module's words and attributes, its own press), in a bubble
   coloured by how pressing it is (`isAsk`, the note's `look`), ending in its one action (the note's `act`, its button
-  drawn by `askActHTML`), its cards in their order (`rowCard`, `openingCard`), its details at the end of its lines
+  drawn by `askActHTML`), its cards in their order (`rowCard`, `openingCard`, and whether any card wants a session's row now, drawn or not,
+  `cardWantsRow`), its details at the end of its lines
   (`detailsHTML`, parts/details), what where it runs and open twice say in theirs (`placeCardHTML`, `twiceCardHTML`),
   the app it runs in (`hostOf`, `worktreeChip`), the modules' places on it (`slot`, `core.slots`, with whether Claude's
   line is there for theirs at its end, `row.claudeLine`, whether the row asks something of you and for what,
@@ -46,8 +47,13 @@ pick going in), with when a press on what's only just appeared counts.
   only where `conversationLine` keeps it, and the dot saying the row's state in words (`dotWords`).
 - `page/fresh.js`: whether a card or button has only just been shown, so a press on it doesn't count yet (`justShown`,
   `shownFor`, `showAgain`, `FRESH_MS`), and how a request was answered here (`answered`).
-- `page/rows.css`: the row, and the strip and bar at its far edge.
-- `page/cards.css`: the cards on a row, and what where it runs and open twice say in their details.
+- `page/rows.css`: the row, and the strip and bar at its far edge, and the dots' looks, among them the stopped session's
+  hollow ring, which a module's row (a helper that ended) gets by marking itself `dot-stopped` in its class
+  (`core.slots.rowClass`): a reply to read or a request keeps its own colour.
+- `page/cards.css`: the cards on a row, and what where it runs and open twice say in their details; and the pieces a
+  module's card is made of: a quote (`.card-quote`: someone else's words as text to read, a line down their left, never
+  boxed, scrolling once long; the module adds its own height and how its lines break), a busy line (`.card-busy`) and a
+  warning (`.card-warn`).
 - `part.json`: its files for tools/page.sh, who it talks to, and what it provides.
 
 ## Who it talks to
@@ -103,6 +109,12 @@ the list's HTML and what the cards go by, as part.json lists:
 - **The row's template is this part's;** what a module shows on it goes in its places, each giving its HTML or nothing.
 - **A row shows one card at a time:** of the cards that want it, the one with the lowest `order` (`rowCard`), so a card
   that may stay up a long while takes a high order, and a request that comes meanwhile shows in its place.
+- **Whether a card wants a row can be asked of a row that isn't drawn** (`cardWantsRow(s, kind)`): each card's own
+  `wants`, given the row as `rowHTML` makes it (`baseRow`) but for what the modules' looks add as it's drawn, so a module
+  that keeps a row out of view (a helper folded under its main session) can still keep one whose card waits for you.
+  A card that only tells you something marks itself `tells` (what was answered, a pick going in) and isn't counted.
+  It names no card and no module's field, and changes nothing; a card that goes by what a look found (Deploy's) isn't
+  counted until its row is drawn, since a look marks what has been shown.
 - **What a card would run or change is there whole to read** (`.perm-detail`): wrapped, by default, with a scroll of its
   own past a few lines. Only a card that offers Show all cuts its lines (`.cut`), and Show all shows them whole again.
 - **The bottom line keeps its room:** a session open twice is a mark after the time on the title line (`twiceHTML`), and

@@ -283,7 +283,9 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   the deploy command you've confirmed for each project, with a fingerprint of all it runs and
   the port each checkout's build gets (reading which ports its own runs listen on, and as you press Deploy, which
   program holds the port it needs), each deploy's log and the commit the last one put in place, the words of a
-  conversation you start in a terminal until it has started, the lyrics found for the last 1,000 songs you played, until
+  conversation you start in a terminal until it has started, which session asked Whozmove to open each tab it opened for you
+  (a file for the new session in its folder, only you can read it: the two sessions' ids, the folder it opened in and
+  when, never what was asked), for 3 days after that session was last seen, the lyrics found for the last 1,000 songs you played, until
   you turn lyrics off, where the app runs from and when its hooks first went into Claude Code, a new version you've
   hidden from the line under the header, what else you've put away from that line and until when, what of each session
   has already come out beside the folded panel and when (so a restart doesn't bring it out again), the tasks a session hands you
@@ -300,7 +302,7 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   and a fingerprint made with a secret only this Mac has, never the key itself), where each conversation you moved to
   the Trash from Sessions went (its title, its project's folder and its files' places, never what it says) until you
   empty the Trash, the team file a session leading a team for you writes there, which Whozmove only reads, and only
-  while Show Teams is ticked, for the team's groups in the list, its board and One Task, and which sessions its lead may
+  while Show Teams is ticked, for the members under the session running the team in the list, its board and One Task, and which sessions its lead may
   answer for, and a small log, which can hold folder paths, repository and conversation names, and text typed into
   sessions. A
   new tab in iTerm2 runs from a file of commands in your own temporary folder, which only you can read and which removes
@@ -323,7 +325,8 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
 - The hooks go into Claude Code through its own `claude plugin` commands, which record them in its settings
   (`~/.claude/settings.json`): Whozmove itself doesn't edit that file for them. They record nothing once Whozmove is
   gone, only while the app noted in its folder is there.
-- Trusting a folder on the new conversation card records exactly that, the one key for that folder
+- Trusting a folder on the new conversation card, or with Trust Folder and Open on the card a session's ask for a new
+  tab shows, records exactly that, the one key for that folder
   (`hasTrustDialogAccepted`), in Claude Code's `~/.claude.json`, where Claude Code and Claude Desktop both look, under
   the same lock Claude Code takes to write it. Nothing else in that file is changed, and only that key is ever read
   from it; it's never logged.

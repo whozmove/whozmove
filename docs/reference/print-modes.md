@@ -38,6 +38,10 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   box (a slash command by its first word, anything else as "words", each with its length), and what Claude's window
   shows round it (only Claude's own labels by name, any other name by its length), from sample words holding a
   made-up token, and that the token is in none of it. The Claude Desktop module's tests run it.
+- `Whozmove --print-desktop-started-by` prints, for made-up Claude Desktop conversation files, the conversation each
+  says it was started from (`spawnedFrom`, else `startChain`'s first) and the row it goes under, by that one's session
+  id, among made-up conversations Claude Desktop keeps, and that nothing counts which names itself, a conversation not
+  kept, or anything but a conversation's own id. The Claude Desktop module's tests run it.
 - `Whozmove --print-compact-time` prints whether now is a natural break to compact each of its sample sessions, and
   why (the commands module's CompactTime, which the context ring's Compact now and Compact at Breaks both go by), or
   null when it isn't: `tests/rows.sh` checks the breaks, and everything that's never one.
@@ -47,6 +51,16 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
 - `Whozmove --print-kept` prints what would be kept of each terminal session running in `$HOME`, so its row stays once
   it ends, and which of the sessions kept there would be dropped: their process went on to another conversation, or
   they've gone. It writes nothing; `tests/rows.sh` checks it.
+- `Whozmove --print-viewers` prints which job sample command lines show (`claude attach <job>`), how sample transcripts
+  end (showing a session in the background, or moved on to one), and for each session in `$HOME` running in the
+  background, what shows it, newest first, its old copies, the command a new tab shows it with, or why there's none and
+  the button that does what that says (`whyNotShow`, `wayPastNotShown`), and why it can't be ended or typed into; then
+  presses End and Close the other copy on each and says which of its processes still run. `tests/rows.sh` runs it last,
+  as that stops its stand-in old copies; it would stop yours too, so it refuses your own home.
+- `Whozmove --print-ghostty-titles` prints whether each made-up tab title is the one Ghostty's shell gives a tab
+  running a process started with made-up arguments (`GhosttyTitledWith`, how a tab showing a session in the background
+  is found), one line each: the title, the arguments, and yes or no. It asks Ghostty nothing; `tests/rows.sh` checks
+  it.
 - `Whozmove --print-hook-line <seconds>` is the panel's end of the permission hook's line in `$HOME`'s Whozmove
   folder, answering each request "deny", and prints what each connection came to: asked by its session, refused and
   why, answered. The Claude Code module's tests run the real hook against it from inside a stand-in session. It
@@ -86,6 +100,12 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   another app, a folder that can't be watched, the time since the last read (the Mac waking, the clock set back), and
   none of them; then the moments modules asked to be read at (`RowsMoments`: one asked for, an earlier or a later one,
   the same again, those a read has passed) and whether one has come (`RowsMomentCame`); `tests/rows.sh` checks it.
+- `Whozmove --print-tools-asks` prints what each sample result of asking for Apple's developer tools comes to
+  (`DeveloperToolsAnswerFrom`: it couldn't ask, there are none, or a git is found), how long to wait before asking again
+  after each number of asks in a row that couldn't ask (`DeveloperToolsAskAgainAfter`), and when the asks come, as
+  `DeveloperToolsAskDue` and `DeveloperToolsFailuresAfter` decide them, for a Mac whose first ask couldn't run, one whose
+  asks couldn't until macOS said none are installed, and a helper that never answers; it refuses your own home;
+  `tests/rows.sh` checks it.
 - `Whozmove --print-press-reads <file>` prints, for each press in that file (a line of JSON each: what it is, and the
   message's type and fields as the page sends them, for a session that isn't listed, so nothing changes), whether it
   reads the rows at once, at the next second, or not at all; `tests/rows.sh` gives it a ticket card's answers, Reload
@@ -208,6 +228,15 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   a service of its own, for a virtual Mac (`write`, `open`, which makes the stand-in's entry one other apps can read,
   `update`, `newbuild`, which makes it one an older build kept, and `rewritten`, one something else changed since this
   build kept it, refuse your own home). Jira's tests run them; the talk refuses your own home.
+- `Whozmove --print-started-by` prints which session started another by itself, on made-up samples, as JSON: who a
+  session's arguments, the session it runs under and a starter's transcript answering its `claude --bg` say started
+  it (never itself, never a `backgrounded · ` an echo printed, and never the session above a copy that resumes or
+  continues a conversation, unless its arguments name a lead), the name a teammate's row takes, which programs end the
+  walk up to the session a `claude` runs under (one inside an app), which shell commands start a session in the
+  background, what reads of a transcript note (every job one call's answer names; results alone with no call to wait
+  on tie nothing, and one for a call an earlier part made still ties), what a transcript state keeps, and an ended
+  teammate's kept record keeping its starter. It writes a kept record in `$HOME`, so it refuses your own. The Claude
+  Code module's tests run it, compared with `started-by.expected.txt`.
 - `Whozmove --print-kept-waits` prints which made-up kept terminal sessions have gone: 3 days after they last moved,
   or 30 while their row waits on someone else, and at once once their transcript has; the Claude Code module's tests run
   it.
@@ -413,14 +442,19 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   home folder. The sessions module's tests check it against a sample home.
 - `Whozmove --print-disk <file>…` prints what would be said of each sample disk (its size, free space, hourly samples
   and the low-disk line's last ×): whether the line shows, its words, how soon it's full, and Storage's card on the
-  back; `Whozmove --print-map [<busy.json>]` the map of the folder in `$HOME`, measured as the map measures your home
-  folder, each part with what keeps it from going to the Trash, given the folders agents are at work in; and
-  `Whozmove --print-cleanup [<busy.json> [<checkout>…]]` Clean up's list for it, given the checkouts the sessions are in
-  too, without asking any tool anything; `Whozmove --print-cleanup-usual [<busy.json>]` the list as the first pass alone
+  back; `Whozmove --print-map [--tools-not-known] [<busy.json>]` the map of the folder in `$HOME`, measured as the map
+  measures your home folder, each part with what keeps it from going to the Trash, given the folders agents are at work
+  in; and `Whozmove --print-cleanup [--tools-not-known] [<busy.json> [<checkout>…]]` Clean up's list for it, given the
+  checkouts the sessions are in too, without asking any tool anything (`--tools-not-known` on either prints it as in a
+  Mac's first seconds, when macOS can't yet say whether Apple's developer tools are in: the wait, with no word of
+  installing them); `Whozmove --print-cleanup-usual [<busy.json>]` the list as the first pass alone
   gives it, before the first map: the usual places only; and `Whozmove --print-cleanup-clean <stand-in Trash>
-  <busy.json> [--stale] <id>…` what cleaning those does, step by step and at the end, moving into the stand-in folder
-  rather than macOS's Trash (your account's whatever `HOME` says) and running no tool: it moves files in `$HOME`, so it
-  refuses your own home folder. `Whozmove --print-git-waits [--kinds-unsaid] <checkout>…` prints what keeps git from
+  <busy.json> [--stale] [--tools-not-known] <id>…` what cleaning those does, step by step and at the end, moving into
+  the stand-in folder rather than macOS's Trash (your account's whatever `HOME` says) and running no tool: it moves
+  files in `$HOME`, so it refuses your own home folder. `Whozmove --print-keys-tools` prints whether Keys' page is told
+  its projects wait for Apple's developer tools, for a look that waited for them and one that didn't, as macOS says
+  they stand (not known yet, none or found): only a real none tells it.
+  `Whozmove --print-git-waits [--kinds-unsaid] <checkout>…` prints what keeps git from
   each checkout without Full Disk Access (home, guarded, library or nothing), with `--kinds-unsaid` looking for a
   library as on a disk that never says what kind each thing in a folder is. With `cleanable` in a sample disk,
   `--print-disk` says the line's second part as it is once Storage is on. The storage module's tests check all of
@@ -456,3 +490,14 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   `tests/rows.sh` the second, against its sample home. `Whozmove --print-worktrees [--make] <folder> <name>…` says
   whether a worktree of the folder's repo can take each name, where it would go and what it would start from, and
   with `--make` makes each; the starts module's tests run it against a sample repo.
+- `Whozmove --print-open-tab <steps…>` drives a session's ask for a new tab (`ask-panel.sh open-tab`) as the core and
+  the page would, with made-up projects (acme-web, a worktree of it, another repo, a folder outside git, a link out of
+  the repo), stand-in terminals that open no tab, a stand-in agent that runs nothing, made-up ids for the new sessions
+  and a clock of its own, in a throwaway home only: sample sessions (`row`, `runs-in`, `ended`, `gone`), the terminals
+  Whozmove opens tabs in (`terminals`), a session's ask (`ask`, with one of its made-up messages and a place), the
+  agent's trust (`trusted`, `lock-trust`, `unlock-trust`), how the terminals answer (`tab-fails`, `tab-works`,
+  `tab-holds`, `tab-answers`), your press on its card (`open`, `trust`, `notnow`, and `stale` and `wrong` for a press
+  that counts for nothing), a new session listed (`listed`), time passing (`later`), the rows' `tabAsk` and `openedBy`
+  (`rows`), what the terminals were asked to run (`tabs`), the words kept for them (`words`), what's kept (`kept`), a
+  record that isn't one (`bad`), a new copy reading it (`relaunch`), the plain functions (`cases`), and whether
+  panel.log says any word of an ask (`log`, `logged`). The starts module's tests run it.

@@ -49,7 +49,7 @@ function processStepHTML(line, n) {
 // The note as a numbered list, in the order the session wrote it, which is the order the work goes in.
 function processStepsHTML(lines) {
   let n = 0;
-  return `<ol class="pn-note">${(lines || []).map((l) => processStepHTML(l, l.mark === 'removed' ? 0 : ++n)).join('')}`
+  return `<ol class="card-quote pn-note">${(lines || []).map((l) => processStepHTML(l, l.mark === 'removed' ? 0 : ++n)).join('')}`
     + '</ol>';
 }
 
@@ -76,8 +76,8 @@ function processDraftHTML(sid, d, now, locale, timeZone) {
       + 'beside those pages.';
   const back = d.declinedAt ? `<div class="q-help">You said Not Now ${esc(processWhen(d.declinedAt, now, locale,
     timeZone))}. This one has a change that wasn’t there then.</div>` : '';
-  const foot = d.keeping ? '<div class="q-help pn-busy">Keeping it…</div>'
-    : (d.problem ? `<div class="perm-why pn-warn">Couldn’t keep it: ${esc(d.problem)}.</div>` : '')
+  const foot = d.keeping ? '<div class="q-help card-busy">Keeping it…</div>'
+    : (d.problem ? `<div class="perm-why card-warn">Couldn’t keep it: ${esc(d.problem)}.</div>` : '')
       + '<div class="perm-actions"><button data-act="notNow">Not Now</button>'
       + `<button class="perm-allow" data-act="keep">${d.problem ? 'Try Again' : 'Keep It'}</button></div>`;
   return `<div class="perm pn-draft" data-pndraft="${esc(sid)}" data-at="${esc(String(d.at))}" `

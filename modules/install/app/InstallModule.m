@@ -92,7 +92,7 @@ static void AskForTools(void) {
         if (!run || [run[@"status"] intValue] != 0) return nil;
         return [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding] ?: @"";
     };
-    install.tools = ^BOOL (BOOL now) { return now ? DeveloperToolsLookNow() : DeveloperToolsReady(); };
+    install.tools = ^ToolsAnswer (BOOL now) { return now ? DeveloperToolsLookNow() : DeveloperToolsState(); };
     install.installer = ^BOOL { return InstallerOpen(); };
     install.askTools = ^{ AskForTools(); };
     install.connect = ^NSDictionary *(NSString *answer, BOOL before, NSString *from) {
@@ -445,10 +445,11 @@ static int PrintHelperNotice(void) {
 #pragma mark On the panel's back
 
 // How the developer tools stand, for Git's page: while macOS's installer for them is open, as the last check found;
-// otherwise as they are now.
+// otherwise as they are now, checking while macOS couldn't be asked yet, as the line waits then too.
 - (NSString *)toolsNow {
     if ([self.install.found[@"tools"] isEqualToString:@"installing"]) return @"installing";
-    return DeveloperToolsReady() ? @"in" : @"missing";
+    ToolsAnswer stand = DeveloperToolsState();
+    return stand == ToolsAnswerFound ? @"in" : stand == ToolsAnswerNotAsked ? @"checking" : @"missing";
 }
 
 // What the line asks stays on the panel's back, with its button, so what you put away with its × can be done later:

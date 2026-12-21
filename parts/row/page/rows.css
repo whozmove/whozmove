@@ -47,6 +47,10 @@
 /* A session with no running process (a Claude Desktop conversation after Claude quits, or a terminal session that has
    ended): hollow dot. */
 .idle.closed .dot { background: transparent; border: 1.5px solid var(--idle); }
+/* The same dot on a row a module marks `dot-stopped` (a row's class): for a session that's over though its row isn't
+   `closed` as the list reads it (a helper that ended, kept as one grey line). A reply you haven't read, or a request,
+   keeps its own colour: the hollow ring is only for a row with nothing waiting on you. */
+.row.dot-stopped:not(.turn):not(.needs) > .dot { background: transparent; border: 1.5px solid var(--idle); }
 /* What its session runs in the background (orbitHTML): a mark going round the dot for each job, three at most, spaced
    evenly round one ring that turns at an even speed, whatever the dot says. It lies over a waiting dot's ring, never
    tinted by it, and the dot's own fading is inside it, so the two never share a place. */

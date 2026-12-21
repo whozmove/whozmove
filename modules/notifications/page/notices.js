@@ -182,7 +182,7 @@ function besideNotices(now) {
     if (!sid || !(Number.isFinite(n.outFor) && n.outFor > 0)) continue;
     rows.push({ id, sid, news: typeof n.since === 'string' && /^\S{1,160}$/.test(n.since) ? n.since : null,
                 level: n.level, ...(n.text ? { line: n.text } : {}), ...(Number.isFinite(n.at) ? { at: n.at } : {}),
-                on: !!n.seenNow, evenSeen: !!n.evenWhenSeen, outFor: n.outFor,
+                on: !!n.seenNow, held: !!n.heldNow, outFor: n.outFor,
                 ...(Number.isFinite(n.openedAt) ? { openedAt: n.openedAt } : {}) });
   }
   return rows;

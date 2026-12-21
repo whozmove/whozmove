@@ -14,7 +14,8 @@
 # between its steps (Whozmove --print-between-steps), compared with between-steps.expected.txt; which commands left
 # running in the background are Whozmove's own waits, left off the row (Whozmove --print-own-waits), compared with
 # own-waits.expected.txt; how long an ended session stays listed while it waits (Whozmove --print-kept-waits),
-# compared with kept-waits.expected.txt; a question asked on a
+# compared with kept-waits.expected.txt; which session started another by itself (Whozmove --print-started-by),
+# compared with started-by.expected.txt; a question asked on a
 # session's side, run by nothing (Whozmove --print-aside), compared with aside.expected.txt; that a note a session
 # wrote is read back without waiting for another's transcript to be read (Whozmove --print-writing-wait), compared
 # with writing-wait.expected.txt; how each line of a sample transcript got there, as Keys is told it (Whozmove
@@ -1456,6 +1457,14 @@ compare "Whozmove's own waits" "$REPO/$HERE/own-waits.expected.txt" "$own" "${1:
 # else, so one woken while it was closed still has its Resume; and never once its transcript has gone.
 kept_waits=$(HOME="$T" "$APP" --print-kept-waits 2>&1)
 compare "Ended sessions kept while they wait" "$REPO/$HERE/kept-waits.expected.txt" "$kept_waits" "${1:-}" || status=1
+
+# Which session started another by itself (Whozmove --print-started-by), on made-up samples: a teammate's arguments, the
+# session a `claude` runs under and a starter's transcript answering its `claude --bg`, never a session naming itself
+# or a `backgrounded · ` an echo printed; the name a teammate's row takes; and an ended teammate keeping its starter.
+# It has a home of its own, for the kept record it writes.
+mkdir -p "$T/started-home"
+started=$(HOME="$T/started-home" "$APP" --print-started-by 2>&1)
+compare "Who started a session" "$REPO/$HERE/started-by.expected.txt" "$started" "${1:-}" || status=1
 
 # A question asked on a session's side (Whozmove --print-aside), running nothing of Claude Code's: the command and the
 # words it runs, the model and program it's asked with, how each ending of its output is read, the steps it says as it

@@ -64,7 +64,7 @@ phone's: each row has its coloured tile, its name and what it's set to; press on
   you pick **Fn + Shift**). See [The list](the-list.md#bring-a-session-forward-with-two-keys);
 - **Compact at Breaks**: a switch, off until you turn it on, for long conversations to be compacted for you at a
   natural break (see [Model, effort, mode and compacting](model-and-compact.md));
-- **Usage Gear**: a switch, on until you turn it off, for your gear on the usage card. Off, queued jobs start without
+- **Usage Gear**: a switch, off until you turn it on, for your gear on the usage card. Off, queued jobs start without
   a limit, the card shows only your usage, no row says Over the gear, and the gear you set is forgotten (see [The
   usage card](usage.md#your-gear)).
 - **Tickets**, once a project's way is set: where each project's tickets open, saying how many projects have one, each

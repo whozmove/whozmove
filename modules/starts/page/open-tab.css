@@ -1,0 +1,6 @@
+/* The Open a Tab card's words: the row part's card quote (cards.css .card-quote: text to read, set apart by a line down
+   its left, never boxed or filled), scrolling once they're long, so the card's whole message can be read before Open.
+   Only Not Now and Open look pressable.
+   Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later */
+.ot-path { overflow-wrap: anywhere; }
+.ot-words { margin-bottom: 6px; max-height: 200px; white-space: pre-wrap; overflow-wrap: anywhere; }

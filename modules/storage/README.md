@@ -196,8 +196,9 @@ through), with **Allow Access**.
   with four checkouts (`--print-map`, against `map.expected.txt`); Clean up's list for a sample developer's home
   (`--print-cleanup`, against `cleanup.expected.txt`), and cleaning some of it step by step into a stand-in Trash, one
   that can't go and the map measured again since among them (`--print-cleanup-clean`); both without Apple's developer
-  tools, then with a stand-in for
-  them whose git notes each run (`tools.expected.txt`); the page's plain functions (`page-cases.js`, against
+  tools, and as it is while macOS can't yet say whether they're in (`--tools-not-known`), what cleaning a checkout's
+  built files then says to do next, and whether Keys' page is told its projects wait for them (`--print-keys-tools`),
+  then with a stand-in for them whose git notes each run (`tools.expected.txt`); the page's plain functions (`page-cases.js`, against
   `page.expected.txt`); and `keys.sh`: what Keys finds in a sample home, with keys made up as it runs
   (`--print-keys`, against `keys.expected.txt`), that none of them is anywhere whole afterwards, and its actions
   (`--print-keys-act`), Move to Trash's checks among them, AI tools' records sharing Betterleaks' runs (one it can't
@@ -215,11 +216,13 @@ through), with **Allow Access**.
   usual places came (the page then asks Clean up again), whether a measure you were waiting for is done and its map not
   opened since (the line then says the map is ready), and when the folders agents work in last changed, or Apple's developer tools came in (the page then asks again
   for what it shows, for its locks); `showFolder(id, view)` (`{id, name, size, path: [{id, name}], kids, scannedAt,
-  fullDiskAccess, tools (a checkout here waits for Apple's developer tools)}`, each part `{id, name, size, folder,
+  fullDiskAccess, tools (a checkout here waits for Apple's developer tools, and macOS says they aren't there: not while
+  it can't be asked yet)}`, each part `{id, name, size, folder,
   unread, grey, rest, allow (unread for want of Full Disk Access), lock: {kind, says}, kids}` to three levels, or null once it's gone); `storageTrashed({moved, size,
   refused: [{name, why}]})`; `showCleanUp({groups: [{id, title, says, items: [{id, name, where, size, on, lock: {says},
-  command, waits, open: {app, name}}]}], scannedAt, tools (worktrees wait for Apple's developer tools), access (how
-  many checkouts' worktrees wait for Full Disk Access), usual (only the first pass's usual places so far)})`, or null
+  command, waits, open: {app, name}}]}], scannedAt, tools (worktrees wait for Apple's developer tools, and macOS says
+  they aren't there: not while it can't be asked yet), access (how many checkouts' worktrees wait for Full Disk Access),
+  usual (only the first pass's usual places so far)})`, or null
   before anything's measured (each item named by where it is, so the same
   place keeps its id from one map to the next; `waits` while a tool can't say yet, the list then asked for again every
   few seconds; `open`, an app to open for it); `cleanProgress({id, state, why, then})`, each ticked item's step as it
@@ -243,7 +246,8 @@ through), with **Allow Access**.
   end date, in ms), actions, ways: [{action, place, title, menu, session}], places: [{group, how, where, file, line,
   can, keep, kind, session, folder, clear, project, copy (main, or a worktree's folder), inProject (its path in the
   checkout), commit, history, named ({as}, {for} or {to}), …}]}], putAway (the same, each
-  with `put`), problem, stopped, again: {title, says}, tools, skipped: {protected, downloads, most}, fullDiskAccess,
+  with `put`), problem, stopped, again: {title, says}, tools (projects wait for Apple's developer tools, and macOS says
+  they aren't there: not while it can't be asked yet), skipped: {protected, downloads, most}, fullDiskAccess,
   access, looking, soFar: {read, of, found}, closed}`), `keysActed(id, why)` and `keysAsk(id, place, file)` (Move to
   Trash picked from the ⌄
   menu, asked on that file's line); the page sends `keysLook`, `keysAction` (`{id, action, place, file}`: `replace`,
@@ -298,8 +302,13 @@ Betterleaks:
   GitMayLookWithoutAccess lets it), so it's never let run a program that checkout's own
   settings name (`core.fsmonitor`). It's only ever the developer tools' own git (RunGit), and xcrun is asked about
   simulators only once Apple's developer tools are there: /usr/bin/git and xcrun offer to install them when they
-  aren't. Until then the map's checkouts keep all they hold, saying why, with **Install**, and Clean up offers no
-  worktree, saying why the same way; once they're in, git is asked again and the page asks for what it shows.
+  aren't. Until then the map's checkouts keep all they hold, saying why, and Clean up offers no worktree, saying why
+  the same way. **Install** is offered, and the tools named, only once macOS says they aren't there: in a Mac's first
+  seconds it can't yet be asked, and then it's only a wait ("Git hasn't said yet…", and Clean Up again in a moment),
+  never a word of installing what may be there. While it can't be asked, Storage looks again every 5 seconds rather
+  than each minute, and the page is told again as soon as macOS says. What Clean up says to do next follows what a
+  checkout waits for (its lock's `wait`, the scanner's), never its words. Once they're in, git is asked again and the
+  page asks for what it shows.
 - Low is under 25 GB free, or under 50 GB and full within a week; under 5 GB, it says builds and sessions may fail.
   How fast it's filling is said only once the samples span a day, and a pace slower than two months to full isn't
   named. The × keeps the line away for a day, or until the disk is a tenth fuller, or nearly out when it wasn't.

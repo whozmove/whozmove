@@ -25,8 +25,11 @@ started in iTerm2 from the card opens in a new tab, as the usage card's Sign in 
   - What it's told goes in AppleScript (app/shared/AppleScript.h), on the main thread, and only while iTerm2 is
     running. Each question waits 2 seconds at most, and a press asks several. macOS's question whether Whozmove may
     control iTerm2 is asked before the first press's script, or the first new tab's, off the main thread, as it waits
-    for your answer, where a script would give it only those 2 seconds; iTerm2 comes forward meanwhile, and the session
-    or the new tab once you've allowed it.
+    for your answer, where a script would give it only those 2 seconds; iTerm2 comes forward at once, and the session
+    or the new tab once you've allowed it. The session is on its terminal whatever you answer, so the press is iTerm2's
+    (YES to Host's `open:`) and nothing else is opened for it, a new tab for a session in the background included;
+    refused, the row says where to allow it, with Open Automation Settings (`PressNote`, `PressWay`), and says it again
+    at each later press that reaches iTerm2, as macOS then answers at once.
   - A new tab goes in iTerm2's frontmost window that isn't a hotkey window, which may be hidden, else in a window of
     its own; iTerm2 is started first if it isn't running. Its command isn't typed into it, where Broadcast Input could
     copy it into the window's other sessions: the tab's own program is your shell (zsh or bash, as Whozmove runs
@@ -88,11 +91,14 @@ started in iTerm2 from the card opens in a new tab, as the usage card's Sign in 
   must say, its messages' fields, the setting that turns it on, and the words of its Settings window that lead there.
   When iTerm2 changes, the fix goes here. docs/using/install.md ("What it's tested with") names the version
   they were last checked with.
+- `page/iterm2.js`: the way past that note once you've refused, Open Automation Settings, which sends
+  `iterm2AutomationSettings` (its message): the Automation pane in System Settings, opened only by your press.
 - `tests/test.sh`: what a new tab for a new conversation and for Sign in would run, from folders whose names need
   quoting, and what iTerm2 would be told to open it with, or that it wouldn't be, when a path isn't plain
   (`--print-iterm2-tab`, `tabs.expected.txt`); what iTerm2 would be told to find a session's tab, how its answers would
   be read, and what it would be told to type and press there, with text that needs quoting and has control characters in
-  it, or that it wouldn't be, for a name a script can't take (`--print-iterm2-typing`, `typing.expected.txt`); and what
+  it, or that it wouldn't be, for a name a script can't take, and what a press's row says once macOS has answered
+  whether Whozmove may control iTerm2 (`--print-iterm2-typing`, `typing.expected.txt`); and what
   it would be asked for a cookie for its Python API, the request that opens a connection, the messages and frames that
   would be sent there for text and keys, and how its answers would be read, among them a notification, another request's
   answer and bytes that aren't a message (`--print-iterm2-api`, `api.expected.txt`); and how a session's process is

@@ -738,6 +738,12 @@ static NSString *GitOut(NSDictionary *run) {
     return root && [self.repos[root][@"tools"] boolValue];
 }
 
+// How the tools stand for a checkout git wasn't asked about for want of them (toolsState), asked only then; found for
+// one that didn't wait for them.
+- (ToolsAnswer)toolsWaitOf:(NSString *)root {
+    return [self waitsForTools:root] ? [self toolsState] : ToolsAnswerFound;
+}
+
 - (BOOL)waitsForAccess:(NSString *)root {
     return [self waitedForAccess:root] != GitWaitsNot;
 }
@@ -822,11 +828,16 @@ MapNode *RepoOf(MapNode *n) {
     return nil;
 }
 
-// What git said a checkout holds that keeps it, in words: "changes not committed yet".
-static NSString *Unsaved(NSDictionary *state, BOOL waits) {
-    if (!state && waits) return @"what git can't read until Apple's developer tools are in";
-    return !state ? @"what git couldn't read" : [state[@"dirty"] boolValue] ? @"changes not committed yet"
-         : [state[@"local"] boolValue] ? @"history that's only on this Mac" : @"commits not pushed yet";
+// Why a folder holding the checkout `name` can't go, by what git said it holds: "Holds app, with changes not committed
+// yet: open it to choose". While git waits for the tools (`waits`, toolsWaitOf), they're named only once macOS says
+// they aren't there: before it can say, it's only a wait, so a Mac that has them is never told to install them.
+static NSString *HoldsUnsaved(NSString *name, NSDictionary *state, ToolsAnswer waits) {
+    if (!state && waits == ToolsAnswerNotAsked)
+        return [NSString stringWithFormat:@"Holds %@; git hasn't looked inside yet: open it to choose", name];
+    NSString *unsaved = !state && waits == ToolsAnswerNone ? @"what git can't read until Apple's developer tools are in"
+        : !state ? @"what git couldn't read" : [state[@"dirty"] boolValue] ? @"changes not committed yet"
+        : [state[@"local"] boolValue] ? @"history that's only on this Mac" : @"commits not pushed yet";
+    return [NSString stringWithFormat:@"Holds %@, with %@: open it to choose", name, unsaved];
 }
 
 // Why a part of the map can't go to the Trash, as {kind, says}, or nil when it can. `ignored` holds the paths git
@@ -879,9 +890,14 @@ static NSString *Unsaved(NSDictionary *state, BOOL waits) {
         NSDictionary *state = [self repoState:repo.path];
         if (!state && [self waitsForAccess:repo.path])
             return @{@"kind": @"access", @"says": WhyGitWaits([self waitedForAccess:repo.path], repo == n)};
-        if (!state && [self waitsForTools:repo.path])
-            return @{@"kind": @"repo", @"says": @"Git can't say what this checkout holds until Apple's developer tools "
-                                                @"are in"};
+        // Git not asked for want of Apple's developer tools: what it waits for (`wait`) is said beside the words, so
+        // what Clean up says to do next is decided here, by the reason, never by its wording.
+        if (!state && [self waitsForTools:repo.path]) {
+            BOOL none = [self toolsState] == ToolsAnswerNone;
+            return @{@"kind": @"repo", @"wait": none ? @"tools" : @"toolsNotKnown",
+                     @"says": none ? @"Git can't say what this checkout holds until Apple's developer tools are in"
+                                   : @"Git hasn't said yet what this checkout holds"};
+        }
         if (!state) return @{@"kind": @"repo", @"says": @"Git couldn't say what this checkout holds"};
         if (repo == n && [state[@"dirty"] boolValue]) return @{@"kind": @"repo", @"says": @"Changes not committed yet"};
         if (repo == n && [state[@"ahead"] boolValue])
@@ -899,8 +915,7 @@ static NSString *Unsaved(NSDictionary *state, BOOL waits) {
         if (!state && [self waitsForAccess:below.path])
             return @{@"kind": @"inside", @"says": HoldsWaiting(below.name, [self waitedForAccess:below.path])};
         if (!state || [state[@"dirty"] boolValue] || [state[@"ahead"] boolValue])
-            return @{@"kind": @"inside", @"says": [NSString stringWithFormat:@"Holds %@, with %@: open it to choose",
-                below.name, Unsaved(state, [self waitsForTools:below.path])]};
+            return @{@"kind": @"inside", @"says": HoldsUnsaved(below.name, state, [self toolsWaitOf:below.path])};
     }
     return nil;
 }
@@ -963,6 +978,10 @@ static NSComparisonResult (^const BySize)(MapNode *, MapNode *) = ^NSComparisonR
     return @{@"id": NSNull.null, @"name": name, @"size": @(n.restSize), @"rest": @YES};
 }
 
+- (ToolsAnswer)toolsState {
+    return self.toolsSay ? self.toolsSay() : DeveloperToolsState();
+}
+
 - (NSDictionary *)viewOf:(MapNode *)focus {
     NSMutableArray *crumbs = [NSMutableArray array];
     for (MapNode *each = focus; each; each = each.parent)
@@ -976,7 +995,9 @@ static NSComparisonResult (^const BySize)(MapNode *, MapNode *) = ^NSComparisonR
     if (focus.restSize > 0) [items addObject:[self restOf:focus]];
     return @{@"id": @(focus.nodeId), @"name": focus.name ?: @"", @"size": @(focus.size), @"path": crumbs,
              @"kids": items, @"scannedAt": @(self.scannedAt), @"fullDiskAccess": @(self.fullDiskAccess),
-             @"tools": @(self.toolsWanted)};
+             // Decided as it's shown, so the notice comes once macOS says they aren't there, never while it can't say
+             // yet.
+             @"tools": @(self.toolsWanted && [self toolsState] == ToolsAnswerNone)};
 }
 
 - (void)folder:(NSInteger)nodeId done:(void (^)(NSDictionary *view))done {
@@ -1047,8 +1068,7 @@ static NSComparisonResult (^const BySize)(MapNode *, MapNode *) = ^NSComparisonR
         NSDictionary *state = [self repoState:path];
         if (!state && [self waitsForAccess:path]) return HoldsWaiting(n.name, [self waitedForAccess:path]);
         if (!state || [state[@"dirty"] boolValue] || [state[@"ahead"] boolValue])
-            return [NSString stringWithFormat:@"Holds %@, with %@: open it to choose", n.name,
-                    Unsaved(state, [self waitsForTools:path])];
+            return HoldsUnsaved(n.name, state, [self toolsWaitOf:path]);
     }
     for (MapNode *kid in n.kids) {
         if (!kid.kids) continue;
@@ -1238,8 +1258,9 @@ Scanner *ScannerOfHome(NSDictionary<NSString *, NSString *> *busy) {
     return scanner;
 }
 
-NSDictionary *MapOfHome(NSDictionary<NSString *, NSString *> *busy) {
+NSDictionary *MapOfHome(NSDictionary<NSString *, NSString *> *busy, BOOL toolsNotKnown) {
     Scanner *scanner = ScannerOfHome(busy);
+    if (toolsNotKnown) scanner.toolsSay = ^ToolsAnswer { return ToolsAnswerNotAsked; };
     MapNode *home = scanner.disk.kids.firstObject;
     if (!home) return nil;
     NSMutableDictionary *out = [NSMutableDictionary dictionary];

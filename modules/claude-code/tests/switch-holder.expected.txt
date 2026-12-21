@@ -102,6 +102,7 @@ a listed session there too: Another Claude Code session, Rook, runs in shop too:
 one not listed there too: Another Claude Code session runs in shop too: close it (other)
 all of them at once: Open in more than one place: close the copy you don't use first, in its own terminal (copy)
 none of them: may hold them
+it runs in the background: It runs in the background: start it in a terminal of its own (background)
 > clear s-three s-cleared
 > lead s-cleared
 > why s-cleared

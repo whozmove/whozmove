@@ -5,7 +5,7 @@ once you've said yes, each line in the strip in place of the song's name while i
 list when the strip is pressed, once they're here; Spotify's round token, tucked half under the panel at its corner,
 which plays, resumes or gets Spotify; and its music quieter while you talk to Claude by voice, back to exactly where
 it was once you've stopped. Its page on the panel's back (the apps module) takes the song and the token out of the
-panel (Show the song), turns the lyrics on or off (Lyrics), hides the token (Its icon at the panel's corner), turns
+panel (Show the song), turns the lyrics on or off (Lyrics), shows the token (Its icon at the panel's corner), turns
 the quieter music on or off (Quieter while you talk to Claude), with how much quieter (A little, Half or Much quieter,
 a choice of one under it while it's on), and brings Spotify forward (Open Spotify, as the strip opens the lyrics once
 they're on). As the panel turns over, the
@@ -69,12 +69,12 @@ the panel is flicked off the screen's edge and comes back.
   a quit left puts it back (`spotify.expected.txt`); and the page's part, lyrics and the quieter sign included
   (`page-cases.js`, `page.expected.txt`). tests/all.sh runs it.
 
-Its switches are kept in the app's preferences: `showNowPlaying` (the song and the token) and `spotifySideIcon`, both
-on until turned off; `spotifyLyrics`, off until you say yes; `spotifyLyricsAsked`, whether you've answered the strip's
-question; `spotifyQuieter`, on until turned off (macOS 14 and later); and `spotifyQuieterTo`, how much quieter
-(`little`, two thirds of the volume; `half`; or `much`, a quarter). While the music is lowered, `spotifyQuieterKept`
-holds `{from, to, at}`: the volume to bring back, where it went, and when. Whether the lines show in the strip too
-(`lyricsInStrip`, on until turned off at the lyrics' foot) is the page's, kept with its own.
+Its switches are kept in the app's preferences: `showNowPlaying` (the song and the token), on until turned off;
+`spotifySideIcon`, off until turned on; `spotifyLyrics`, off until you say yes; `spotifyLyricsAsked`, whether you've
+answered the strip's question; `spotifyQuieter`, on until turned off (macOS 14 and later); and `spotifyQuieterTo`, how
+much quieter (`little`, two thirds of the volume; `half`; or `much`, a quarter). While the music is lowered,
+`spotifyQuieterKept` holds `{from, to, at}`: the volume to bring back, where it went, and when. Whether the lines
+show in the strip too (`lyricsInStrip`, on until turned off at the lyrics' foot) is the page's, kept with its own.
 
 ## Between the page and the app
 

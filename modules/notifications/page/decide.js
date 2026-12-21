@@ -78,10 +78,10 @@ function noticeSight(places, { shown, parked }) {
 // --- Beside the folded panel ---
 
 // What the place beside the folded panel shows is a notice naming a session, as that session's row (its `session`):
-// each row here is one, { id, sid, news, level, line, at, on, evenSeen, outFor }, `news` its since (null for nothing
-// new), `on` its sender saying you're looking at what it's about (seenNow), `evenSeen` that it comes out all the same
-// (evenWhenSeen), and `outFor` how long it's out at most, in seconds. What's been seen is kept by its id (a case's row
-// may leave it out: its session's id then).
+// each row here is one, { id, sid, news, level, line, at, on, held, outFor }, `news` its since (null for nothing
+// new), `on` its sender saying you're looking at what it's about (seenNow), `held` its sender saying now isn't the time
+// to bring it out, as you're where it's about (heldNow), without that counting as seen, and `outFor` how long it's out
+// at most, in seconds. What's been seen is kept by its id (a case's row may leave it out: its session's id then).
 const seenKey = (x) => x.id ?? x.sid;
 
 // What of a notice has been seen is kept by where each word came from, the part of it before its ':', so one never
@@ -101,8 +101,8 @@ function edgeCount(levels, night) {
 // The chat you hold out beside the folded panel by being where it's about: one that was out when you went there from
 // the panel (pressing it, or its row), until you leave or the chat goes. `was` is what held before ({ sid, at }, `sid`
 // null for none), `opening` the last you went to from the panel ({ sid, at }, the latest of the rows' openedAt, or
-// null), `out` what's out now, and `rows` as besideStep has them. Where you were already, nothing holds: what comes out
-// even there mustn't keep every other one in. Returns the new { sid, at }.
+// null), `out` what's out now, and `rows` as besideStep has them. Where you were already, nothing holds. Returns the
+// new { sid, at }.
 function besideHold(was, opening, out, rows) {
   const isOut = (sid) => out.some((c) => c.sid === sid);
   if (opening && opening.at !== was?.at) return { sid: isOut(opening.sid) ? opening.sid : null, at: opening.at };
@@ -111,7 +111,7 @@ function besideHold(was, opening, out, rows) {
 }
 
 // What's out beside the folded panel and what waits, once the rows have come in again. `chats` is as it was: { out: [{
-// sid, id, news, left, outFor, kept, line, at, evenSeen }], queue: [{ sid, news, … }], done: { id: news }, seeded },
+// sid, id, news, left, outFor, kept, line, at }], queue: [{ sid, news, … }], done: { id: news }, seeded },
 // `queue` those waiting, first first, and `done` holding what of each has been seen, so it doesn't come out again.
 // `rows` are as above, in the place's order, newest first. A chat out carries its row's line and time while that's its
 // news. `rule` says whether the rows have come yet since the page loaded, and what was seen before it (`loaded`),
@@ -130,35 +130,38 @@ function besideStep(chats, rows, rule) {
     for (const r of rows) if (r.news) done[seenKey(r)] = newsWithSeen(done[seenKey(r)], r.news);
     return { out: [], queue: [], done, seeded: true, came: [], went: chats.out.map((c) => c.sid) };
   }
-  // One stays out while you're looking at what it's about, whatever it has to say now; otherwise it goes once it has
-  // nothing new for you. Something newer in it keeps it out, its time starting again. One out even while you look
-  // (evenSeen) goes once what it says changes there to something that isn't: what follows it is in front of you. What's
-  // already been seen never keeps one out: a word out before, standing behind the one just gone, lets it go.
+  // One goes back as soon as its row is held (its sender says you're where it's about), and counts as seen only if
+  // you're really there too (`on`); held alone, it hasn't been seen, so it comes out again as you leave. Otherwise one
+  // stays out while it has something new for you, and goes once it has nothing: something newer in it keeps it out, its
+  // time starting again. What's already been seen never keeps one out: a word out before, standing behind the one just
+  // gone, lets it go.
   const kept = [], went = [];
   for (const c of chats.out) {
     const r = byId.get(c.sid), key = seenKey(r || c);
-    const answered = r && r.on && c.evenSeen && r.news !== c.news && !r.evenSeen;
-    if (answered && r.news) done[key] = newsWithSeen(done[key], r.news);
+    if (r?.held) {
+      if (r.on && r.news) done[key] = newsWithSeen(done[key], r.news);
+      went.push(c.sid);
+      continue;
+    }
     const news = r?.news && (r.news === c.news || !newsSeen(done[key], r.news)) ? r.news : null;
     // At night, what isn't urgent takes its place without starting its time again, so it isn't said anew.
     const again = news && noticeMaySay(r.level, rule.night);
     const now = news && news !== c.news
-      ? { ...c, news, evenSeen: !!r.evenSeen, ...(again ? { outFor: r.outFor, left: r.outFor * 1000 } : {}) } : c;
-    // Its line only while that's still its news: kept out by your looking alone, it's the row as it is.
-    const said = r?.news === now.news ? { line: r.line, at: r.at } : { line: undefined, at: undefined };
-    if (r && !answered && (r.on || news)) kept.push({ ...now, id: r.id, ...said });
+      ? { ...c, news, ...(again ? { outFor: r.outFor, left: r.outFor * 1000 } : {}) } : c;
+    if (r && news) kept.push({ ...now, id: r.id, line: r.line, at: r.at });
     else went.push(c.sid);
   }
-  // What's new where you're looking is seen there, but for one out even then; the rest waits.
+  // What's new where you're looking is seen there; what's new where you're held back from bringing it out isn't, and
+  // waits out of the line until you leave. The rest waits its turn.
   const outIds = new Set(kept.map((c) => c.sid)), waiting = [];
   for (const r of rows) {
     const key = seenKey(r);
     if (!r.news || outIds.has(r.sid) || newsSeen(done[key], r.news)) continue;
-    if (r.on && !r.evenSeen) done[key] = newsWithSeen(done[key], r.news);
+    if (r.on) done[key] = newsWithSeen(done[key], r.news);
+    else if (r.held) continue;
     // At night only what's urgent comes out; the rest isn't seen yet, so it comes out in the morning.
     else if (noticeMaySay(r.level, rule.night))
-      waiting.push({ sid: r.sid, id: r.id, news: r.news, line: r.line, at: r.at, evenSeen: !!r.evenSeen,
-                     outFor: r.outFor });
+      waiting.push({ sid: r.sid, id: r.id, news: r.news, line: r.line, at: r.at, outFor: r.outFor });
   }
   // One waiting keeps its place in the line; what's new joins its end, the oldest first, as the rows are newest first.
   const line = new Map((chats.queue || []).map((q, i) => [q.sid, i]));

@@ -7,6 +7,7 @@
 #import "Host.h"
 #import "Core.h"
 #import "Focus.h"
+#import "Page.h"
 #import "Rows.h"
 #import "Row.h"
 #import "Files.h"
@@ -22,6 +23,8 @@
 
 static NSString *const kAccessibilitySettings = @"x-apple.systempreferences:com.apple.preference.security?"
                                                  "Privacy_Accessibility";
+static NSString *const kAutomationSettings = @"x-apple.systempreferences:com.apple.preference.security?"
+                                              "Privacy_Automation";
 
 // Terminal's process while it's running, else 0.
 static pid_t TerminalProcess(void) {
@@ -111,11 +114,12 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
 // Asking which tab Terminal shows (whichShows:done:), on a queue of its own; an answer on its way (main thread only).
 @property (strong) dispatch_queue_t queue;
 @property (assign) BOOL asking;
-// Whether macOS lets Whozmove control Terminal, as last found; a question to you about it that's on its way, and what
-// a press asked for once it's answered.
+// Whether macOS lets Whozmove control Terminal, as last found; a question to you about it that's on its way, what
+// a press asked for once it's answered, and the session pressed, whose row says if it's refused.
 @property (assign) BOOL allowed;
 @property (assign) BOOL askingToControl;
 @property (copy) void (^onceAllowed)(void);
+@property (copy) NSString *pressedFor;
 // Each tab found (Terminal's id for its window): the session's terminal device, the session, and why keys can't go
 // in now, as last found; and why no tab was found, when Terminal said.
 @property (strong) NSMutableDictionary<NSString *, NSNumber *> *devices;
@@ -278,9 +282,7 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
         if (status == noErr) {
             self.allowed = YES;
         } else {
-            self.missedWhy = status == errAEEventNotPermitted
-                ? @"Whozmove isn't allowed to control Terminal: allow it in System Settings, Privacy & Security, "
-                  @"Automation"
+            self.missedWhy = status == errAEEventNotPermitted ? kTerminalNotAllowed
                 : status != errAEEventWouldRequireUserConsent ? @"Terminal didn't answer: try again"
                 : self.askingToControl
                 ? @"macOS is asking whether Whozmove may control Terminal: allow it, then try again"
@@ -340,8 +342,20 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
 
 #pragma mark Bringing a session forward
 
+- (NSDictionary<NSString *, void (^)(NSDictionary *)> *)messages {
+    return @{
+        // Open Automation Settings, on a row's note once you've refused Whozmove leave to control Terminal: the pane
+        // where you allow it, by your press.
+        @"terminalAutomationSettings": ^(NSDictionary *msg) { OpenLink(kAutomationSettings); },
+    };
+}
+
 // Until macOS has let Whozmove control Terminal, that's asked first, off the main thread, as its question waits for
-// your answer: Terminal comes forward meanwhile (NO), and the session once you've allowed it.
+// your answer: Terminal comes forward at once, and the session once you've allowed it. Its tab is on its terminal
+// whatever you answer, so the press is Terminal's (YES), and nothing else is opened for it (a new tab, for a session in
+// the background, which a second press while you're asked would open again each time); refused, its row says where to
+// allow it. Terminal is in front before the question is, so the app macOS goes back to once you've answered is
+// Terminal, not the one you pressed from, which would let the press go as if you'd gone there.
 - (BOOL)open:(Row *)row {
     pid_t pid = TerminalProcess();
     dev_t device = pid > 0 ? SessionDevice(row.pid, TerminalProcesses(), NULL) : NODEV;
@@ -351,9 +365,11 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
     }
     if (!self.allowed && AutomationPermission(pid, NO) == noErr) self.allowed = YES;
     if (self.allowed) return [self show:row on:device];
+    [[NSRunningApplication runningApplicationWithProcessIdentifier:pid]
+        activateWithOptions:NSApplicationActivateAllWindows];
     __weak typeof(self) weakSelf = self;
-    [self askToControl:pid then:^{ [weakSelf show:row on:device]; }];
-    return NO;
+    [self askToControl:pid for:row.sessionId then:^{ [weakSelf show:row on:device]; }];
+    return YES;
 }
 
 // The session's window out of the Dock and in front, its tab selected, then Terminal forward (TerminalShowScript). It
@@ -376,10 +392,12 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
     return YES;
 }
 
-// Asks macOS whether Whozmove may control Terminal, asking you if it hasn't yet, for a press: one question at a time,
-// and a press meanwhile only changes what's opened once you've answered (nothing, if you've gone to another app).
-- (void)askToControl:(pid_t)pid then:(void (^)(void))then {
+// Asks macOS whether Whozmove may control Terminal, asking you if it hasn't yet, for a press on `session`'s row: one
+// question at a time, and a press meanwhile only changes what's opened once you've answered (nothing, if you've gone
+// to another app). Once you've refused, macOS answers at once, without asking, and the row says so again.
+- (void)askToControl:(pid_t)pid for:(NSString *)session then:(void (^)(void))then {
     self.onceAllowed = then;
+    self.pressedFor = session;
     if (self.askingToControl) return;
     self.askingToControl = YES;
     dispatch_async(self.queue, ^{
@@ -388,9 +406,15 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
             if (status == noErr) self.allowed = YES;
             else PanelLog(@"Terminal: Whozmove isn't allowed to control it (%d)", (int)status);
             void (^next)(void) = self.onceAllowed;
+            NSString *pressed = self.pressedFor, *note = TerminalPressNote(status), *way = TerminalPressWay(status);
             self.onceAllowed = nil;
+            self.pressedFor = nil;
             self.askingToControl = NO;
             if (status == noErr && TerminalProcess() == pid && next) next();
+            if (note && pressed.length && way)
+                [self.core.page stepNote:pressed text:note way:way go:@"terminalAutomation"];
+            else if (note && pressed.length)
+                [self.core.page stepNote:pressed text:note];
         });
     });
 }
@@ -512,7 +536,8 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
 // Terminal opens a file of commands (.command) as a new window running them, so no Apple Events are sent for it. The
 // file is named for what it runs, which Terminal shows, made one line: a line break in a session's name would end the
 // comment the name is in, and run the rest. Each file is in a folder of its own, in one only you may read, so two
-// opened at once never write over each other; it takes itself away as it starts.
+// opened at once never write over each other; it takes itself away as it starts, and leaves your shell in the window
+// once the command ends (TerminalCommandFile).
 - (void)newTabIn:(NSString *)folder running:(NSString *)command named:(NSString *)name forward:(BOOL)forward
             done:(void (^)(NSString *why))done {
     NSString *dir = [AppDir(@"terminal") stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
@@ -523,9 +548,7 @@ static void PrintTerminalTyping(NSString *tty, NSString *text);
                                                                                                 withString:@"-"]
                        stringByReplacingOccurrencesOfString:@":" withString:@"-"];
     NSString *file = [dir stringByAppendingPathComponent:[title stringByAppendingPathExtension:@"command"]];
-    NSString *script = [NSString stringWithFormat:@"#!/bin/sh\n# Opened by Whozmove: %@.\nrm -rf -- %@\n"
-                                                  @"cd -- %@ || exit\n%@\n",
-                                                  title, ShellWord(dir), ShellWord(folder), command];
+    NSString *script = TerminalCommandFile(title, dir, folder, command);
     void (^finish)(NSString *) = ^(NSString *why) {
         if (why) [NSFileManager.defaultManager removeItemAtPath:dir error:nil];
         done(why);
@@ -708,6 +731,17 @@ static void PrintTerminalTyping(NSString *tty, NSString *text) {
                way ? [NSString stringWithFormat:@"%@ (%@)", way, TerminalWayPastNote(why)].UTF8String : "none");
     }
 
+    printf("\n== A press made before Whozmove may control Terminal: the note on its row, by macOS's answer, and its "
+           "button\n   (the press is Terminal's whatever it is, so nothing else is opened for it)\n");
+    struct { const char *what; OSStatus answer; } answers[] = {
+        {"still asking you", errAEEventWouldRequireUserConsent}, {"allowed", noErr},
+        {"refused", errAEEventNotPermitted}, {"Terminal quit meanwhile", procNotFound}};
+    for (size_t i = 0; i < sizeof answers / sizeof *answers; i++) {
+        NSString *note = TerminalPressNote(answers[i].answer), *way = TerminalPressWay(answers[i].answer);
+        printf("%s: %s%s\n", answers[i].what, note ? note.UTF8String : "none",
+               way ? [NSString stringWithFormat:@" [%@]", way].UTF8String : "");
+    }
+
     printf("\n== What's left in a prompt when you came to Terminal while it was typing\n");
     TerminalKeyboard *clean = stands();
     clean.atKeys = NO;
@@ -746,6 +780,11 @@ static void PrintTerminalTyping(NSString *tty, NSString *text) {
 
     printf("\n== Bringing window 48 forward, among Terminal's own\n%s\n", TerminalRaiseScript(@"48").UTF8String);
     printf("\n== Bringing it forward on a press\n%s\n", TerminalShowScript(@"48").UTF8String);
+    printf("\n== A new window's file of commands, in a folder whose name needs quoting: the command as it's given, "
+           "then\n   your shell, which stays\n%s",
+           TerminalCommandFile(@"Sessions in the background",
+                               @"/private/tmp/whozmove-sample/terminal/A1",
+                               @"/Volumes/Work/sample's project", @"claude agents").UTF8String);
     printf("\n== A window named by something that isn't a plain number: %s\n",
            TerminalRaiseScript(@"48 then quit") ? "told" : "not told");
 }

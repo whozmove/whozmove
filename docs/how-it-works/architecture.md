@@ -324,8 +324,11 @@ app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now)
     name, plain functions); and Storage's `disk-line` (the line above the list when the disk is running low, or when the
     map you were waiting for is ready), `map` (the map's rings and sizes, plain functions), `clean` (Clean up's list,
     plain functions), `map-view` (the reader's `storage` mode and its tabs) and `clean-view` (the Clean up tab); the
-    team's `team` (the team's groups above the projects, its rows' job tracks, and what waits on you or where its job
-    stands: plain functions); the board's `board` (where each job stands, who's on what, the goals as tiles, what's
+    team's `team` (the session you talk to above the projects, its rows' job tracks, and what waits on you or where its
+    job stands: plain functions); started-by's `started-by` (which session started which, each family together in the
+    list, what shows while a family is folded, the count's words, and an ended helper's grey line and when it goes:
+    plain functions) and `started-by-view` (the indent, the count and its press, the grey line, and the rows made for
+    helpers that ended with none of their own); the board's `board` (where each job stands, who's on what, the goals as tiles, what's
     done this week, the kinds of what needs you and how many are in One Task, and what Take Me There opens: plain
     functions, and Up next's rows, line and words) and `board-view` (the reader's `board` mode, Glance, Up next for all
     goals or one, a job's card, and Up next or Team Board on the chief's line); notifications' `decide` (what the line under the header shows and how many wait, where

@@ -9,6 +9,8 @@
 #import "AppleEvents.h"
 #import "AppleScript.h"
 #import "Core.h"
+#import "Processes.h"
+#import "Rows.h"
 
 // While the same tab shows, every terminal's folder and title are asked for again this often, as the titles follow
 // their sessions' topics; at once when another tab shows.
@@ -72,6 +74,28 @@ static NSArray<NSArray<NSString *> *> *AskTerminals(pid_t pid) {
     return self;
 }
 
+// `Whozmove --print-ghostty-titles`: whether a tab's title is that of a process started with given arguments
+// (GhosttyTitledWith), the title Ghostty's shell gives a tab its program leaves untitled, on made-up cases, one line
+// each: the title, the arguments and yes or no, then quit. Nothing is asked of Ghostty. tests/rows.sh checks it.
++ (NSDictionary<NSString *, PrintMode> *)printModes {
+    return @{@"--print-ghostty-titles": ^(Core *core, NSArray<NSString *> *a) {
+        NSArray<NSString *> *claude = @[@"/opt/x/claude", @"attach", @"abcd1234"];
+        NSArray *cases = @[
+            @[@"claude attach abcd1234", claude],
+            @[@"claude attach abcd1234", @[@"node", @"/opt/x/cli.js", @"attach", @"abcd1234"]],
+            @[@"anything abcd1234", claude],
+            @[@"claude attach abcd1235", claude],
+            @[@"", claude],
+            @[@"claude attach abcd1234", @[]],
+            @[@"claude attach abcd1234 now", claude],
+        ];
+        for (NSArray *c in cases)
+            printf("\"%s\" for [%s]: %s\n", [c[0] UTF8String], [c[1] componentsJoinedByString:@", "].UTF8String,
+                   GhosttyTitledWith(c[0], c[1]) ? "yes" : "no");
+        return 0;
+    }};
+}
+
 // The title the agent gives a session: read again now (`now`), or as the rows last had it.
 - (NSString *)titleOf:(Row *)row now:(BOOL)now {
     return [[self.core agentOf:row] titleOf:row now:now];
@@ -111,28 +135,44 @@ static NSArray<NSArray<NSString *> *> *AskTerminals(pid_t pid) {
     return terminals;
 }
 
+// The words a row's process was started with, when that process isn't its session's own listed one but one showing it
+// in its tab (Focus's stand-in for a session with no tab of its own), whose tab its agent may give no title: then
+// Ghostty's shell titles it with them (GhosttyFacts.h). Nil for any other row, whose process's arguments are never
+// read.
+- (NSArray<NSString *> *)commandShowing:(Row *)row {
+    Row *listed = row.sessionId ? self.core.rows.byId[row.sessionId] : nil;
+    if (row.pid <= 0 || !listed || listed.pid == row.pid) return nil;
+    NSArray<NSString *> *arguments = ProcessArguments(row.pid);
+    return arguments.count ? arguments : nil;
+}
+
 // Ghostty's scripting exposes each terminal's title and working directory but not its tty, so the session is
-// matched by folder, then by the tab title Claude Code sets (its topic, else its name, else "Claude Code"): the
-// terminals that fit it best, as [id, folder, bare title, whole title]. More than one fit as well when a conversation
-// is open in two tabs, or two sessions in one folder have the same title.
+// matched by folder, then by the tab title Claude Code sets (its topic, else its name, else "Claude Code"), or, for a
+// process showing a session in its tab, the command it runs, as Ghostty's shell titles it (after the topic, before the
+// name): the terminals that fit it best, as [id, folder, bare title, whole title]. More than one fit as well when a
+// conversation is open in two tabs, or two sessions in one folder have the same title.
 - (NSArray<NSArray<NSString *> *> *)tabsFor:(Row *)row topic:(NSString *)topic
                                       among:(NSArray<NSArray<NSString *> *> *)terminals {
     NSMutableArray<NSArray<NSString *> *> *sameFolder = [NSMutableArray array];
     for (NSArray<NSString *> *terminal in terminals)
         if ([terminal[1] isEqualToString:row.cwd]) [sameFolder addObject:terminal];
 
+    // Each a title, or a command's words (GhosttyTitledWith).
     NSMutableArray *wanted = [NSMutableArray array];
     if (topic.length) [wanted addObject:topic];
+    NSArray<NSString *> *command = sameFolder.count ? [self commandShowing:row] : nil;
+    if (command) [wanted addObject:command];
     if ([row.name length]) [wanted addObject:row.name];
     if (!topic.length) [wanted addObject:@"Claude Code"];
 
     NSCharacterSet *notId =
         [[NSCharacterSet characterSetWithCharactersInString:@"0123456789ABCDEFabcdef-"] invertedSet];
-    for (NSString *title in wanted) {
+    for (id title in wanted) {
         NSArray *hits = [sameFolder filteredArrayUsingPredicate:
                              [NSPredicate predicateWithBlock:^BOOL(NSArray<NSString *> *t, id _) {
-            return [t[2] isEqualToString:title] && t[0].length
-                && [t[0] rangeOfCharacterFromSet:notId].location == NSNotFound;
+            BOOL titled = [title isKindOfClass:NSArray.class] ? GhosttyTitledWith(t[2], title)
+                                                              : [t[2] isEqualToString:title];
+            return titled && t[0].length && [t[0] rangeOfCharacterFromSet:notId].location == NSNotFound;
         }]];
         if (hits.count) return hits;
     }

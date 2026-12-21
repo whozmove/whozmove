@@ -1,7 +1,8 @@
 // ClaudeCodePrints: the Claude Code module's print modes, which the tests check: --print-mode-moves, --print-typing,
 // --print-results, --print-usage, --print-spent, --print-reply, --print-writing-wait, --print-record-how,
-// --print-reads, --print-trust, --print-kept, --print-plugin-install, --print-held, --print-hook-line,
-// --print-askers, --print-program, --print-switch-holder and --print-dont-wait-files.
+// --print-reads, --print-trust, --print-kept, --print-viewers, --print-plugin-install, --print-held,
+// --print-hook-line, --print-askers, --print-program, --print-switch-holder, --print-dont-wait-files and
+// --print-started-by.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "ClaudeCode.h"
 #import "Core.h"
@@ -28,6 +29,7 @@
 #import "ClaudeSessions.h"
 #import "AnswerFor.h"
 #import "SwitchHolder.h"
+#import "StartedBy.h"
 #import "BetweenSteps.h"
 #import "ClaudeAside.h"
 #import "Asks.h"
@@ -1446,6 +1448,122 @@ static int PrintKeptWaits(void) {
                        @"kept for (days)": @{@"waiting": @(kKeptWaitingFor / day), @"not": @(kKeptFor / day)}});
 }
 
+// `Whozmove --print-viewers`: how sessions running in the background are found shown, as JSON, then quit. Which job
+// sample command lines show (AttachedJob) and how sample transcripts end (TranscriptEnding); then, for each session in
+// $HOME that runs in the background, the processes showing it, newest first, as stand-ins say (the newest is where a
+// press brings it forward), and whether each works in its folder; its old copies; the command a new tab shows it with
+// when nothing does (none for a job that isn't plain), and what its row says instead then, with its button and what
+// that runs; and why it can't be ended or typed into. Last, End and then Close the other copy pressed on each, and
+// which of its own process, those showing it and its old copies still run after (an old copy's goes; the rest stay).
+// tests/rows.sh checks it, last, as Close the other copy stops its stand-in old copies. How a terminal finds a tab
+// showing one is its own module's (Ghostty's --print-ghostty-titles). It presses End and Close the other copy on the
+// sessions running in the background in $HOME, which stops their old copies, so it refuses your own home folder.
+static int PrintViewers(Core *core) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-viewers presses End and Close the other copy on the sessions running in the "
+                        "background in $HOME, which stops their old copies: give it a throwaway one\n");
+        return 2;
+    }
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    NSArray *lines = @[@[@"claude", @"attach", @"abcd1234"], @[@"claude", @"attach", @"ABCD1234"],
+                       @[@"claude", @"attach", @"abcd123"], @[@"claude", @"attach", @"abcd1234;x"],
+                       @[@"attach", @"abcd1234"], @[@"claude", @"attach"], @[@"claude", @"logs", @"abcd1234"]];
+    NSMutableArray *jobs = [NSMutableArray array];
+    for (NSArray *line in lines)
+        [jobs addObject:@{@"arguments": [line componentsJoinedByString:@" "],
+                          @"job": AttachedJob(line) ?: NSNull.null}];
+    out[@"attached"] = jobs;
+    NSString *(^line)(NSDictionary *) = ^NSString *(NSDictionary *record) {
+        NSData *json = [NSJSONSerialization dataWithJSONObject:record options:0 error:nil];
+        return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+    };
+    NSDictionary *said = @{@"role": @"user", @"content": @"go on"};
+    NSString *opened = @"<local-command-stdout>Opening \"planner\", running in the background (abcd1234)"
+                       @"</local-command-stdout>";
+    NSDictionary *chunks = @{
+        @"shows one": @[@{@"type": @"user", @"message": said},
+                        @{@"type": @"system", @"subtype": @"local_command",
+                          @"content": @"<command-name>/resume</command-name>"},
+                        @{@"type": @"system", @"subtype": @"local_command", @"content": opened},
+                        @{@"type": @"attachment"}, @{@"type": @"continued-in", @"continuedInSessionId": @"s-other"},
+                        @{@"type": @"last-prompt"}],
+        @"typed in since showing one": @[@{@"type": @"system", @"subtype": @"local_command", @"content": opened},
+                                         @{@"type": @"user", @"message": said}],
+        @"a job that isn't plain": @[@{@"type": @"system", @"subtype": @"local_command", @"content":
+            @"<local-command-stdout>Opening \"planner\", running in the background (ABCD1234)</local-command-stdout>"}],
+        @"moved on": @[@{@"type": @"assistant", @"message": said},
+                       @{@"type": @"continued-in", @"continuedInSessionId": @"s-away"}, @{@"type": @"cost-state"}],
+        @"typed in since moving on": @[@{@"type": @"continued-in", @"continuedInSessionId": @"s-away"},
+                                       @{@"type": @"user", @"message": said}],
+        @"another command last": @[@{@"type": @"system", @"subtype": @"local_command",
+                                     @"content": @"<local-command-stdout>Done</local-command-stdout>"}],
+    };
+    NSMutableDictionary *ends = [NSMutableDictionary dictionary];
+    [chunks enumerateKeysAndObjectsUsingBlock:^(NSString *name, NSArray *records, BOOL *stop) {
+        NSMutableString *chunk = [NSMutableString stringWithString:@"{\"cut\": \n"];
+        for (NSDictionary *record in records) [chunk appendFormat:@"%@\n", line(record)];
+        ends[name] = TranscriptEnding([chunk dataUsingEncoding:NSUTF8StringEncoding]) ?: NSNull.null;
+    }];
+    out[@"endings"] = ends;
+    ClaudeCode *agent = AgentIn(core);
+    NSArray<Row *> *rows = SettledRows(core);
+    // A process as the test knows it: its stand-in's name, from the arguments it was started with, else its pid.
+    id (^who)(id) = ^id(id pid) {
+        NSArray<NSString *> *arguments = ProcessArguments([pid intValue]);
+        return arguments.count > 1 ? [arguments componentsJoinedByString:@" "] : pid ?: NSNull.null;
+    };
+    NSMutableDictionary *background = [NSMutableDictionary dictionary];
+    NSMutableDictionary *closing = [NSMutableDictionary dictionary];
+    for (Row *row in rows) {
+        NSDictionary *registered = AsRecord(ReadJSON([ClaudeDir(kClaudeCodeRegistry) stringByAppendingPathComponent:
+                                                         [NSString stringWithFormat:@"%d.json", row.pid]]));
+        if (![registered[@"kind"] isEqual:kClaudeCodeBackgroundKind]) continue;
+        NSMutableArray *shown = [NSMutableArray array], *moved = [NSMutableArray array];
+        for (NSDictionary *viewer in row.shownBy)
+            [shown addObject:@{@"process": who(viewer[@"pid"]), @"inItsFolder": @([viewer[@"cwd"] isEqual:row.cwd])}];
+        for (NSDictionary *copy in row.alsoOpen)
+            if ([copy[@"movedOn"] boolValue])
+                [moved addObject:@{@"sessionId": copy[@"sessionId"] ?: NSNull.null, @"busy": copy[@"busy"] ?: @NO}];
+        BOOL open = NO;
+        // The button under why it can't be shown, and the way on the page its press takes.
+        id (^wayPast)(Row *) = ^id(Row *r) {
+            NSString *go = nil, *way = [agent wayPastNotShown:r go:&go];
+            return way ? @{@"way": way, @"go": go ?: NSNull.null, @"runs": FindInBackgroundCommand()} : NSNull.null;
+        };
+        background[row.sessionId] = @{@"shownBy": shown, @"movedOn": moved,
+                                      @"showCommand": [agent showCommand:row] ?: NSNull.null,
+                                      @"whyNotShow": [agent whyNotShow:row] ?: NSNull.null,
+                                      @"wayPastNotShown": wayPast(row),
+                                      @"whyNotEnd": WhyNotEndConversation(row.sessionId, &open) ?: NSNull.null,
+                                      @"whyNotType": [agent whyNotTypeInto:row.sessionId pid:row.pid].onCard
+                                          ?: NSNull.null};
+        NSMutableDictionary *processes = [NSMutableDictionary dictionaryWithObject:@(row.pid) forKey:@"its own"];
+        for (NSDictionary *viewer in row.shownBy) processes[who(viewer[@"pid"])] = viewer[@"pid"];
+        for (NSDictionary *copy in row.alsoOpen) if (copy[@"pid"]) processes[who(copy[@"pid"])] = copy[@"pid"];
+        // End, as Sessions on the panel's back presses it, then Close the other copy.
+        NSString *notEnded = nil;
+        NSArray *ended = EndConversation(row.sessionId, &notEnded);
+        NSUInteger closed = 0;
+        NSString *why = CloseOtherCopies(row, ^BOOL(NSString *sessionId) { return NO; }, &closed);
+        closing[row.sessionId] = @{@"why": why ?: NSNull.null, @"closed": @(closed), @"processes": processes,
+                                   @"end": ended ? @{@"ended": @(ended.count)} : notEnded ?: NSNull.null};
+    }
+    out[@"background"] = background;
+    // Closing takes a moment: Claude Code's stand-ins end on SIGTERM at once.
+    usleep(300000);
+    NSMutableDictionary *after = [NSMutableDictionary dictionary];
+    [closing enumerateKeysAndObjectsUsingBlock:^(NSString *sessionId, NSDictionary *close, BOOL *stop) {
+        NSMutableDictionary *running = [NSMutableDictionary dictionary];
+        [close[@"processes"] enumerateKeysAndObjectsUsingBlock:^(NSString *name, NSNumber *pid, BOOL *also) {
+            running[name] = @(ProcessAlive(pid.intValue));
+        }];
+        after[sessionId] = @{@"end": close[@"end"], @"why": close[@"why"], @"closed": close[@"closed"],
+                             @"running after": running};
+    }];
+    out[@"closeCopy"] = after;
+    return PrintJSON(out);
+}
+
 // `Whozmove --print-plugin-install [--answer <press>] [--before] <hooks>`: puts the hooks in the folder `hooks` into
 // Claude Code as the app does as it opens (ConnectPlugin), with `claude` looked for on $INSTALL_PATH first and in the
 // home folder in $HOME, and prints what it reached, as JSON, then quits. `--answer` is your press on the line (addBack,
@@ -2604,14 +2722,16 @@ static int PrintSwitchHolder(Core *core, NSArray<NSString *> *arguments) {
                 @[@"one not listed there too", shop, shop, @(ClaudeProgramSigned), @NO, @[], NSNull.null, @{}],
                 @[@"all of them at once", shop, shop, @(ClaudeProgramSigned), @YES, @[@4242], rook, rook],
                 @[@"none of them", shop, shop, @(ClaudeProgramSigned), @NO, @[], NSNull.null, NSNull.null],
+                // A lead running in the background, its parents Claude Code's own: the cause is that, never another.
+                @[@"it runs in the background", shop, shop, @(ClaudeProgramSigned), @NO, @[], @{}, NSNull.null, @YES],
             ];
             id (^given)(id) = ^id(id value) { return value == NSNull.null ? nil : value; };
             for (NSArray *c in cases) {
                 ClaudeProgram program = [c[3] integerValue];
                 NSString *why = program == ClaudeProgramByPath ? npm
                     : program == ClaudeProgramNone ? @"It isn't Claude Code's own program, signed by Anthropic" : nil;
-                NSDictionary *hold = WhyNotHold(given(c[1]), given(c[2]), program, why, [c[4] boolValue], c[5],
-                                                given(c[6]), given(c[7]));
+                NSDictionary *hold = WhyNotHold(c.count > 8 && [c[8] boolValue], given(c[1]), given(c[2]), program,
+                                                why, [c[4] boolValue], c[5], given(c[6]), given(c[7]));
                 printf("%s: %s\n", [c[0] UTF8String], hold[@"why"]
                        ? [NSString stringWithFormat:@"%@ (%@%@)", hold[@"why"], hold[@"kind"],
                           hold[@"other"] ? [@", " stringByAppendingString:hold[@"other"]] : @""].UTF8String
@@ -2691,9 +2811,180 @@ static int PrintSwitchHolder(Core *core, NSArray<NSString *> *arguments) {
     return 0;
 }
 
+// `Whozmove --print-started-by`: which session started another by itself (StartedBy.h), on made-up samples, as JSON,
+// then quit: who a session's arguments, the session it runs under and a starter's transcript say started it; the name
+// a teammate's row takes; a copy that resumes a conversation taking no starter from the session above it; which
+// programs end the walk up to that session; which shell commands start a session in the background; what parts of a
+// transcript say a session started there, one read after another, with every job a call's answer names, and a part
+// of results with no call to wait on, or one for a call an earlier part made; what a transcript state keeps of it; and
+// an ended teammate's kept record keeping its starter, read back as its ended row. It writes a kept record in $HOME:
+// give it a throwaway one.
+static int PrintStartedBy(void) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-started-by writes in $HOME: give it a throwaway one\n");
+        return 2;
+    }
+    NSString *lead = @"aaaa1111-0000-4000-8000-000000000001", *mate = @"bbbb2222-0000-4000-8000-000000000002";
+    NSArray *teammate = @[@"claude", @"--agent-id", @"reviewer@shop", @"--agent-name", @"reviewer", @"--team-name",
+                          @"shop", @"--agent-color", @"blue", kClaudeCodeParentFlag, lead];
+    NSDictionary *jobs = @{@"cccc3333": lead};
+    NSString *(^said)(NSString *) = ^NSString *(NSString *starter) { return starter ?: @"(nobody)"; };
+    NSDictionary *by = @{
+        @"a teammate, its lead named": said(StartedByOf(mate, teammate, nil, nil, nil)),
+        @"a teammate naming itself": said(StartedByOf(lead, teammate, nil, nil, nil)),
+        @"a lead that isn't a plain id": said(StartedByOf(mate, @[@"claude", kClaudeCodeParentFlag, @"../lead"], nil,
+                                                              nil, nil)),
+        @"the flag with nothing after it": said(StartedByOf(mate, @[@"claude", kClaudeCodeParentFlag], nil, nil, nil)),
+        @"run under a session": said(StartedByOf(mate, @[@"claude", @"-p", @"hello"], lead, nil, nil)),
+        @"in the background, its job started by a transcript": said(StartedByOf(@"cccc3333-0000-4000-8000-000000000003",
+                                                                                 nil, nil, @"cccc3333", jobs)),
+        @"in the background, a job nobody started": said(StartedByOf(@"dddd4444-0000-4000-8000-000000000004", nil, nil,
+                                                                      @"dddd4444", jobs)),
+        @"a job id that isn't one": said(StartedByOf(mate, nil, nil, @"CCCC3333", jobs)),
+        @"a session nothing names": said(StartedByOf(mate, @[@"claude"], nil, nil, nil)),
+        @"its arguments over the session it runs under": said(StartedByOf(mate, teammate, @"eeee5555", nil, nil)),
+        @"a copy resuming a conversation, run under a session": said(StartedByOf(mate,
+                                                              @[@"claude", @"-p", kClaudeCodeResumeFlag, @"ffff0001"],
+                                                              lead, nil, nil)),
+        @"…its flag's short form": said(StartedByOf(mate, @[@"claude", kClaudeCodeResumeShortFlag, @"ffff0001"], lead,
+                                                    nil, nil)),
+        @"…its flag with its id after an equals sign": said(StartedByOf(mate, @[@"claude", [kClaudeCodeResumeFlag
+                                                    stringByAppendingString:@"=ffff0001"]], lead, nil, nil)),
+        @"a copy continuing the last conversation, run under a session": said(StartedByOf(mate,
+                                                              @[@"claude", kClaudeCodeContinueFlag], lead, nil, nil)),
+        @"…its flag's short form (continuing)": said(StartedByOf(mate, @[@"claude", kClaudeCodeContinueShortFlag], lead,
+                                                                 nil, nil)),
+        @"a resuming copy whose arguments name a lead": said(StartedByOf(mate, @[@"claude", kClaudeCodeResumeFlag,
+                                                              @"ffff0001", kClaudeCodeParentFlag, lead], @"eeee5555",
+                                                              nil, nil)),
+        @"a run under a session with other flags": said(StartedByOf(mate, @[@"claude", @"-p", @"--model", @"sonnet"],
+                                                                    lead, nil, nil)),
+    };
+    NSMutableDictionary *walks = [NSMutableDictionary dictionary];
+    for (NSString *program in @[@"/Applications/Sample Terminal.app/Contents/MacOS/sample-terminal",
+                                @"/Applications/Sample Terminal.app/Contents/Frameworks/Helper.app/Contents/MacOS/helper",
+                                @"/bin/zsh", @"/opt/homebrew/bin/claude", @"/usr/bin/login", @"/Applications/tools/run",
+                                @"/Users/you/notes.app-old/bin/run", @""])
+        walks[program] = @(EndsStarterWalk(program));
+    walks[@"(no path)"] = @(EndsStarterWalk(nil));
+    NSString *(^named)(NSString *) = ^NSString *(NSString *name) { return name ?: @"(its registry's own)"; };
+    NSDictionary *names = @{
+        @"a teammate named for its folder": named(TeammateName(teammate, kClaudeCodeFolderName)),
+        @"a teammate Claude Code named itself": named(TeammateName(teammate, @"auto")),
+        @"a session with an agent's name but no lead": named(TeammateName(@[@"claude", kClaudeCodeAgentFlag, @"x"],
+                                                                             kClaudeCodeFolderName)),
+        @"a name over two lines": named(TeammateName(@[@"claude", kClaudeCodeParentFlag, lead, kClaudeCodeAgentFlag,
+                                                       @"one\ntwo"], kClaudeCodeFolderName)),
+        @"a name of 65 characters": named(TeammateName(@[@"claude", kClaudeCodeParentFlag, lead, kClaudeCodeAgentFlag,
+                                                         [@"" stringByPaddingToLength:65 withString:@"n"
+                                                                      startingAtIndex:0]], kClaudeCodeFolderName)),
+    };
+    NSMutableDictionary *commands = [NSMutableDictionary dictionary];
+    for (NSString *command in @[@"claude --bg \"Run the tests\"", @"cd shop && claude --bg \"Run the tests\"",
+                                @"/usr/local/bin/claude --model sonnet --bg 'Run the tests'", @"claude \"--bg\"",
+                                @"claude -p \"Run the tests\"", @"claude agents", @"echo --bg; claude",
+                                @"git log --bg", @"claude attach cccc3333 | grep --bg"])
+        commands[command] = @(StartsInBackground(command));
+    // Transcript lines as Claude Code writes them: a Bash call and its result, one line each.
+    NSString *(^call)(NSString *, NSString *) = ^NSString *(NSString *callId, NSString *command) {
+        NSDictionary *line = @{@"type": @"assistant", @"message": @{@"content": @[@{@"type": @"tool_use", @"id": callId,
+                               @"name": @"Bash", @"input": @{@"command": command}}]}};
+        return [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:line options:0 error:nil]
+                                     encoding:NSUTF8StringEncoding];
+    };
+    NSString *(^result)(NSString *, id, BOOL) = ^NSString *(NSString *callId, id content, BOOL error) {
+        NSMutableDictionary *item = [@{@"type": @"tool_result", @"tool_use_id": callId, @"content": content}
+                                     mutableCopy];
+        if (error) item[@"is_error"] = @YES;
+        NSDictionary *line = @{@"type": @"user", @"message": @{@"content": @[item]}};
+        return [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:line options:0 error:nil]
+                                     encoding:NSUTF8StringEncoding];
+    };
+    NSString *answer = [kClaudeCodeStartedInBackground stringByAppendingString:
+                        @"cccc3333\n  claude agents             list sessions"];
+    NSString *twoAnswers = [NSString stringWithFormat:@"%@aaaa0004\n  claude agents             list sessions\n%@aaaa0005\n%@nope",
+                            kClaudeCodeStartedInBackground, kClaudeCodeStartedInBackground,
+                            kClaudeCodeStartedInBackground];
+    NSArray<NSString *> *first = @[call(@"toolu_bg1", @"claude --bg \"Run the tests\""), result(@"toolu_bg1", answer, NO),
+                                   call(@"toolu_echo", @"echo 'backgrounded · ffff9999'"),
+                                   result(@"toolu_echo", [kClaudeCodeStartedInBackground
+                                                          stringByAppendingString:@"ffff9999"], NO),
+                                   call(@"toolu_bg2", @"claude --bg \"Check the docs\"")];
+    NSArray<NSString *> *second = @[result(@"toolu_bg2", @[@{@"type": @"text", @"text": [kClaudeCodeStartedInBackground
+                                                             stringByAppendingString:@"aaaa0002"]}], NO),
+                                    call(@"toolu_bg3", @"claude --bg \"Fail\""),
+                                    result(@"toolu_bg3", [kClaudeCodeStartedInBackground
+                                                          stringByAppendingString:@"bbbb0003"], YES)];
+    NSArray<NSString *> *third = @[call(@"toolu_loop", @"for task in tests docs; do claude --bg \"Run $task\"; done"),
+                                   result(@"toolu_loop", twoAnswers, NO)];
+    NSMutableDictionary *state = [NSMutableDictionary dictionary];
+    NSMutableArray *reads = [NSMutableArray array];
+    for (NSArray<NSString *> *part in @[first, second, third]) {
+        NSData *chunk = [[[part componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"]
+                         dataUsingEncoding:NSUTF8StringEncoding];
+        NSDictionary *news = StartedNews(chunk, chunk.length, [NSSet setWithArray:AsList(state[@"bgCalls"]) ?: @[]]);
+        AddStartedNews(state, news);
+        [reads addObject:@{@"news": news, @"state after": [state copy]}];
+    }
+    // Results alone in a part: with no call known or made in it nothing is read, and one for a call known from an
+    // earlier part still ties.
+    NSData *resultsOnly = [[[@[result(@"toolu_other", answer, NO), result(@"toolu_bg9", answer, NO)]
+                             componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"]
+                           dataUsingEncoding:NSUTF8StringEncoding];
+    NSDictionary *later = @{
+        @"results, no call known": StartedNews(resultsOnly, resultsOnly.length, [NSSet set]),
+        @"results, an unrelated call known": StartedNews(resultsOnly, resultsOnly.length,
+                                                         [NSSet setWithObject:@"toolu_bg1"]),
+        @"results, one call known from an earlier part": StartedNews(resultsOnly, resultsOnly.length,
+                                                                     [NSSet setWithObject:@"toolu_bg9"]),
+    };
+    NSMutableDictionary *many = [NSMutableDictionary dictionary];
+    NSMutableArray *sixty = [NSMutableArray array];
+    for (int i = 0; i < 60; i++) [sixty addObject:[NSString stringWithFormat:@"%08x", 0x10000000 + i]];
+    AddStartedNews(many, @{@"calls": @[], @"jobs": sixty});
+    NSDictionary *fits = @{
+        @"what the reads made": @(StartedPartsFit(state)),
+        @"60 jobs added, kept": @([many[@"startedJobs"] count]),
+        @"…the oldest kept": [many[@"startedJobs"] firstObject] ?: @"",
+        @"a job id in capitals": @(StartedPartsFit(@{@"startedJobs": @[@"CCCC3333"]})),
+        @"a call id with a slash": @(StartedPartsFit(@{@"bgCalls": @[@"toolu/1"]})),
+        @"a list that isn't one": @(StartedPartsFit(@{@"startedJobs": @"cccc3333"})),
+    };
+    // An ended teammate: its kept record keeps its starter, and its ended row has it back.
+    NSString *transcript = [Home() stringByAppendingPathComponent:@"sample.jsonl"];
+    NSString *folder = [Home() stringByAppendingPathComponent:@"shop"];
+    [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil];
+    [NSFileManager.defaultManager createFileAtPath:transcript contents:NSData.data attributes:nil];
+    Row *ended = [Row new];
+    ended.sessionId = mate;
+    ended.pid = 4242;
+    ended.procStart = @"1";
+    ended.cwd = folder;
+    ended.name = @"reviewer";
+    ended.entrypoint = kClaudeCodeTerminalEntrypoint;
+    ended.startedBy = lead;
+    ended.lastReplyAt = @(NSDate.date.timeIntervalSince1970 * 1000);
+    NSMutableDictionary *record = [KeptRecord(ended, transcript, @"sample") mutableCopy];
+    [NSFileManager.defaultManager createDirectoryAtPath:KeptFolder() withIntermediateDirectories:YES attributes:nil
+                                                  error:nil];
+    [[NSJSONSerialization dataWithJSONObject:record options:0 error:nil]
+        writeToFile:[KeptFolder() stringByAppendingPathComponent:[mate stringByAppendingPathExtension:@"json"]]
+         atomically:YES];
+    KeptSessions *kept = [KeptSessions new];
+    [kept readNow];
+    Row *back = [kept endedBesides:@[]].firstObject;
+    return PrintJSON(@{@"started by": by, @"names": names, @"programs that end the walk up": walks,
+                       @"starts in the background": commands, @"reads": reads, @"results alone": later,
+                       @"kept in its state": fits,
+                       @"an ended teammate": @{@"kept": record[@"startedBy"] ?: @"(none)",
+                                               @"its ended row": back.startedBy ?: @"(none)",
+                                               @"its name": back.name ?: @"(none)"}});
+}
+
 NSDictionary<NSString *, PrintMode> *ClaudeCodePrintModes(void) {
     return @{
         @"--print-kept": ^(Core *core, NSArray *a) { return PrintKept(core); },
+        @"--print-viewers": ^(Core *core, NSArray *a) { return PrintViewers(core); },
         @"--print-mode-moves": ^(Core *core, NSArray *a) { return PrintModeMoves(core); },
         @"--print-typing": ^(Core *core, NSArray *a) { return PrintTyping(); },
         @"--print-results": ^(Core *core, NSArray *a) { return PrintResults(a); },
@@ -2718,5 +3009,6 @@ NSDictionary<NSString *, PrintMode> *ClaudeCodePrintModes(void) {
         @"--print-kept-waits": ^(Core *core, NSArray *a) { return PrintKeptWaits(); },
         @"--print-switch-holder": ^(Core *core, NSArray *a) { return PrintSwitchHolder(core, a); },
         @"--print-dont-wait-files": ^(Core *core, NSArray *a) { return PrintDontWaitFiles(core); },
+        @"--print-started-by": ^(Core *core, NSArray *a) { return PrintStartedBy(); },
     };
 }

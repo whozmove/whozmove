@@ -33,12 +33,14 @@ static NSNumber *ActiveAt(Row *row) {
 
 NSDictionary *KeptRecord(Row *row, NSString *transcript, NSString *terminal) {
     if (![row.entrypoint isEqualToString:kClaudeCodeTerminalEntrypoint] || row.pid <= 0 || !SafeId(row.sessionId)
-        || !row.cwd.length || !transcript.length)
+        || !row.cwd.length || !transcript.length || row.shownBy)
         return nil;
     NSMutableDictionary *record = [@{@"sessionId": row.sessionId, @"cwd": row.cwd, @"terminal": terminal ?: @"",
                                      @"pid": @(row.pid), @"procStart": row.procStart ?: @"",
                                      @"transcript": transcript, @"activeAt": ActiveAt(row)} mutableCopy];
     if (row.name.length) record[@"name"] = row.name;
+    // The session that started it by itself, so its row stays with that session's once it has ended.
+    if (SafeId(row.startedBy)) record[@"startedBy"] = row.startedBy;
     return record;
 }
 
@@ -54,10 +56,25 @@ static NSString *ProcessOf(NSDictionary *record) {
     return ProcessKey([AsNumber(record[@"pid"]) intValue], AsText(record[@"procStart"]));
 }
 
-NSArray<NSString *> *LeftBehind(NSDictionary<NSString *, NSDictionary *> *kept, NSArray<Row *> *rows) {
+// The processes running each row's session now, as ProcessKey gives them: its own, and those it's folded in, which
+// show it (its shownBy) or are its old copy from before it moved on (alsoOpen's movedOn), whose conversation went on
+// in it.
+static NSDictionary<NSString *, NSString *> *ProcessesOf(NSArray<Row *> *rows) {
     NSMutableDictionary<NSString *, NSString *> *now = [NSMutableDictionary dictionary];  // process -> its session
-    for (Row *row in rows)
-        if (row.pid > 0 && row.sessionId) now[ProcessKey(row.pid, row.procStart)] = row.sessionId;
+    for (Row *row in rows) {
+        if (row.pid <= 0 || !row.sessionId) continue;
+        now[ProcessKey(row.pid, row.procStart)] = row.sessionId;
+        for (NSDictionary *viewer in row.shownBy)
+            now[ProcessKey([viewer[@"pid"] intValue], AsText(viewer[@"procStart"]))] = row.sessionId;
+        for (NSDictionary *copy in row.alsoOpen)
+            if ([copy[@"movedOn"] boolValue])
+                now[ProcessKey([copy[@"pid"] intValue], AsText(copy[@"procStart"]))] = row.sessionId;
+    }
+    return now;
+}
+
+NSArray<NSString *> *LeftBehind(NSDictionary<NSString *, NSDictionary *> *kept, NSArray<Row *> *rows) {
+    NSDictionary<NSString *, NSString *> *now = ProcessesOf(rows);
     NSSet<NSString *> *live = [NSSet setWithArray:now.allValues];
     NSMutableArray<NSString *> *left = [NSMutableArray array];
     [kept enumerateKeysAndObjectsUsingBlock:^(NSString *sessionId, NSDictionary *record, BOOL *stop) {
@@ -222,7 +239,12 @@ NSDictionary<NSString *, NSDictionary *> *KeptIn(NSString *folder) {
         }
         terminals[process] = terminal ?: @"";
         NSDictionary *record = KeptRecord(row, transcriptOf(row), terminals[process]);
-        if (!record) continue;
+        if (!record) {
+            // Kept before it moved to the background, say: it leaves the list once it's stopped.
+            if (self.kept[row.sessionId] && row.shownBy)
+                [self drop:row.sessionId why:@"it runs in the background"];
+            continue;
+        }
         // Its note that it waits stays as it was until the rows have said.
         record = KeptNoting(record, waits ? waits(row) : [self.kept[row.sessionId][@"waits"] isEqual:@YES]);
         [running addObject:row.sessionId];
@@ -250,10 +272,9 @@ NSDictionary<NSString *, NSDictionary *> *KeptIn(NSString *folder) {
 
 - (NSArray<Row *> *)endedBesides:(NSArray<Row *> *)listed {
     NSMutableSet<NSString *> *ids = [NSMutableSet set], *processes = [NSMutableSet set];
-    for (Row *row in listed) {
+    for (Row *row in listed)
         if (row.sessionId) [ids addObject:row.sessionId];
-        if (row.pid > 0) [processes addObject:ProcessKey(row.pid, row.procStart)];
-    }
+    [processes addObjectsFromArray:ProcessesOf(listed).allKeys];
     NSFileManager *files = NSFileManager.defaultManager;
     double now = NSDate.date.timeIntervalSince1970;
     NSMutableSet<NSString *> *present = [NSMutableSet set];
@@ -278,6 +299,7 @@ NSDictionary<NSString *, NSDictionary *> *KeptIn(NSString *folder) {
         row.sessionId = sessionId;
         row.cwd = cwd;
         row.name = AsText(record[@"name"]);
+        if (SafeId(AsText(record[@"startedBy"]))) row.startedBy = record[@"startedBy"];
         row.entrypoint = kClaudeCodeTerminalEntrypoint;
         row.status = @"closed";
         row.statusUpdatedAt = AsNumber(record[@"activeAt"]);

@@ -103,6 +103,7 @@
     json[@"ticket"] = self.ticket;
     json[@"wait"] = self.wait;
     json[@"processDraft"] = self.processDraft;
+    json[@"tabAsk"] = self.tabAsk;
     json[@"answeredFor"] = self.answeredFor;
     json[@"compactTime"] = self.compactTime;
     json[@"compactedFor"] = self.compactedFor;
@@ -111,6 +112,9 @@
     if (self.onItAt > 0) json[@"onItAt"] = @(self.onItAt);
     if (self.workRoot.length) json[@"workEditedAt"] = @(self.workEditedAt);
     if (self.focused) json[@"focused"] = @YES;
+    if (self.inFront) json[@"inFront"] = @YES;
+    json[@"startedBy"] = self.startedBy;
+    json[@"openedBy"] = self.openedBy;
     if (self.noCompact) json[@"noCompact"] = @YES;
     return json;
 }

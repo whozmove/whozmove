@@ -100,6 +100,26 @@ NSString *const kClaudeCodeVoiceRecorders = @"rec sox";
 NSString *const kClaudeCodeTerminalEntrypoint = @"cli";
 NSString *const kClaudeCodeCommand = @"claude";
 NSString *const kClaudeCodeResumeFlag = @"--resume";
+NSString *const kClaudeCodeEndOfOptions = @"--";
+NSString *const kClaudeCodeBackgroundKind = @"bg";
+NSString *const kClaudeCodeAttachCommand = @"attach";
+NSString *const kClaudeCodeStopCommand = @"stop";
+NSString *const kClaudeCodeListCommand = @"agents";
+NSString *const kClaudeCodeShowsBackground = @"running in the background (";
+NSString *const kClaudeCodeLocalCommand = @"local_command";
+NSString *const kClaudeCodeContinuedInLine = @"continued-in";
+NSString *const kClaudeCodeContinuedInKey = @"continuedInSessionId";
+
+BOOL IsJobId(id jobId) {
+    if (![jobId isKindOfClass:NSString.class] || [jobId length] != 8) return NO;
+    NSCharacterSet *notHex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"].invertedSet;
+    return [jobId rangeOfCharacterFromSet:notHex].location == NSNotFound;
+}
+NSString *const kClaudeCodeParentFlag = @"--parent-session-id", *const kClaudeCodeAgentFlag = @"--agent-name";
+NSString *const kClaudeCodeFolderName = @"derived";
+NSString *const kClaudeCodeResumeShortFlag = @"-r", *const kClaudeCodeContinueFlag = @"--continue";
+NSString *const kClaudeCodeContinueShortFlag = @"-c";
+NSString *const kClaudeCodeBackgroundFlag = @"--bg", *const kClaudeCodeStartedInBackground = @"backgrounded · ";
 NSString *const kClaudeCodeState = @".claude.json";
 NSString *const kClaudeCodeStateLock = @".lock";
 NSString *const kClaudeCodeTrustKey = @"hasTrustDialogAccepted";

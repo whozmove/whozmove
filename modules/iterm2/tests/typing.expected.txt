@@ -163,6 +163,11 @@ end repeat
   end if
 end timeout
 return ""
+-- a press made before Whozmove may control iTerm2: the note on its row, by macOS's answer, and its button (the press is iTerm2's whatever it is, so nothing else is opened for it)
+still asking you: none
+allowed: none
+refused: Whozmove isn't allowed to control iTerm2: allow it in System Settings, Privacy & Security, Automation [Open Automation Settings]
+iTerm2 quit meanwhile: iTerm2 didn't answer: try again
 == Names a script can't take
 -- finding the session on /dev/ttys012"; quit: not asked, as a script can't name it
 -- typing into not-an-id": never, as a script can't name it

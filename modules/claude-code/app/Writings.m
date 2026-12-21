@@ -71,7 +71,7 @@ static NSString *PageAddress(id url) {
 }
 
 // A tool result's text: a plain string, or the text parts of a list.
-static NSString *ResultText(id content) {
+NSString *ToolResultText(id content) {
     if ([content isKindOfClass:NSString.class]) return content;
     NSMutableString *text = [NSMutableString string];
     for (id part in [content isKindOfClass:NSArray.class] ? content : @[])
@@ -161,7 +161,7 @@ NSDictionary *WritingNews(NSData *chunk, NSUInteger end, unsigned long long base
                 continue;
             NSString *callId = item[@"tool_use_id"];
             NSMutableDictionary *result = [@{@"ok": @(![item[@"is_error"] boolValue]),
-                                             @"text": Clip(ResultText(item[@"content"]), 200)} mutableCopy];
+                                             @"text": Clip(ToolResultText(item[@"content"]), 200)} mutableCopy];
             id published = entry[@"toolUseResult"];
             NSString *address = [published isKindOfClass:NSDictionary.class] ? PageAddress(published[@"url"]) : nil;
             if (address) result[@"url"] = address;

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-20
 
 ### Installing and setting up
 
@@ -16,9 +16,41 @@
 
 ### The panel
 
+- **What a session starts sits under it.** A teammate Claude Code opens in a tmux pane or an iTerm2 split, a session it
+  starts in the background, a `claude` it runs from its shell and a conversation Claude Desktop starts from it now sit
+  right under the session that started them, by their own names, where each was a row of its own, tied to nothing, and
+  so does a tab it asks Whozmove to open (below). The main session's line says "3 helpers · 1 at work · 1 asks you", a
+  press folds them, and one that asks you always shows. A family moves together, so a helper's request brings its main
+  session up with it, and a helper that has ended shrinks to a grey line with its last reply until your next message to
+  its main session. A tab opened another way stays on its own. ([the-list.md](docs/using/the-list.md))
+- **A session asks before it opens a tab.** A session that wants another session in a new tab asks Whozmove, and its
+  row shows **Open a tab:** with the new session's first words and where it opens, for your **Open** or **Not Now**
+  (**Trust Folder and Open** in a folder Claude isn't trusted in yet, which the card names in full). The folder is
+  checked again at your press, and one that has changed since the session asked is never trusted or opened; while the
+  tab opens, the card says what it waits for (macOS may be asking whether Whozmove may control the terminal), and
+  **Not Now** gives it up. A session's words that would run as a command (starting with `-`, `/` or `!`) are turned
+  away. ([the-list.md](docs/using/the-list.md))
+- **A team's members sit under the session running it.** With Show Teams ticked, the team's Team group and the groups
+  the team file names are gone: the session running the team stays in its project with its members under it, and the
+  session you talk to stays on top. ([the-list.md](docs/using/the-list.md))
+- **A teammate shows the name its lead gave it.** A teammate Claude Code opens in a tmux pane or an iTerm2 split was
+  named after its folder ("shop-a2"); its row now has the name its lead gave it ("reviewer").
+  ([the-list.md](docs/using/the-list.md))
+- **Nothing beside the folded panel for the session you're in.** From the moment its tab (or its Claude Desktop
+  conversation) is in front, no chat comes out beside the folded panel for that session, a request included, and one
+  already out goes back, whether or not you've touched the keys lately. What you didn't see there comes out as you
+  leave, where before a request came out in the tab you were on.
+- **Compact into Claude Desktop says how to allow it.** When a compaction into a Claude Desktop conversation needs
+  Whozmove allowed in Accessibility, the Compact card's **Open Accessibility Settings** opens that pane in System
+  Settings, where before it only said to try again.
 - **Sessions in macOS's Terminal.** Pressing one opens its own tab, the row shows when you're on it, and the model,
   effort, mode, Compact and side chat type into it, as in Ghostty and iTerm2. New conversations can start in a new
-  Terminal window. macOS asks once to let Whozmove control Terminal, and typing there needs Accessibility.
+  Terminal window, which keeps your shell once its command ends, as a tab in Ghostty or iTerm2 does. macOS asks once to
+  let Whozmove control Terminal, and typing there needs Accessibility. If you don't allow it, the row you pressed says
+  where to allow it, with **Open Automation Settings**.
+- **iTerm2 says where to allow it.** Clicking a session in iTerm2 before Whozmove may control it brings iTerm2 forward
+  while macOS asks, and the session once you allow it. If you don't, the row says where to allow it, with **Open
+  Automation Settings**, where before the click did nothing more.
 - **No password in a task or a message.** A task, an inbox message or what Whozmove keeps of a session's reads is
   turned down, or not kept, when it holds a password or a secret set by its name (`DB_PASSWORD=…`), a sign-in token
   (a JWT), a link with a password in it, a password given to curl or mysql, a Basic sign-in or a Slack webhook, as it
@@ -48,6 +80,15 @@
   set-up card showing it whole for you to check it's yours, and the switches you had on are offered back in their mode
   menu, under **Turn Back On**. Nothing asks you for anything: a key Whozmove can't use is replaced by itself, and then
   too each Deploy command needs your OK again and the switches are offered back.
+- **Usage Gear and Spotify's corner icon start off.** **Usage Gear** in Settings, and Spotify's **Its icon at the
+  panel's corner** on the panel's back, are off until you turn them on. If you've set either yourself, it stays as you
+  set it.
+- **A session running in the background opens.** Clicking the row of a session run with `claude --bg`, or moved to the
+  background, brings forward the tab showing it (`claude attach`, or one opened with `/resume`), or opens a new tab
+  running `claude attach` for it, rather than doing nothing. That tab now counts as the session, so its row is the one
+  marked rather than another row; the old copy a move leaves running under the same name shows as open twice, with Close
+  the other copy. You change its model, effort and mode in the tab showing it: the panel types nothing into it, and
+  `claude stop` ends it. (docs/using/the-list.md)
 
 ### Storage
 
@@ -63,6 +104,12 @@
 
 ### Fixes
 
+- **A new conversation's first words may start with a dash.** In a terminal, words starting with `-` started Claude Code
+  with them as an option, such as one that turns off its permission questions; now they're the first message.
+- **No asking you to install Apple's developer tools you already have.** When macOS was slow to say whether they're in,
+  Whozmove took that for none, asked you to install them on the line, Git's page, Storage's map, Clean up and Keys, and
+  waited up to 5 minutes to ask again before your sessions showed in full. Now it asks again within seconds, and asks
+  you for nothing until macOS answers.
 - **"Switch model?" shows on a terminal session's row again.** Changing a session's model from its row's menu, when
   switching would re-read the conversation, asks on the row with **Keep** and **Switch**. Since 0.2.0 the row showed
   nothing for a minute and then sent you to the terminal to answer.

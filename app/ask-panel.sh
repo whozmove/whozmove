@@ -92,6 +92,13 @@
 #                                        acme-web works?" shows on this session's row, against the note as kept, and
 #                                        only the user's Keep It there keeps it; after their Not Now, the same lines
 #                                        aren't shown again
+#   ask-panel.sh open-tab [--folder <dir>] < words
+#                                        a new tab running a new session with the words on stdin as its first message,
+#                                        in this session's own folder, or one --folder names inside its repo or one of
+#                                        its worktrees: "Open a tab" shows on this session's row, and only the user's
+#                                        Open there opens it, in the terminal this session runs in when Whozmove opens
+#                                        tabs there, else the one they picked for new conversations; Whozmove then
+#                                        keeps that this session asked for it, and shows its row with this one's family
 #
 # It exits 1 when the panel refuses, can't be reached or is starting up, when a task's gone, and when a wait stops
 # for want of the panel.
@@ -385,6 +392,39 @@ elif [ "$1" = process-draft ]; then
     exit 2
   fi
   asked=$(printf '{"ask": "process-draft", "note64": "%s"}' "$note64")
+elif [ "$1" = open-tab ]; then
+  # Where it opens, when not this session's own folder, as its real path: the panel checks it's inside this session's
+  # repo or one of its worktrees. Then the new session's first message, from stdin, base64-encoded as a note is.
+  folder=
+  case "${2:-}" in
+    "") ;;
+    --folder)
+      [ $# -eq 3 ] && [ -n "$3" ] || { echo "Name the folder after --folder, and nothing after it" >&2; exit 2; }
+      folder=$(cd -- "$3" 2>/dev/null && pwd -P) || { echo "There's no folder at $3" >&2; exit 2; }
+      case $folder in
+        *'"'* | *'\'* | *'	'* | *'
+'*) echo "Whozmove can't open a tab in a folder whose path has quotes, backslashes, tabs or line breaks in it" >&2
+            exit 2 ;;
+      esac ;;
+    *) echo "Only --folder <dir> may follow open-tab" >&2; exit 2 ;;
+  esac
+  words=
+  [ -t 0 ] || words=$(cat)
+  if [ -z "$(printf '%s' "$words" | tr -d ' \t\n')" ]; then
+    echo "Give the new session's first message on stdin" >&2
+    exit 2
+  fi
+  words64=$(printf '%s' "$words" | /usr/bin/base64 | tr -d '\n')
+  if [ -n "$folder" ]; then
+    asked=$(printf '{"ask": "open-tab", "folder": "%s", "words64": "%s"}' "$folder" "$words64")
+  else
+    asked=$(printf '{"ask": "open-tab", "words64": "%s"}' "$words64")
+  fi
+  # One ask is 16 KB at most, as the panel reads it: about 12 KB of words once they're base64-encoded.
+  if [ "${#asked}" -gt 16000 ]; then
+    echo "A tab's first message may be 12 KB at most: put the rest in a file and name the file in the message" >&2
+    exit 2
+  fi
 elif [ "$1" = send-back ]; then
   # The request, by the hook's own id, and the note, from stdin, base64-encoded so nothing in it can break the line.
   case "${2:-}" in

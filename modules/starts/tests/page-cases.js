@@ -256,3 +256,78 @@ core.startCardParts.splice(core.startCardParts.indexOf(sample), 1);
 state.startDraft = null;
 state.repos = {};
 state.folders = {};
+
+section('A session’s ask for a new tab (tab-words.js, open-tab.js)');
+const ask = { at: min(1), words: 'Fix the login loop on PAY-142,\nthen run npm test.', terminal: 'Ghostty' };
+const tabCard = (t) => tabAskHTML('s1', t);
+const tabWords = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+show('in its own folder', tabWords(tabCard(ask)));
+show('…Not Now, then Open, the main button', /<button data-act="notNow">Not Now<\/button><button class="perm-allow" data-act="open">Open<\/button>/
+  .test(tabCard(ask)));
+show('…named by when it was asked, and waiting', /data-tabask="s1" data-at="\d+" data-state="waiting"/.test(tabCard(ask)));
+show('in a folder it named, by the folder’s name, its path for the pointer', tabWords(tabCard({ ...ask,
+  folder: '/work/app-worktrees/pay-148' })));
+show('…the path', /title="\/work\/app-worktrees\/pay-148"/.test(tabCard({ ...ask, folder: '/work/app-worktrees/pay-148' })));
+show('a folder Claude Code hasn’t worked in: why, naming it in full, and Trust Folder and Open', tabWords(tabCard({ ...ask,
+  trust: true, folder: '/work/app/docs', path: '~/work/app/docs' })));
+show('…its path as text, never markup', /worked in <span class="ot-path">~\/work\/&lt;i&gt;x&lt;\/i&gt;<\/span> before/.test(
+  tabCard({ ...ask, trust: true, path: '~/work/<i>x</i>' })));
+show('…which trusts it', /data-act="trust">Trust Folder and Open</.test(tabCard({ ...ask, trust: true })));
+show('opening: what it waits for, and Not Now to give it up, nothing else to press', tabWords(tabCard({ ...ask,
+  opening: true })));
+show('…Not Now alone, and named so', [/data-state="opening"/.test(tabCard({ ...ask, opening: true })),
+  [...tabCard({ ...ask, opening: true }).matchAll(/<button[^>]*data-act="([^"]*)"/g)].map((m) => m[1])]);
+show('…naming the terminal, as text; the terminal where it names none', [tabWords(tabCard({ ...ask, opening: true,
+  terminal: '<u>T</u>' })).match(/control (.*)\./)[1], tabWords(tabCard({ ...ask, opening: true, terminal: '' }))
+  .match(/control (.*)\./)[1]]);
+show('its folder changed since the session asked: why, Not Now alone (no Try Again)', [tabWords(tabCard({ ...ask,
+  changed: true })), [...tabCard({ ...ask, changed: true }).matchAll(/<button[^>]*data-act="([^"]*)"/g)].map((m) => m[1]),
+  /data-state="changed"/.test(tabCard({ ...ask, changed: true }))]);
+show('…on a card that would have trusted it, it says so', tabWords(tabCard({ ...ask, changed: true, trust: true })));
+show('couldn’t open: why, with Try Again', tabWords(tabCard({ ...ask,
+  problem: 'Ghostty didn’t open a tab for it' })));
+show('…Try Again opens it', /data-act="open">Try Again</.test(tabCard({ ...ask, problem: 'x' })));
+show('…and still trusts it first when it did', /data-act="trust">Try Again</.test(tabCard({ ...ask, trust: true,
+  problem: 'Claude was busy saving its settings: try again' })));
+show('the words, the folder and the terminal are shown as text', tabCard({ at: 5, words: '<b>bold</b> & "q"',
+  folder: '/work/<i>x', terminal: '<u>T</u>' }));
+show('long words stay whole, in a box that scrolls', (() => {
+  const words = 'Check it. '.repeat(400).trim();
+  return tabCard({ ...ask, words }).includes(words);
+})());
+const tabCss = readFile('modules/starts/page/open-tab.css');
+show('…and a long word breaks inside the card', /\.ot-words \{[^}]*overflow-wrap: anywhere/.test(tabCss));
+const cardsCss = readFile('parts/row/page/cards.css');
+show('its quote, busy line and warning are the row part\'s: here only what is its own', [
+  /\.card-quote \{/.test(cardsCss) && /\.card-busy \{/.test(cardsCss) && /\.card-warn \{/.test(cardsCss),
+  /\.ot-busy|\.ot-warn/.test(tabCss), /class="card-quote ot-words"/.test(tabCard(ask)),
+  /q-help card-busy/.test(tabCard({ ...ask, opening: true })), /perm-why card-warn/.test(tabCard({ ...ask,
+    problem: 'x' }))]);
+show('nothing to show: no card', tabCard({ at: 5, words: '' }));
+
+print('-- on the row');
+const tabEntry = core.rowCards.find((c) => c.name === 'tabAsk');
+show('after the process note’s card', tabEntry.order > core.rowCards.find((c) => c.name === 'processDraft').order);
+show('wants a row with an ask', tabEntry.wants({ s: session({ tabAsk: ask }) }));
+show('…and not one without', tabEntry.wants({ s: session({}) }));
+show('draws its card', /data-tabask="s"/.test(tabEntry.html({ s: session({ tabAsk: ask }) })));
+const tabKeys = core.keyCards.find((k) => k.card.includes('data-tabask'));
+const tabStand = (st) => ({ dataset: { tabask: 's1', at: '5', state: st } });
+show('pressed, it takes the keys while it waits, Return being Open', tabKeys.open(tabStand('waiting')));
+show('…not while it opens, nor once its folder has changed: only Not Now is there', [tabKeys.open(tabStand('opening')),
+  tabKeys.open(tabStand('changed'))]);
+show('…and no other key does anything there', ['1', 'o', 'Enter'].map((key) => tabKeys.key(tabStand('waiting'), { key })));
+const tabPress = core.presses.find(([sel]) => sel === '.perm[data-tabask]')[1];
+const sentTab = [];
+window.webkit = { messageHandlers: { panel: { postMessage: (msg) => sentTab.push(msg) } } };
+state.shownAt['tabask:s1:5:waiting'] = 0;
+tabPress({ dataset: { tabask: 's1', at: '5', state: 'waiting' } },
+  { target: { closest: () => ({ dataset: { act: 'open' } }) }, preventDefault() {} });
+state.shownAt['tabask:s1:5:opening'] = 0;
+tabPress({ dataset: { tabask: 's1', at: '5', state: 'opening' } },
+  { target: { closest: () => ({ dataset: { act: 'notNow' } }) }, preventDefault() {} });
+state.shownAt['tabask:s1:5:problem'] = Date.now();
+tabPress({ dataset: { tabask: 's1', at: '5', state: 'problem' } },
+  { target: { closest: () => ({ dataset: { act: 'open' } }) }, preventDefault() {} });
+delete window.webkit;
+show('a press sends the card’s own ask and button; one on a card only just shown sends nothing', sentTab);

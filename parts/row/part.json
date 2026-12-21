@@ -4,5 +4,5 @@
   "talksTo": ["core", "bridge", "list", "morph", "details"],
   "provides": ["rowHTML", "groupsHTML", "hostOf", "worktreeChip", "tickTimes",
                "rowInView", "openingCard", "justShown", "shownFor", "showAgain", "answered", "FRESH_MS", "orbitHTML",
-               "orbitTimed", "stepTrackHTML", "askLineHTML", "askActHTML", "workLineHTML"]
+               "orbitTimed", "cardWantsRow", "stepTrackHTML", "askLineHTML", "askActHTML", "workLineHTML"]
 }

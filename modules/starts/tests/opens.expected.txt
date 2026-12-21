@@ -1,0 +1,512 @@
+## an ask shown on its row, opened with Open in the asking session's own terminal, its words kept for the tab
+## until its session is listed, and which session asked for it kept
+== row s1 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s1: {"at":"+0s","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== open s1
+== rows
+s1: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== words
+1 file of words for a tab
+   00000000-0000-4000-8000-000000000001.txt, only you can read it: Fix the login loop on PAY-142: <b>tests</b> & "quotes" first
+== kept
+1 file, in a folder only you can open
+   00000000-0000-4000-8000-000000000001.json, only you can read it: {"at":"+0s","folder":"~/code/acme-web","openedBy":"s1","sessionId":"00000000-0000-4000-8000-000000000001"}
+== listed 1
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card, opened by s1
+== words
+0 files of words for a tab
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+start open-00000000-0000-4000-8000-000000000001: started as 00000000-0000-4000-8000-000000000001
+## a folder its agent isn't trusted in yet: Trust Folder and Open trusts it as it opens; Open on that card counts
+## for nothing
+== row s2 tree
+== ask s2 docs main
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s2: {"at":"+0s","folder":"~/code/acme-web","path":"~/code/acme-web","terminal":"Own Terminal","trust":true,"words":"Write the release notes for PAY-148 from its pull request."}
+== wrong s2
+== rows
+s2: {"at":"+0s","folder":"~/code/acme-web","path":"~/code/acme-web","terminal":"Own Terminal","trust":true,"words":"Write the release notes for PAY-148 from its pull request."}
+== trust s2
+== rows
+s2: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== kept
+1 file, in a folder only you can open
+   00000000-0000-4000-8000-000000000001.json, only you can read it: {"at":"+0s","folder":"~/code/acme-web","openedBy":"s2","sessionId":"00000000-0000-4000-8000-000000000001"}
+== logged
+s2 asked open-tab in acme-web: shown on its row
+s2: Trust Folder and Open: acme-web trusted
+s2: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+## asked again: the new ask takes the waiting one's place, and a press for the one before counts for nothing;
+## then Not Now
+== row s1 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== later 5
+== ask s1 docs src
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message, in place of your last ask. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s1: {"at":"+0s","folder":"~/code/acme-web/src","terminal":"Own Terminal","words":"Write the release notes for PAY-148 from its pull request."}
+== stale s1
+== rows
+s1: {"at":"+0s","folder":"~/code/acme-web/src","terminal":"Own Terminal","words":"Write the release notes for PAY-148 from its pull request."}
+== notnow s1
+== rows
+s1: no card
+== tabs
+trusted: ~/code/acme-web
+== kept
+0 files
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1 asked open-tab in src: shown on its row in place of its last
+s1: Not Now for its tab in src
+## the tab can't open: the card says why, with Try Again, which opens it
+== row s1 repo
+== trusted main
+== tab-fails
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== open s1
+== rows
+s1: {"at":"+0s","problem":"Own Terminal didn't let Whozmove open a tab: allow it in System Settings","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== words
+0 files of words for a tab
+== tab-works
+== open s1
+== rows
+s1: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000002 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000002.txt
+trusted: ~/code/acme-web
+== kept
+1 file, in a folder only you can open
+   00000000-0000-4000-8000-000000000002.json, only you can read it: {"at":"+0s","folder":"~/code/acme-web","openedBy":"s1","sessionId":"00000000-0000-4000-8000-000000000002"}
+== logged
+s1 asked open-tab in acme-web: shown on its row
+start open-00000000-0000-4000-8000-000000000001: didn't start: Own Terminal didn't let Whozmove open a tab: allow it in System Settings
+s1: Open for its tab in acme-web: couldn't open in Own Terminal: Own Terminal didn't let Whozmove open a tab: allow it in System Settings
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000002
+## the agent can't record the trust: the card says why, and Try Again trusts the folder and opens it
+== row s1 repo
+== lock-trust
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== trust s1
+== rows
+s1: {"at":"+0s","path":"~/code/acme-web","problem":"its settings were being saved just then: try again","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== unlock-trust
+== trust s1
+== rows
+s1: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1: Trust Folder and Open for its tab in acme-web: couldn't trust it: its settings were being saved just then: try again
+s1: Trust Folder and Open: acme-web trusted
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+## while it opens: the card says so, a second press does nothing, and an ask again is refused
+== row s1 repo
+== trusted main
+== tab-holds
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== open s1
+== rows
+s1: {"at":"+0s","opening":true,"terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== open s1
+== ask s1 docs -
+refused: the user's Open is opening your last tab just now: ask again in a moment if you need another
+== tab-answers
+== rows
+s1: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1 asked open-tab: refused, its last is opening
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+## Not Now while it opens gives that tab up: the card goes, and if the tab opens after all nothing is kept
+== row s1 repo
+== trusted main
+== tab-holds
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== open s1
+== rows
+s1: {"at":"+0s","opening":true,"terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== notnow s1
+== rows
+s1: no card
+== tab-answers
+== listed 1
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card
+== tabs
+Own Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== words
+0 files of words for a tab
+== kept
+0 files
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1: Not Now for its tab in acme-web, given up while it opened
+start open-00000000-0000-4000-8000-000000000001: didn't start: you pressed Not Now
+## the folder is checked again at the press: one swapped for a link out of the repo after it was asked is never
+## opened, and the card says so with Not Now alone
+== row s1 repo
+== trusted main
+== ask s1 fix src
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== swap src
+src is a link to another repo's folder now
+== rows
+s1: {"at":"+0s","folder":"~/code/acme-web/src","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== open s1
+== rows
+s1: {"at":"+0s","changed":true,"folder":"~/code/acme-web/src","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== open s1
+== tabs
+trusted: ~/code/acme-web
+== words
+0 files of words for a tab
+== kept
+0 files
+== notnow s1
+== rows
+s1: no card
+== logged
+s1 asked open-tab in src: shown on its row
+s1: its folder src has changed since it asked: nothing trusted or opened
+s1: Not Now for its tab in src
+## …and nothing is trusted either, on a card that trusts the folder (its full path shown, the home folder as ~)
+== row s2 tree
+== ask s2 docs treesrc
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s2: {"at":"+0s","path":"~/code/acme-web-worktrees/pay-148/src","terminal":"Own Terminal","trust":true,"words":"Write the release notes for PAY-148 from its pull request."}
+== swap treesrc
+treesrc is a link to another repo's folder now
+== trust s2
+== rows
+s2: {"at":"+0s","changed":true,"path":"~/code/acme-web-worktrees/pay-148/src","terminal":"Own Terminal","trust":true,"words":"Write the release notes for PAY-148 from its pull request."}
+== tabs
+== words
+0 files of words for a tab
+== kept
+0 files
+== logged
+s2 asked open-tab in src: shown on its row
+s2: its folder src has changed since it asked: nothing trusted or opened
+## …and for a session's own folder
+== row s2 tree
+== trusted tree
+== ask s2 docs -
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== swap treesrc
+treesrc is a link to another repo's folder now
+== open s2
+== rows
+s2: {"at":"+0s","changed":true,"terminal":"Own Terminal","words":"Write the release notes for PAY-148 from its pull request."}
+== tabs
+trusted: ~/code/acme-web-worktrees/pay-148
+== words
+0 files of words for a tab
+== kept
+0 files
+== logged
+s2 asked open-tab in src: shown on its row
+s2: its folder src has changed since it asked: nothing trusted or opened
+## where it opens: the asking session's terminal when Whozmove opens tabs there, else the one picked for new
+## conversations; with neither, none, and the card says so at a press
+== row s1 repo
+== row s3 repo
+== runs-in s3 app
+== row s4 repo
+== runs-in s4 none
+== row s5 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s3 fix -
+shown on your row for the user's Open: a new tab in Picked Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s4 fix -
+shown on your row for the user's Open: a new tab in Picked Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== terminals picked
+== ask s5 fix -
+shown on your row for the user's Open: a new tab in Picked Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== terminals none
+== ask s1 docs -
+refused: there's no terminal on this Mac that Whozmove opens tabs in: ask the user to open it themselves
+== rows
+s1: {"at":"+0s","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s3: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s4: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s5: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== open s3
+== rows
+s1: {"at":"+0s","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s3: {"at":"+0s","problem":"there's no terminal on this Mac that Whozmove opens tabs in now","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s4: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s5: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== terminals both
+== open s3
+== rows
+s1: {"at":"+0s","terminal":"Own Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s3: no card
+s4: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s5: {"at":"+0s","terminal":"Picked Terminal","words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== tabs
+Picked Terminal: in ~/code/acme-web, brought forward, running stand-in-agent --session-id 00000000-0000-4000-8000-000000000001 --first-message-from ~/Library/Application Support/Whozmove/starts/00000000-0000-4000-8000-000000000001.txt
+trusted: ~/code/acme-web
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s3 asked open-tab in acme-web: shown on its row
+s4 asked open-tab in acme-web: shown on its row
+s5 asked open-tab in acme-web: shown on its row
+s1 asked open-tab in acme-web: refused, no terminal to open it in
+s3: Open for its tab in acme-web: couldn't open, no terminal to open it in
+s3: Open for its tab in acme-web: opened in Picked Terminal as 00000000-0000-4000-8000-000000000001
+## the folders a session may name: inside its repo or its worktrees, from either; words longer than a start
+## carries, clipped as its are
+== row s1 repo
+== row s2 tree
+== row s3 plain
+== ask s1 fix tree
+shown on your row for the user's Open: a new tab in Own Terminal, in pay-148, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s2 fix main
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s3 fix scratch
+shown on your row for the user's Open: a new tab in Own Terminal, in scratch, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s1: {"at":"+0s","folder":"~/code/acme-web-worktrees/pay-148","path":"~/code/acme-web-worktrees/pay-148","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s2: {"at":"+0s","folder":"~/code/acme-web","path":"~/code/acme-web","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s3: {"at":"+0s","path":"~/code/scratch","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== ask s1 fix treesrc
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message, in place of your last ask. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s2 fix src
+shown on your row for the user's Open: a new tab in Own Terminal, in src, with your words as its first message, in place of your last ask. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s1 huge -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message, in place of your last ask. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== rows
+s1: {"at":"+0s","path":"~/code/acme-web","terminal":"Own Terminal","trust":true,"words":"(50000 characters)"}
+s2: {"at":"+0s","folder":"~/code/acme-web/src","path":"~/code/acme-web/src","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+s3: {"at":"+0s","path":"~/code/scratch","terminal":"Own Terminal","trust":true,"words":"Fix the login loop on PAY-142: <b>tests</b> & \"quotes\" first,\nthen run npm test."}
+== logged
+s1 asked open-tab in pay-148: shown on its row
+s2 asked open-tab in acme-web: shown on its row
+s3 asked open-tab in scratch: shown on its row
+s1 asked open-tab in src: shown on its row in place of its last
+s2 asked open-tab in src: shown on its row in place of its last
+s1 asked open-tab in acme-web: shown on its row in place of its last
+## refused: no words, words that start with -, / or !, a folder outside its repo, not there, or a link out of it,
+## a session with no folder, and one that has ended
+== row s1 repo
+== row s3 plain
+== row s4 none
+== ask s1 blank -
+refused: there are no words for the new session: give its first message on stdin
+== ask s1 bad64 -
+refused: there are no words for the new session: give its first message on stdin
+== ask s1 dash -
+refused: a tab's first message is words to the new session; it can't start with -, / or !
+== ask s1 slash -
+refused: a tab's first message is words to the new session; it can't start with -, / or !
+== ask s1 bang -
+refused: a tab's first message is words to the new session; it can't start with -, / or !
+== ask s1 fix api
+refused: ~/code/acme-api isn't inside this session's repo or one of its worktrees: name a folder in them, or leave --folder out to open it in this session's own
+== ask s1 fix missing
+refused: there's no folder at ~/code/acme-web/not-here
+== ask s1 fix link
+refused: ~/code/acme-web/api-link isn't inside this session's repo or one of its worktrees: name a folder in them, or leave --folder out to open it in this session's own
+== ask s1 fix scratch
+refused: ~/code/scratch isn't inside this session's repo or one of its worktrees: name a folder in them, or leave --folder out to open it in this session's own
+== ask s3 fix main
+refused: ~/code/acme-web isn't inside this session's repo or one of its worktrees: name a folder in them, or leave --folder out to open it in this session's own
+== ask s4 fix -
+refused: this session works in no folder, so there's none to open a tab in
+== ask s4 fix main
+refused: this session works in no folder, so it can't name one to open a tab in
+== ended s1
+== ask s1 fix -
+refused: this session has ended, so there's no row to show it on
+== rows
+s1: no card
+s3: no card
+s4: no card
+== logged
+s1 asked open-tab: refused, no words
+s1 asked open-tab: refused, no words
+s1 asked open-tab: refused, its words start with a command's mark
+s1 asked open-tab: refused, its words start with a command's mark
+s1 asked open-tab: refused, its words start with a command's mark
+s1 asked open-tab in acme-api: refused, a folder outside its repo, or not there
+s1 asked open-tab in not-here: refused, a folder outside its repo, or not there
+s1 asked open-tab in api-link: refused, a folder outside its repo, or not there
+s1 asked open-tab in scratch: refused, a folder outside its repo, or not there
+s3 asked open-tab in acme-web: refused, a folder outside its repo, or not there
+s4 asked open-tab in its folder: refused, no folder of its own
+s4 asked open-tab in acme-web: refused, a folder outside its repo, or not there
+s1 asked open-tab: refused, its session has ended
+## its session ends, or its row goes: its card goes with it
+== row s1 repo
+== row s2 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ask s2 docs -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== ended s1
+== gone s2
+== rows
+s1: no card
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s2 asked open-tab in acme-web: shown on its row
+s1: its ask for a tab in acme-web was taken back, as its session ended
+s2: its ask for a tab in acme-web was taken back, as its session is no longer listed
+## who asked for it: on its row while it runs and while it's listed once ended, read back after a restart, and
+## forgotten 3 days after it was last seen
+== row s1 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== open s1
+== listed 1
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card, opened by s1
+== ended 00000000-0000-4000-8000-000000000001
+== later 86400
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card, opened by s1
+== relaunch
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card, opened by s1
+== gone 00000000-0000-4000-8000-000000000001
+== later 259000
+== rows
+s1: no card
+== kept
+1 file, in a folder only you can open
+   00000000-0000-4000-8000-000000000001.json, only you can read it: {"at":"-345400s","folder":"~/code/acme-web","openedBy":"s1","sessionId":"00000000-0000-4000-8000-000000000001"}
+== later 1000
+== rows
+s1: no card
+== kept
+0 files, in a folder only you can open
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+start open-00000000-0000-4000-8000-000000000001: started as 00000000-0000-4000-8000-000000000001
+opened 00000000-0000-4000-8000-000000000001: who asked for it is forgotten, 3 days after it was last seen
+## a record that isn't one is left out as it's read, and names no row
+== row s1 repo
+== trusted main
+== ask s1 fix -
+shown on your row for the user's Open: a new tab in Own Terminal, in acme-web, with your words as its first message. Carry on meanwhile: nothing opens until they press Open there, and then Whozmove keeps that you asked for it, and shows its row with your family where it can
+== open s1
+== bad named
+put 00000000-0000-4000-8000-000000000091.json there
+== bad id
+put s 1.json there
+== bad self
+put 00000000-0000-4000-8000-000000000093.json there
+== bad folder
+put 00000000-0000-4000-8000-000000000094.json there
+== bad json
+put 00000000-0000-4000-8000-000000000095.json there
+== relaunch
+== listed 1
+== listed 99
+== rows
+s1: no card
+00000000-0000-4000-8000-000000000001: no card, opened by s1
+00000000-0000-4000-8000-000000000099: no card
+== logged
+s1 asked open-tab in acme-web: shown on its row
+s1: Open for its tab in acme-web: opened in Own Terminal as 00000000-0000-4000-8000-000000000001
+opened: 00000000-0000-4000-8000-000000000091.json isn't a record Whozmove kept of who opened a tab, so it's left out
+opened: 00000000-0000-4000-8000-000000000093.json isn't a record Whozmove kept of who opened a tab, so it's left out
+opened: 00000000-0000-4000-8000-000000000094.json isn't a record Whozmove kept of who opened a tab, so it's left out
+opened: 00000000-0000-4000-8000-000000000095.json isn't a record Whozmove kept of who opened a tab, so it's left out
+opened: s 1.json isn't a record Whozmove kept of who opened a tab, so it's left out
+start open-00000000-0000-4000-8000-000000000001: started as 00000000-0000-4000-8000-000000000001
+## the plain functions
+== cases
+== The terminal a tab opens in (TabTerminal)
+the asking session's, one Whozmove opens tabs in: Own Terminal
+an app that runs no command in a tab: Picked Terminal
+the asking session's, Whozmove opening no tabs there: Picked Terminal
+none it runs in: Picked Terminal
+no terminal at all: none
+== The folders a session may name (TabPlaces)
+in a repo with a worktree: ~/code/acme-web, ~/code/acme-web-worktrees/pay-148
+in that worktree: ~/code/acme-web, ~/code/acme-web-worktrees/pay-148
+outside git: ~/code/scratch
+no folder: 0
+== Its words (TabAskWords)
+trimmed: [Write the notes.]
+nothing but spaces: []
+not base64: []
+longer than a start carries: 50000 characters, as a start clips them: yes
+== A first message that would run as a command (TabWordsWhyNot)
+plain words: allowed
+a dash first: a tab's first message is words to the new session; it can't start with -, / or !
+a slash first: a tab's first message is words to the new session; it can't start with -, / or !
+a bang first: a tab's first message is words to the new session; it can't start with -, / or !
+a space, then a dash: a tab's first message is words to the new session; it can't start with -, / or !
+a dash in the middle: allowed
+== A record read back (OpenedRecordRead)
+whole, in its own file: read
+in a file named for another session: refused
+a session id that isn't a plain id: refused
+an asker that isn't a plain id: refused
+opened by itself: refused
+a folder that isn't a full path: refused
+no time: refused
+not a record: refused
+== When a record goes (OpenedGone)
+a second before 3 days since its session was seen: kept
+a second after: goes
+## and every run's panel.log
+first: panel.log has none of a word of an ask
+trust: panel.log has none of a word of an ask
+again: panel.log has none of a word of an ask
+fails: panel.log has none of a word of an ask
+locked: panel.log has none of a word of an ask
+opening: panel.log has none of a word of an ask
+giveup: panel.log has none of a word of an ask
+swapped: panel.log has none of a word of an ask
+swaptrust: panel.log has none of a word of an ask
+swapown: panel.log has none of a word of an ask
+where: panel.log has none of a word of an ask
+folders: panel.log has none of a word of an ask
+refused: panel.log has none of a word of an ask
+ended: panel.log has none of a word of an ask
+record: panel.log has none of a word of an ask
+bad: panel.log has none of a word of an ask

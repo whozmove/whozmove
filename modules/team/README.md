@@ -1,16 +1,17 @@
 # Team
 
-A team's groups and rows in the list. A session leading a team of other sessions for you can keep a team file in
-Whozmove's folder (`team/team.json`, laid out in docs/reference/team.md). With it, the list (one view for everyone,
-grouped by project) has the team's groups above the projects, in the same short rows as every other:
-- **the session you talk to**, when the file names one apart from the lead (`front`), on top, marked Chief, with Up
-  next at its end, and nothing else of the lead's; the lead right under it, unmarked, or in the group the file gives
-  it, as a member is, with the tag the file gives it;
-- **the lead** on top otherwise, marked Chief, saying how many jobs wait on you in one number, its dot as pressing as
-  the most pressing, and how many are at work; when it names the next thing for you to look at, that is its line under
-  its name, as a member's ask is, and the counts are on the team board;
-- the groups the file names and **its team** (among them when the file's order names Team, else after them), each
-  group folding as a project does, its header saying only its name; your own sessions stay under their projects;
+A team's rows in the list. A session leading a team of other sessions for you can keep a team file in Whozmove's
+folder (`team/team.json`, laid out in docs/reference/team.md). With it, the list (one view for everyone, grouped by
+project) has the team's rows in the same short rows as every other:
+- **the session you talk to**, when the file names one apart from the lead (`front`), on top above the projects, with
+  no header, marked Chief, with Up next at its end, and nothing else of the lead's; the lead under its project,
+  unmarked, with the tag the file gives it;
+- **the lead** marked Chief otherwise, under its project as your own sessions are, saying how many jobs wait on you in
+  one number, its dot as pressing as the most pressing, and how many are at work; when it names the next thing for you
+  to look at, that is its line under its name, as a member's ask is, and the counts are on the team board;
+- **its team**, each member right under the lead that leads it (`team.leads`), as every session another started is
+  (modules/started-by, whose count on the lead's line folds them), or in its area's row in its project; there are no
+  groups of the team's own;
 - on each row its name (a member's as the team names it), the tag the file gives it, marked with it as Chief is
   ("Design"), else what it looks after, its job's steps as a short track and its time;
 - a line under it: when the job waits on you, what's wanted in a few words (the whole ask is in the job's details,
@@ -23,15 +24,15 @@ grouped by project) has the team's groups above the projects, in the same short 
 
 Pointed at, a row with a job under way says who, the job, its step and since when; one whose job is queued or parked,
 or under way without steps, who, the job, where it stands and since when; the lead, what's next for you in full, its
-job and the counts in words. In each group the rows keep the list's order, newest first: nothing is lifted. A member's
-reply to the lead counts as read. Without the file, the list is its projects alone.
+job and the counts in words. The rows keep the list's order, newest first: nothing is lifted. A member's reply to the
+lead counts as read. Without the file, the list is its projects alone.
 
 ## Its pieces
 
 - `app/TeamModule.m`: its face for the core (contracts/Module.h).
   - It gives each row its place in the team (`team`, docs/reference/rows.md) in the work phase.
   - Working on Whozmove ▸ Show Teams (`readTeamFiles`, off until pressed): teams are for people working on Whozmove
-    until anyone can make one, so every team surface (a team's groups in the list, the Chief tag, Up next, Team Board,
+    until anyone can make one, so every team surface (the session you talk to on top, the Chief tag, Up next, Team Board,
     a lead's picks in One Task, the answering switches on a lead's row) comes from this module reading the file only
     while it's ticked. Unticked, the file isn't read: no row has a `team` and `teams` is empty. A print run reads the
     file whatever the switch says, except `--print-teams --switch-off`, which prints what there is with it off.
@@ -79,10 +80,9 @@ reply to the lead counts as read. Without the file, the list is its projects alo
     session on each member's row, running or ended, in for the recorded one among the sessions the lead leads, and in
     what's next for you, on a copy of the lead's place made each pass.
   - It reads a time the file gives in seconds or ms.
-  - It finds the group the file puts each member in (`group`), in the file's own words but never one that hides what
-    it says or Team, the group the rest of the team is in, the lead's too while it isn't the chief, and the groups' order
-    (`groups`, then A to Z), where Team may be named to place the rest of the team: then each member in no group
-    carries Team's place (`groupAt`).
+  - It reads no groups: the file's `group` on a member or the lead, and its `groups`, are read and ignored (a file that
+    still has them works), and a row carries no `group` or `groupAt`. The list shows no groups of the team's own: each
+    member sits under the lead that leads it.
   - It reads each member's `tag` (3 words and 30 characters at most, else none), and the lead's while it isn't the
     chief, and the name a member shows (`shown`). A tag is only a mark: it moves no row.
 - `page/team.js`: what the team adds to the list.
@@ -98,10 +98,10 @@ reply to the lead counts as read. Without the file, the list is its projects alo
     `alsoAsks`, else the one it's on), the one rule for its ask's line (`teamNote`) and for the job whose priority
     places a task its session hands you in One Task.
   - Plain functions:
-    - its groups above the projects (`core.topGroups`, `teamGroups`: the session you talk to, the lead unless the file
-      puts it in a group, and the file's own groups and Team in the file's order, each in the list's order, newest
-      first, with what's yours handed back as `rest` for its project, and an ended session in a member's folder in
-      neither, so it isn't shown);
+    - its place above the projects (`core.topGroups`, `teamGroups`: the session you talk to alone, with no header, and
+      everything else handed back as `rest` for its project, the lead and its members among it, each member then put
+      under its lead by the started-by module, a job waiting on you marked `waits`, and an ended session in a member's
+      folder in neither, so it isn't shown);
     - the counts (`teamCountsHTML`, how many wait in one number, its dot the most pressing look among them, and in
       words `teamCountsWords`, which names each priority), the second line (`teamNote`, `teamAskHTML`,
       drawn with the row part's `askLineHTML` as `teamAskLineHTML`, and where a job stands, `teamStatusNote` and
@@ -136,8 +136,8 @@ reply to the lead counts as read. Without the file, the list is its projects alo
   - A chat beside the folded panel (`row.chat`) is never brief: it's the row whole, so it says what's new (the reply, or
     what it asks), under a member's name in the team. Drawing it leaves what the list's row last showed as it was.
   - A row's dot is the list's, saying whose move it is (classify). A job
-    that waits on you shows on its line, its track and the counts, never on the dot, and counts on its folded group's
-    header (`waits`). Folded, a group hides all its rows, as every group does, and its header says how many wait on you.
+    that waits on you shows on its line, its track and the counts, never on the dot, and counts on its folded
+    project's header (`waits`), and keeps its row in view while its lead's helpers are folded (modules/started-by).
   - What a row shows for the first time counts as just shown (`showAgain`), so its Deploy waits before it takes a
     press: an ask's line that's new.
 - `page/areas.js`: a team's areas, in plain functions. A member in one of its project's areas (`team.area` and
@@ -162,10 +162,11 @@ reply to the lead counts as read. Without the file, the list is its projects alo
   (`workIdHTML`), and a job's details lead with the ticket's key, else the job's id, and say how long its step has
   waited on you ("Waiting on you for 22m").
 - `page/team.css`: the tag, the part, the track, the second line, a duplicate's line and the
-  counts, and the areas' count, fill, indent, empty line and the card's clash line, in the panel's tokens.
+  counts, and the areas' count, fill, indent (`--helper-indent`, as a session under the one that started it has),
+  empty line and the card's clash line, in the panel's tokens.
 - `module.json` lists them for tools/page.sh.
 
-`tests/test.sh` checks the groups, the counts, the notes, the tracks and a row as it's drawn (`page-cases.js`, with the
+`tests/test.sh` checks what goes on top, the counts, the notes, the tracks and a row as it's drawn (`page-cases.js`, with the
 page's scripts), and who holds a member's seat for sample cases (`seats-cases.json`, through `--print-seats`). What the
 app reads from a sample team file, and the seats it gives the sample sessions, are checked with the rows
 (tests/rows.sh).
@@ -186,19 +187,21 @@ app reads from a sample team file, and the seats it gives the sample sessions, a
   you something, you're on it or have just pressed it, or it edited that checkout after the member did, as the member's
   own row stands for that folder.
 - **No flows of its own.** The panel draws a job's steps as the file gives them. A job without them shows no track.
-- **Only the file says who's on the team,** and where each works. Claude Code doesn't record which session started a
-  `claude` in another terminal, so the panel never works a team out from the sessions it sees: it only seats one of
+- **Only the file says who's on the team,** and where each works. A teammate in a pane of its own has arguments that
+  name its lead, but the file says which member holds which job and seat, and sessions on a team may be opened any way
+  (in a tab, a window, or by hand), so the panel never works a team out from the sessions it sees: it only seats one of
   them in a member's own workspace.
 - **The session you talk to gets no power.** Marked Chief, it is never among the sessions the lead leads, nor answered
   for, nor what Take Me There opens: everything that runs the team stays the lead's.
-- **A team adds groups, never changes a row.** Every row is the list's short row with or without the file; the team
-  adds its groups above the projects, its words on its own rows, and that a member's reply to the lead isn't yours to
+- **A team adds no groups, and never changes a row.** Every row is the list's short row with or without the file; the
+  team puts the session you talk to above the projects, its words on its own rows, and that a member's reply to the
+  lead isn't yours to
   read, nor a reply in an earlier conversation that has ended in a member's folder. Its areas add a row of their own
   in their project for several sessions, name a session alone in one for its area (its part and tag giving way), and
   keep a ticket's tag on their rows to its key: what the session is and does stays its own.
 - **An area is only a view of its sessions.** Its row with several sessions has no controls, numbers or Deploy of its
   own, and acts only for the session it speaks for; every session in it keeps its whole row, shown under it while it's
   open. A session alone in its area is its own row, named for the area.
-- **Newest first in every group.** The team's groups keep the list's order (placeRows), nothing lifted for waiting on
-  you: its bubble, its dot and the count beside the pawn say so. An area's row goes where its newest session would;
+- **Newest first.** The team's rows keep the list's order (placeRows), nothing lifted for waiting on you: its bubble,
+  its dot and the count beside the pawn say so; a member goes where its lead's family is placed (modules/started-by). An area's row goes where its newest session would;
   while it's open, the session whose ask its row showed comes first under it, so that ask lands where you saw it.

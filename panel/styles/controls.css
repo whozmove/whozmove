@@ -73,8 +73,9 @@ stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
                         border-radius: var(--radius-control); color: var(--text); border: 1px solid var(--button-edge);
                         background: var(--button); }
 .button.is-hover, .perm button.is-hover { background: var(--button-hover); }
-/* The mark for what takes you out of the panel (icons.js's OUT_ICON), after a button's words (Take Me There). */
-.button > .out-icon { margin-left: 5px; vertical-align: -1px; }
+/* The mark for what takes you out of the panel (icons.js's OUT_ICON), after a button's words (Take Me There), a card's
+   as a note's. */
+.button > .out-icon, .perm button > .out-icon { margin-left: var(--mark-gap); vertical-align: -1px; }
 /* While it can't be pressed yet, it waits, faded. */
 .button:disabled { opacity: .4; }
 /* The main one, the panel's opposite: light on the dark panel, with dark words (a request's Allow, Open the Map, Move

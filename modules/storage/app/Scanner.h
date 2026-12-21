@@ -56,15 +56,17 @@
 @end
 
 // For the tests: the folder in $HOME measured as the map measures your home folder, each item with what keeps it from
-// going, if anything, given the folders agents are at work in ({folder: who}).
-NSDictionary *MapOfHome(NSDictionary<NSString *, NSString *> *busy);
+// going, if anything, given the folders agents are at work in ({folder: who}); `toolsNotKnown` as if macOS couldn't yet
+// be asked whether Apple's developer tools are in.
+NSDictionary *MapOfHome(NSDictionary<NSString *, NSString *> *busy, BOOL toolsNotKnown);
 // For the tests: Clean up's list for the folder in $HOME, measured as the map measures your home folder, given the
 // folders agents are at work in and the checkouts the sessions are in; and as it is from the first pass alone, before
-// the first map, the usual places only. No tool is asked anything.
-NSDictionary *CleanUpOfHome(NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *checkouts);
+// the first map, the usual places only. No tool is asked anything. `toolsNotKnown` as for MapOfHome.
+NSDictionary *CleanUpOfHome(NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *checkouts,
+                            BOOL toolsNotKnown);
 NSDictionary *UsualCleanUpOfHome(NSDictionary<NSString *, NSString *> *busy);
 // For the tests: what cleaning those ids of that list does, step by step and at the end ({steps, result}), moving into
 // the folder `standIn` in place of the Trash, and running no tool; `stale` as if the map were measured again since,
 // and `linked`, a folder in $HOME moved aside once the map is measured and a link to it put in its place.
 NSDictionary *CleanOfHome(NSString *standIn, NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *ids,
-                          BOOL stale, NSString *linked);
+                          BOOL stale, NSString *linked, BOOL toolsNotKnown);

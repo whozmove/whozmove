@@ -11,7 +11,8 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   into, until a click anywhere else in the panel, the panel folding or turning over, or the site going; and while a
   request or a question in the list, or in a place beside it where rows are drawn (`core.keyPlaces`: the chats beside
   the folded panel, while the chat is out where it can be seen), or a note to keep on how a project works (its Keep It
-  card, where Return is Keep It and a number key does nothing), has been pressed (`core.keyCards`, `heldCard` in the
+  card, where Return is Keep It and a number key does nothing), or a session's ask for a new tab (its Open a Tab card,
+  where Return is Open), has been pressed (`core.keyCards`, `heldCard` in the
   keyboard part), but where the press answers it, until it's answered or gone, Esc, or a press anywhere else, so
   Return answers it there and not Claude's own copy of it in the app in front. Only the copy pressed has the keys, in
   the place it was pressed in, and shows it. And while the view beside the list (the reader, One Task) has been
@@ -141,10 +142,11 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   and `state.placed` in panel.js; `noteSeen:` in parts/focus/app/Focus.m): what a session is (a request, working, a
   reply you haven't read, however old, one you have, or idle a day after the last message or the last time you were on
   it) is kept apart from where its row is shown. What it is shows on its dot; where it's shown is one view for everyone
-  (`listGroups` in whose-move.js): a module's groups on top (`core.topGroups`, a team's chief, its groups and
-  its team), then every project, A to Z, so they never move, each group's rows newest message first, as a chat app's (a
+  (`listGroups` in whose-move.js): a module's groups on top (`core.topGroups`, the session you talk to when a
+  team has one), then every project, A to Z, so they never move, each group's rows newest message first, as a chat app's (a
   team's area is one row in its project, put where its newest session would be, its sessions under it while it's open,
-  the one whose ask it shows first, areas.js): a
+  the one whose ask it shows first, areas.js; and each main session with the sessions it started right under it, the
+  family placed by the newest message among them, started-by.js): a
   reply, a request coming or your message takes its row to the top of its group, and a working row sorts by when its
   turn began, so its steps never move it and two working agents don't trade places with every step. Only the idle rows
   go below the rest (`quiet`), so a reply you haven't read never sits under one you were done with. Nothing is lifted

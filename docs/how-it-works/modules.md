@@ -110,16 +110,16 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
   does, it says by the protocols it adopts beside it, one for each part of the panel that uses it: `AgentWork` (what a
   session edited, and its PRs), `AgentCommands` (its menus' choices, the commands that make them, and whether one took),
   `AgentPrompt` (a command typed into a session's prompt while keeping your draft, and when that's safe), `AgentUsage`
-  (your plan's usage), `AgentStarts` (a new session's command, an ended one's, and folder trust), `AgentInstall`
-  (Whozmove's hooks put into it, and kept up to date, and the sessions that started before they went in, which reload
-  them with its own command), `AgentVoice` (whether a process recording from the microphone is one of its sessions
-  taking your voice), `AgentRecords` (where it keeps what its sessions were told and read, which Keys looks in, and its
-  command that clears a project's) and `AgentConversations` (every conversation it keeps, the files each is made of, and
-  ending an open one, for Sessions). It also says which session a process of its is (`sessionOfProcess:`), why that
-  process can't ask the panel things in the session's name, when it doesn't run the agent's own program
-  (`whyNotAsker:`), and why a session's process can't ask for something that only shows you something now
-  (`whyNot:speakFrom:`), for what a session asks the panel. The core finds the agent that runs a row (`agentOf:`), so
-  nothing else reaches into one: there's one, Claude Code, for now.
+  (your plan's usage), `AgentStarts` (a new session's command, an ended one's, one's with no tab of its own, and folder
+  trust), `AgentInstall` (Whozmove's hooks put into it, and kept up to date, and the sessions that started before they
+  went in, which reload them with its own command), `AgentVoice` (whether a process recording from the microphone is
+  one of its sessions taking your voice), `AgentRecords` (where it keeps what its sessions were told and read, which
+  Keys looks in, and its command that clears a project's) and `AgentConversations` (every conversation it keeps, the
+  files each is made of, and ending an open one, for Sessions). It also says which session a process of its is
+  (`sessionOfProcess:`), why that process can't ask the panel things in the session's name, when it doesn't run the
+  agent's own program (`whyNotAsker:`), and why a session's process can't ask for something that only shows you
+  something now (`whyNot:speakFrom:`), for what a session asks the panel. The core finds the agent that runs a row
+  (`agentOf:`), so nothing else reaches into one: there's one, Claude Code, for now.
 - On the page, a module's scripts only register as they load, in the lists parts/bridge/page/modules.js keeps, and the
   core runs them; a module never calls another's functions or reads its state. Its own state goes on the page's state
   with `moduleState`, which refuses a key another has. What it can plug in:
@@ -143,7 +143,9 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
     bottom line, all known before
     the title line's are asked, so a part with one place to go goes in one; and just before that end, what stays on
     the bottom line whatever the end does, `placeStays`, asked only there, as Deploy's address), its card under the chat (`core.rowCards`, the most pressing showing, each the others' place
-    when they want it), and the row's note, said in its work line's place (`core.rowNotes`), or on a line of its own
+    when they want it; `cardWantsRow(s, kind)` says whether any waiting for your answer wants a session's row now, drawn or not,
+    leaving out a card marked `tells`, which only tells you something, for a module that keeps a row out of view and
+    must not hide one whose card waits for you), and the row's note, said in its work line's place (`core.rowNotes`), or on a line of its own
     with `line` (an ask line, `askLineHTML`), one in your move's colour giving way to any other; and, as every row in
     the list is shown briefly (the row part's `row.brief`: its title line, Claude's line only where nothing else says
     it, its card and its note), a name of the module's for it, `row.name`;

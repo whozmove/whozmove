@@ -74,6 +74,15 @@ NSString *NewestTitle(NSData *chunk, NSUInteger end);
 NSString *NewestCustomTitle(NSData *chunk, NSUInteger end);
 double LatestMessageAt(NSData *chunk, NSUInteger end);
 
+// How a chunk of a session's transcript (its end: the first line may be cut, and is skipped) ends, for a session that
+// may show another running in the background, or have moved there itself: {shows: <job id>} when its last word is the
+// local_command line saying it opened that one there (kClaudeCodeShowsBackground), with no message after it;
+// {continuedIn: <session id>} when a continued-in line comes after its last message; else nil.
+NSDictionary *TranscriptEnding(NSData *chunk);
+// TranscriptEnding of a session's transcript, by its id: its path looked for once and kept (looked for again every 30s
+// while there's none), and its last 64 KB read again only once the file's size has changed. On any thread.
+NSDictionary *HowTranscriptEnds(NSString *sessionId);
+
 // Follows the listed sessions' transcripts, reading only what's new each time.
 @interface Transcripts : NSObject
 // Every listed session, running or not; set on every tick.

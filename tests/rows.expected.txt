@@ -9,6 +9,82 @@
       "tokens": 0,
       "window": 200000
     },
+    "alsoOpen": [
+      {
+        "busy": false,
+        "entrypoint": "cli",
+        "movedOn": true,
+        "paused": false,
+        "pid": "pid",
+        "procStart": "start-s-moved-interactive",
+        "sessionId": "s-moved"
+      }
+    ],
+    "cwd": "T/away",
+    "entrypoint": "cli",
+    "messageAt": "now-5m",
+    "name": "planner",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d-bg",
+    "prs": [],
+    "sessionId": "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "status": "busy",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/away",
+    "entrypoint": "cli",
+    "name": "bad job",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-badjob00-0000-4000-8000-000000000000-bg",
+    "prs": [],
+    "sessionId": "badjob00-0000-4000-8000-000000000000",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/started",
+    "entrypoint": "cli",
+    "name": "Run the cart tests",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-cafe1234-0000-4000-8000-0000000000aa",
+    "prs": [],
+    "sessionId": "cafe1234-0000-4000-8000-0000000000aa",
+    "startedBy": "s-lead",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
     "cwd": "T/studio-alone",
     "entrypoint": "cli",
     "messageAt": "now-410m",
@@ -52,8 +128,6 @@
         },
         "working": 0
       },
-      "group": "Reviewers",
-      "groupAt": 0,
       "leads": [
         "k-lo"
       ],
@@ -264,7 +338,6 @@
     "status": "closed",
     "statusUpdatedAt": "now-420m",
     "team": {
-      "groupAt": 1,
       "name": "Lo",
       "part": "build",
       "role": "member"
@@ -1128,6 +1201,28 @@
       "tokens": 0,
       "window": 200000
     },
+    "cwd": "T/started",
+    "entrypoint": "sdk-cli",
+    "name": "check the receipts",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-child",
+    "prs": [],
+    "sessionId": "s-child",
+    "startedBy": "s-lead",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
     "changes": {
       "added": 15,
       "all": {
@@ -1340,6 +1435,81 @@
     "statusUpdatedAt": "now-30m"
   },
   {
+    "activityAt": "now-40m",
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "changes": {
+      "added": 0,
+      "all": {
+        "added": 3,
+        "files": 2,
+        "removed": 0,
+        "staged": {
+          "added": 0,
+          "files": 0,
+          "removed": 0
+        },
+        "unstaged": {
+          "added": 3,
+          "files": 2,
+          "removed": 0
+        }
+      },
+      "complete": true,
+      "files": [],
+      "known": true,
+      "parts": {
+        "outside": [
+          2,
+          0
+        ],
+        "short": [
+          1,
+          0
+        ]
+      },
+      "removed": 0,
+      "v": "v"
+    },
+    "checkout": {
+      "ahead": 0,
+      "aheadOfBase": 0,
+      "base": "main",
+      "baseRef": "main",
+      "behind": 0,
+      "changes": 1,
+      "checkedAt": "now-0m",
+      "filesPartly": 0,
+      "filesStaged": 0,
+      "filesUnstaged": 1,
+      "headAt": "headAt",
+      "newFiles": 1,
+      "remotes": 0,
+      "upstream": false
+    },
+    "cwd": "T/repo",
+    "entrypoint": "claude-desktop",
+    "git": {
+      "branch": "main",
+      "root": "T/repo"
+    },
+    "hostSessionId": "local_deskhelp",
+    "name": "Desk helper",
+    "pid": 0,
+    "prs": [],
+    "sessionId": "s-deskhelp",
+    "startedBy": "s-desk",
+    "status": "closed",
+    "statusUpdatedAt": "now-40m"
+  },
+  {
     "agent": {
       "compactWindow": 800000,
       "effort": "medium",
@@ -1363,6 +1533,28 @@
     "sessionId": "s-halt",
     "status": "idle",
     "statusUpdatedAt": "now-40m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/away",
+    "entrypoint": "cli",
+    "messageAt": "now-5m",
+    "name": "handed on",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-handed-interactive",
+    "prs": [],
+    "sessionId": "s-handed",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
   },
   {
     "agent": {
@@ -1469,6 +1661,28 @@
       "tokens": 0,
       "window": 200000
     },
+    "cwd": "T/started",
+    "entrypoint": "cli",
+    "messageAt": "now-5m",
+    "name": "fix the totals",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-lead",
+    "prs": [],
+    "sessionId": "s-lead",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
     "background": [
       {
         "holds": true,
@@ -1494,6 +1708,49 @@
     "sessionId": "s-long",
     "status": "idle",
     "statusUpdatedAt": "now-3m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/started",
+    "entrypoint": "cli",
+    "name": "started-3f",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-loose",
+    "prs": [],
+    "sessionId": "s-loose",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/started",
+    "entrypoint": "cli",
+    "name": "reviewer",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-mate",
+    "prs": [],
+    "sessionId": "s-mate",
+    "startedBy": "s-lead",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
   },
   {
     "agent": {
@@ -1706,6 +1963,28 @@
       "project": "T/repo",
       "role": "member"
     }
+  },
+  {
+    "agent": {
+      "compactWindow": 800000,
+      "effort": "medium",
+      "mode": "default",
+      "model": "claude-sonnet-5-5",
+      "today": 0,
+      "tokens": 0,
+      "window": 200000
+    },
+    "cwd": "T/started",
+    "entrypoint": "cli",
+    "name": "payments-check",
+    "noCompact": true,
+    "pid": "pid",
+    "procStart": "start-s-renamed",
+    "prs": [],
+    "sessionId": "s-renamed",
+    "startedBy": "s-lead",
+    "status": "idle",
+    "statusUpdatedAt": "now-2m"
   },
   {
     "agent": {
@@ -2020,8 +2299,6 @@
     "status": "busy",
     "statusUpdatedAt": "now-15m",
     "team": {
-      "group": "Reviewers",
-      "groupAt": 0,
       "job": {
         "at": "build",
         "holds": 0,
@@ -2186,8 +2463,6 @@
         "short": "Try the search box",
         "title": "Search box"
       },
-      "group": "Writers",
-      "groupAt": 1,
       "job": {
         "at": "build",
         "holds": 0,
@@ -2307,6 +2582,16 @@ requests left in asks: aaaa1111.json bbbb2222.json dddd4444.json
       "terminal": "sample",
       "transcript": "T/.claude/projects/p/s-halt.jsonl"
     },
+    "s-handed": {
+      "activeAt": "now-5m",
+      "cwd": "T/away",
+      "name": "handed on",
+      "pid": "pid",
+      "procStart": "start-s-handed-interactive",
+      "sessionId": "s-handed",
+      "terminal": "sample",
+      "transcript": "T/.claude/projects/away/s-handed.jsonl"
+    },
     "s-idle": {
       "activeAt": "now-0m",
       "cwd": "T/idle",
@@ -2316,6 +2601,16 @@ requests left in asks: aaaa1111.json bbbb2222.json dddd4444.json
       "sessionId": "s-idle",
       "terminal": "sample",
       "transcript": "T/.claude/projects/p/s-idle.jsonl"
+    },
+    "s-lead": {
+      "activeAt": "now-5m",
+      "cwd": "T/started",
+      "name": "fix the totals",
+      "pid": "pid",
+      "procStart": "start-s-lead",
+      "sessionId": "s-lead",
+      "terminal": "sample",
+      "transcript": "T/.claude/projects/started/s-lead.jsonl"
     },
     "s-long": {
       "activeAt": "now-3m",
@@ -2387,7 +2682,9 @@ requests left in asks: aaaa1111.json bbbb2222.json dddd4444.json
     }
   },
   "left": [
-    "k-cleared"
+    "k-cleared",
+    "s-moved",
+    "s-view"
   ],
   "stale": [
     "k-no-transcript",
@@ -2395,10 +2692,94 @@ requests left in asks: aaaa1111.json bbbb2222.json dddd4444.json
     "s-closed"
   ]
 }
-files kept in the sample home after the runs: broken.json k-alone.json k-behind.json k-cleared.json k-desk-own.json k-desk.json k-fern.json k-folder-gone.json k-ghostty.json k-iterm.json k-ivy.json k-lo.json k-misnamed.json k-next-ask.json k-next-low.json k-next-odd.json k-next-same.json k-no-transcript.json k-old.json k-sage.json k-terminal.json k-unseated.json k-visits.json k-vscode.json s-closed.json s-term.json 
+files kept in the sample home after the runs: broken.json k-alone.json k-behind.json k-cleared.json k-desk-own.json k-desk.json k-fern.json k-folder-gone.json k-ghostty.json k-iterm.json k-ivy.json k-lo.json k-misnamed.json k-next-ask.json k-next-low.json k-next-odd.json k-next-same.json k-no-transcript.json k-old.json k-sage.json k-terminal.json k-unseated.json k-visits.json k-vscode.json s-closed.json s-moved.json s-term.json s-view.json 
 == Each terminal session: why keys can't go into it now (null: they can), and the Shift+Tabs its mode menu
    would type (null: not offered)
 {
+  "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : "session has no tab of its own",
+    "whyNotType" : {
+      "card" : "It runs in the background: use the tab that shows it (press its row)",
+      "log" : "session has no tab of its own"
+    }
+  },
+  "badjob00-0000-4000-8000-000000000000" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : "session has no tab of its own",
+    "whyNotType" : {
+      "card" : "It runs in the background: use the tab that shows it (press its row)",
+      "log" : "session has no tab of its own"
+    }
+  },
+  "cafe1234-0000-4000-8000-0000000000aa" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : "session has no tab of its own",
+    "whyNotType" : {
+      "card" : "It runs in the background: use the tab that shows it (press its row)",
+      "log" : "session has no tab of its own"
+    }
+  },
   "k-alone" : {
     "mode" : "default",
     "possibleCycles" : [
@@ -3117,6 +3498,31 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "whyNotEditDraft" : null,
     "whyNotType" : null
   },
+  "s-child" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
+  },
   "s-clone" : {
     "mode" : "default",
     "possibleCycles" : [
@@ -3169,6 +3575,31 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "card" : "It's paused in its terminal: bring it back with fg first",
       "log" : "session is paused"
     }
+  },
+  "s-handed" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
   },
   "s-idle" : {
     "mode" : "default",
@@ -3223,7 +3654,82 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "whyNotEditDraft" : null,
     "whyNotType" : null
   },
+  "s-lead" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
+  },
   "s-long" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
+  },
+  "s-loose" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
+  },
+  "s-mate" : {
     "mode" : "default",
     "possibleCycles" : [
       [
@@ -3302,6 +3808,31 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     }
   },
   "s-pim" : {
+    "mode" : "default",
+    "possibleCycles" : [
+      [
+        "default",
+        "acceptEdits",
+        "plan",
+        "auto"
+      ],
+      [
+        "default",
+        "acceptEdits",
+        "plan"
+      ]
+    ],
+    "presses" : {
+      "acceptEdits" : 1,
+      "auto" : null,
+      "bypassPermissions" : null,
+      "default" : null,
+      "plan" : 2
+    },
+    "whyNotEditDraft" : null,
+    "whyNotType" : null
+  },
+  "s-renamed" : {
     "mode" : "default",
     "possibleCycles" : [
       [
@@ -3511,6 +4042,27 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     }
   },
   "as found" : {
+    "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : {
+      "ask" : "It runs in the background: use the tab that shows it (press its row)",
+      "compact" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick effort" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick mode" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick model" : "It runs in the background: use the tab that shows it (press its row)"
+    },
+    "badjob00-0000-4000-8000-000000000000" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick mode" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick model" : "It runs in the background: use the tab that shows it (press its row)"
+    },
+    "cafe1234-0000-4000-8000-0000000000aa" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick mode" : "It runs in the background: use the tab that shows it (press its row)",
+      "pick model" : "It runs in the background: use the tab that shows it (press its row)"
+    },
     "k-alone" : {
       "ask" : "It isn't running: press its row to open it again",
       "compact" : "It isn't running: press its row to open it again",
@@ -3700,6 +4252,13 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "pick mode" : "It's open elsewhere too: change its mode in the terminal",
       "pick model" : null
     },
+    "s-child" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
+    },
     "s-clone" : {
       "ask" : null,
       "compact" : null,
@@ -3721,12 +4280,26 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "pick mode" : "Send this conversation's first message in Claude first",
       "pick model" : "Send this conversation's first message in Claude first"
     },
+    "s-deskhelp" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : "Send this conversation's first message in Claude first",
+      "pick mode" : "Send this conversation's first message in Claude first",
+      "pick model" : "Send this conversation's first message in Claude first"
+    },
     "s-halt" : {
       "ask" : "It's paused in its terminal: bring it back with fg first",
       "compact" : "It's paused in its terminal: bring it back with fg first",
       "pick effort" : "It's paused in its terminal: bring it back with fg first",
       "pick mode" : "It's paused in its terminal: bring it back with fg first",
       "pick model" : "It's paused in its terminal: bring it back with fg first"
+    },
+    "s-handed" : {
+      "ask" : null,
+      "compact" : null,
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
     },
     "s-idle" : {
       "ask" : "It's open more than once: close all but one first",
@@ -3742,9 +4315,30 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "pick mode" : null,
       "pick model" : null
     },
+    "s-lead" : {
+      "ask" : null,
+      "compact" : null,
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
+    },
     "s-long" : {
       "ask" : null,
       "compact" : null,
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
+    },
+    "s-loose" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
+    },
+    "s-mate" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
       "pick effort" : null,
       "pick mode" : null,
       "pick model" : null
@@ -3764,6 +4358,13 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
       "pick model" : null
     },
     "s-pim" : {
+      "ask" : "Send this conversation's first message first",
+      "compact" : "Send this conversation's first message first",
+      "pick effort" : null,
+      "pick mode" : null,
+      "pick model" : null
+    },
+    "s-renamed" : {
       "ask" : "Send this conversation's first message first",
       "compact" : "Send this conversation's first message first",
       "pick effort" : null,
@@ -3807,6 +4408,9 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     }
   },
   "Don't Wait on Me" : {
+    "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "badjob00-0000-4000-8000-000000000000" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "cafe1234-0000-4000-8000-0000000000aa" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "k-alone" : "Can be turned on while the session runs",
     "k-behind" : "Can be turned on while the session runs",
     "k-desk" : "Can be turned on while the session runs",
@@ -3834,14 +4438,20 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "s-ask" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-bg" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-both" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-child" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-clone" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-halt" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-handed" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-idle" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-ivy" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-lead" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-long" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-loose" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-mate" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-near" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-odd" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-pim" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
+    "s-renamed" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-shell" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-term" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
     "s-topic" : "Questions and requests no one answers in 5 minutes go, and Claude carries on",
@@ -3849,6 +4459,9 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "s-wt" : "Questions and requests no one answers in 5 minutes go, and Claude carries on"
   },
   "Let It Deploy" : {
+    "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : "Set up Deploy for this project first · Set Up Deploy…",
+    "badjob00-0000-4000-8000-000000000000" : "Set up Deploy for this project first · Set Up Deploy…",
+    "cafe1234-0000-4000-8000-0000000000aa" : "Set up Deploy for this project first · Set Up Deploy…",
     "k-alone" : "Can be turned on while the session runs · Set Up Deploy…",
     "k-behind" : "Can be turned on while the session runs · Set Up Deploy…",
     "k-desk" : "Can be turned on while the session runs · Set Up Deploy…",
@@ -3876,16 +4489,23 @@ files kept in the sample home after the runs: broken.json k-alone.json k-behind.
     "s-ask" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-bg" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-both" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-child" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-clone" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-closed" : "Can be turned on while the session runs · Set Up Deploy…",
     "s-desk" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-deskhelp" : "Can be turned on while the session runs · Set Up Deploy…",
     "s-halt" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-handed" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-idle" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-ivy" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-lead" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-long" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-loose" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-mate" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-near" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-odd" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-pim" : "Set up Deploy for this project first · Set Up Deploy…",
+    "s-renamed" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-shell" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-term" : "Set up Deploy for this project first · Set Up Deploy…",
     "s-topic" : "Set up Deploy for this project first · Set Up Deploy…",
@@ -4203,6 +4823,28 @@ moments, 60 and 100 kept, a read begun at 65: 100, not read at 70
 moments, 60 kept, a read begun at 60: none, not read at 70
 moments, 100 kept, a read begun at 65, 50 asked for: 100, not read at 70
 moments, none: none, not read at 70
+== A look at Apple's developer tools that couldn't ask macOS isn't taken for "none installed": it asks again
+   within seconds, then less often, where an answer holds 5 minutes
+the run couldn't start: couldn't ask
+the run said nothing in time: couldn't ask
+it was stopped by a signal (status 137): couldn't ask
+Whozmove Helper lost track of it (status 127): couldn't ask
+it exited with status 2 and no output: no developer tools
+it named a folder that isn't absolute: no developer tools
+it named a folder with no git: no developer tools
+it named a folder with a git: found its git
+asked again after 0 asks in a row that couldn't ask: 300s
+asked again after 1 ask in a row that couldn't ask: 10s
+asked again after 2 asks in a row that couldn't ask: 20s
+asked again after 3 asks in a row that couldn't ask: 40s
+asked again after 4 asks in a row that couldn't ask: 80s
+asked again after 5 asks in a row that couldn't ask: 160s
+asked again after 6 asks in a row that couldn't ask: 300s
+asked again after 7 asks in a row that couldn't ask: 300s
+asked again after 8 asks in a row that couldn't ask: 300s
+a first ask that couldn't run, then the tools found: 0s couldn't ask, 10s found its git
+three that couldn't, then none installed, which holds: 0s couldn't ask, 10s couldn't ask, 30s couldn't ask, 70s no developer tools, 370s no developer tools, 670s no developer tools
+a helper that never answers: 0s couldn't ask, 10s couldn't ask, 30s couldn't ask, 70s couldn't ask, 150s couldn't ask, 310s couldn't ask, 610s couldn't ask, 910s couldn't ask
 == A press whose result shows only on its row reads the rows at once, so with nothing at work it doesn't wait
    for the next few seconds' read; what the page sends by itself reads nothing
 Use It or Not Now on a ticket's card: the rows read at once
@@ -4323,6 +4965,9 @@ panel.log says "Whozmove pressed, typed, opened and sent nothing in other apps: 
 == Each session: why its next steps and its Deploy wait now (null: they don't), for its own agent or another
    at work in the same checkout
 {
+  "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : "These wait until the agent is done",
+  "badjob00-0000-4000-8000-000000000000" : "These wait until the agent in “planner” is done",
+  "cafe1234-0000-4000-8000-0000000000aa" : null,
   "k-alone" : null,
   "k-behind" : null,
   "k-desk" : null,
@@ -4350,16 +4995,23 @@ panel.log says "Whozmove pressed, typed, opened and sent nothing in other apps: 
   "s-ask" : "These wait until the agent is done",
   "s-bg" : "These wait until the 3 agents in the background are done (type \/tasks in the session to stop one sooner)",
   "s-both" : null,
+  "s-child" : null,
   "s-clone" : "These wait until the agent in “clone” is done",
   "s-closed" : null,
   "s-desk" : null,
+  "s-deskhelp" : null,
   "s-halt" : "These wait until the agent in “review the app” is done",
+  "s-handed" : "These wait until the agent in “planner” is done",
   "s-idle" : "These wait until the agent in “review the app” is done",
   "s-ivy" : null,
+  "s-lead" : null,
   "s-long" : "These wait until “Write the search box tests and check…” is done in the background (type \/tasks in the session to stop it sooner)",
+  "s-loose" : null,
+  "s-mate" : null,
   "s-near" : "These wait until the agent in “plan the trip” is done",
   "s-odd" : "These wait until the agent in “review the app” is done",
   "s-pim" : null,
+  "s-renamed" : null,
   "s-shell" : "These wait until the agent in “review the app” is done",
   "s-term" : "These wait until the agent is done",
   "s-topic" : "These wait until the agent is done",
@@ -6361,3 +7013,149 @@ a pick for Tam by name reaches ['k-tam-later']
 Take Me There on Tam's job: {"session":"k-tam-later","again":true,"name":"Tam","why":"Tam has stopped"}
 == Without the team file: no row has a place in a team, nor a mark
 rows with a place: []
+== Whether a Ghostty tab's title is the command line of a process showing a session in the background, as its
+   shell titles a tab its program leaves untitled
+"claude attach abcd1234" for [/opt/x/claude, attach, abcd1234]: yes
+"claude attach abcd1234" for [node, /opt/x/cli.js, attach, abcd1234]: yes
+"anything abcd1234" for [/opt/x/claude, attach, abcd1234]: no
+"claude attach abcd1235" for [/opt/x/claude, attach, abcd1234]: no
+"" for [/opt/x/claude, attach, abcd1234]: no
+"claude attach abcd1234" for []: no
+"claude attach abcd1234 now" for [/opt/x/claude, attach, abcd1234]: no
+== Sessions running in the background: which job a command line shows, how a transcript ending shows one or
+   moves on, and for each in the sample home what shows it (newest first: a press brings it forward), its old
+   copies, the command a new tab shows it with, why it can't be ended or typed into, and End and Close the other
+   copy pressed on it, with what still runs after. Last, as that stops the old copy's stand-in
+{
+  "attached" : [
+    {
+      "arguments" : "claude attach abcd1234",
+      "job" : "abcd1234"
+    },
+    {
+      "arguments" : "claude attach ABCD1234",
+      "job" : null
+    },
+    {
+      "arguments" : "claude attach abcd123",
+      "job" : null
+    },
+    {
+      "arguments" : "claude attach abcd1234;x",
+      "job" : null
+    },
+    {
+      "arguments" : "attach abcd1234",
+      "job" : null
+    },
+    {
+      "arguments" : "claude attach",
+      "job" : null
+    },
+    {
+      "arguments" : "claude logs abcd1234",
+      "job" : null
+    }
+  ],
+  "background" : {
+    "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : {
+      "movedOn" : [
+        {
+          "busy" : false,
+          "sessionId" : "s-moved"
+        }
+      ],
+      "showCommand" : "claude attach abcd1234",
+      "shownBy" : [
+        {
+          "inItsFolder" : true,
+          "process" : "claude attach abcd1234"
+        },
+        {
+          "inItsFolder" : true,
+          "process" : "claude same-id"
+        },
+        {
+          "inItsFolder" : true,
+          "process" : "claude view"
+        }
+      ],
+      "wayPastNotShown" : null,
+      "whyNotEnd" : "It runs in the background: end it with claude stop abcd1234",
+      "whyNotShow" : null,
+      "whyNotType" : "It runs in the background: use the tab that shows it (press its row)"
+    },
+    "badjob00-0000-4000-8000-000000000000" : {
+      "movedOn" : [
+
+      ],
+      "showCommand" : null,
+      "shownBy" : [
+
+      ],
+      "wayPastNotShown" : {
+        "go" : "findInBackground",
+        "runs" : "claude agents",
+        "way" : "Find Its Id in a New Tab"
+      },
+      "whyNotEnd" : "It runs in the background: end it with claude stop and the id claude agents shows for it",
+      "whyNotShow" : "It runs in the background: find its id with claude agents, then show it with claude attach and that id",
+      "whyNotType" : "It runs in the background: use the tab that shows it (press its row)"
+    },
+    "cafe1234-0000-4000-8000-0000000000aa" : {
+      "movedOn" : [
+
+      ],
+      "showCommand" : "claude attach cafe1234",
+      "shownBy" : [
+
+      ],
+      "wayPastNotShown" : null,
+      "whyNotEnd" : "It runs in the background: end it with claude stop cafe1234",
+      "whyNotShow" : null,
+      "whyNotType" : "It runs in the background: use the tab that shows it (press its row)"
+    }
+  },
+  "closeCopy" : {
+    "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d" : {
+      "closed" : 1,
+      "end" : "It runs in the background: end it with claude stop abcd1234",
+      "running after" : {
+        "claude attach abcd1234" : true,
+        "claude moved" : false,
+        "claude same-id" : true,
+        "claude view" : true,
+        "its own" : true
+      },
+      "why" : null
+    },
+    "badjob00-0000-4000-8000-000000000000" : {
+      "closed" : 0,
+      "end" : "It runs in the background: end it with claude stop and the id claude agents shows for it",
+      "running after" : {
+        "its own" : true
+      },
+      "why" : "There's no other copy in a terminal to close"
+    },
+    "cafe1234-0000-4000-8000-0000000000aa" : {
+      "closed" : 0,
+      "end" : "It runs in the background: end it with claude stop cafe1234",
+      "running after" : {
+        "its own" : true
+      },
+      "why" : "There's no other copy in a terminal to close"
+    }
+  },
+  "endings" : {
+    "a job that isn't plain" : null,
+    "another command last" : null,
+    "moved on" : {
+      "continuedIn" : "s-away"
+    },
+    "shows one" : {
+      "shows" : "abcd1234"
+    },
+    "typed in since moving on" : null,
+    "typed in since showing one" : null
+  }
+}

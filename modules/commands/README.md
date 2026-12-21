@@ -75,8 +75,11 @@ switch at its foot.
   A pick into Claude Desktop that needs Whozmove allowed in Accessibility has Open Accessibility Settings
   (`core.noteWays.accessibility`), which sends `accessibilitySettings` (`{}`), and the app opens that pane in System
   Settings. It takes you out of the panel, so its button has Take Me There's mark (the way's `out`).
-- The app calls `compactNote(sid, text, way)` when a compaction from the card didn't go through, or says why it can't,
-  with the words of the button past that reason, or null.
+- The app calls `compactNote(sid, text, way, go)` when a compaction from the card didn't go through, or says why it
+  can't, with the words of the button past that reason, or null, and `go`, the name of what that button does on the
+  page instead (`core.noteWays`), as for a pick's note needing Accessibility: Open Accessibility Settings, with Take Me
+  There's mark as on the note, which leaves the card as it is. Commands.m sends it with the page's own call
+  (`call:with:`), as each module calls its page's functions.
 - "Switch model?" is the row's `switchAsk` (`{from, to, tokens, never}`: `tokens`, how much the conversation holds,
   when its agent says; `never`, whether Don't ask again is offered, only where the app keeps that answer, Claude
   Desktop), on the row for as long as it's asked. Your answer goes to Claude Desktop's box, or straight to the terminal

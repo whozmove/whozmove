@@ -353,3 +353,35 @@ where it would start now says Start would also trust the folder: true
         <div class="st-foot"><span class="split-button main"><button class="button main small c-go" title="⌘Return starts it"><svg class="kind" width="11" height="11" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.4" d="M2 3h12v8H2zM6 14h4M8 11v3"/></svg><span class="go-label"><span class="go-verb">Start in </span>Claude</span></button></span></div>
       </div>
     </div>
+
+== A session’s ask for a new tab (tab-words.js, open-tab.js)
+in its own folder: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in this session’s folder, starting a new session with these words as its first message. It shows under this session. Not Now Open
+…Not Now, then Open, the main button: true
+…named by when it was asked, and waiting: true
+in a folder it named, by the folder’s name, its path for the pointer: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in pay-148 , starting a new session with these words as its first message. It shows under this session. Not Now Open
+…the path: true
+a folder Claude Code hasn’t worked in: why, naming it in full, and Trust Folder and Open: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in docs , starting a new session with these words as its first message. It shows under this session. Claude Code hasn’t worked in ~/work/app/docs before. Trusting it lets Claude Code read, edit and run files there. Not Now Trust Folder and Open
+…its path as text, never markup: true
+…which trusts it: true
+opening: what it waits for, and Not Now to give it up, nothing else to press: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in this session’s folder, starting a new session with these words as its first message. It shows under this session. Opening… macOS may be asking whether Whozmove may control Ghostty. Not Now
+…Not Now alone, and named so: [true,["notNow"]]
+…naming the terminal, as text; the terminal where it names none: ["&lt;u&gt;T&lt;/u&gt;","the terminal"]
+its folder changed since the session asked: why, Not Now alone (no Try Again): ["Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in this session’s folder, starting a new session with these words as its first message. It shows under this session. This folder has changed since the session asked, so nothing was opened. The session should ask again. Not Now",["notNow"],true]
+…on a card that would have trusted it, it says so: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in this session’s folder, starting a new session with these words as its first message. It shows under this session. This folder has changed since the session asked, so nothing was trusted or opened. The session should ask again. Not Now
+couldn’t open: why, with Try Again: Open a tab: Fix the login loop on PAY-142, then run npm test. A new tab in Ghostty, in this session’s folder, starting a new session with these words as its first message. It shows under this session. Couldn’t open it: Ghostty didn’t open a tab for it. Not Now Try Again
+…Try Again opens it: true
+…and still trusts it first when it did: true
+the words, the folder and the terminal are shown as text: <div class="perm ot-ask" data-tabask="s1" data-at="5" data-state="waiting"><div class="q-top"><span class="card-title">Open a tab:</span></div><div class="card-quote ot-words">&lt;b&gt;bold&lt;/b&gt; &amp; &quot;q&quot;</div><div class="q-help">A new tab in &lt;u&gt;T&lt;/u&gt;, in <span title="/work/&lt;i&gt;x">&lt;i&gt;x</span>, starting a new session with these words as its first message. It shows under this session.</div><div class="perm-actions"><button data-act="notNow">Not Now</button><button class="perm-allow" data-act="open">Open</button></div></div>
+long words stay whole, in a box that scrolls: true
+…and a long word breaks inside the card: true
+its quote, busy line and warning are the row part's: here only what is its own: [true,false,true,true,true]
+nothing to show: no card: 
+-- on the row
+after the process note’s card: true
+wants a row with an ask: true
+…and not one without: false
+draws its card: true
+pressed, it takes the keys while it waits, Return being Open: true
+…not while it opens, nor once its folder has changed: only Not Now is there: [false,false]
+…and no other key does anything there: [false,false,false]
+a press sends the card’s own ask and button; one on a card only just shown sends nothing: [{"type":"tabAnswer","sessionId":"s1","at":5,"act":"open"},{"type":"tabAnswer","sessionId":"s1","at":5,"act":"notNow"}]

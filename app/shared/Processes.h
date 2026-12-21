@@ -56,7 +56,19 @@ int HelperEndsWith(int report, NSArray<NSString *> *arguments);
 NSString *LoginShell(void);
 NSString *LoginPath(void);
 NSString *DeveloperToolsGit(void);
+// What a run of xcode-select -p comes to: it couldn't be asked, it says there are no developer tools, or it names a
+// git (given back in `git`). `run` is RunBriefly's result.
+typedef NS_ENUM(NSInteger, ToolsAnswer) { ToolsAnswerNotAsked, ToolsAnswerNone, ToolsAnswerFound };
+ToolsAnswer DeveloperToolsAnswerFrom(NSDictionary *run, NSString **git);
+// How long DeveloperToolsGit waits before asking again, given how many asks in a row couldn't ask xcode-select.
+NSTimeInterval DeveloperToolsAskAgainAfter(NSInteger failures);
+// Whether DeveloperToolsGit asks again now, last asked at `askedAt` (0: never), and the count after an answer.
+BOOL DeveloperToolsAskDue(NSTimeInterval askedAt, NSTimeInterval now, NSInteger failures);
+NSInteger DeveloperToolsFailuresAfter(NSInteger failures, ToolsAnswer answer);
 BOOL DeveloperToolsReady(void);
-BOOL DeveloperToolsLookNow(void);
+// How the developer tools stand: found, none as xcode-select said, or not known yet while it couldn't be asked
+// (ToolsAnswerNotAsked); DeveloperToolsLookNow asks again now, off the main thread.
+ToolsAnswer DeveloperToolsState(void);
+ToolsAnswer DeveloperToolsLookNow(void);
 NSDictionary *RunInCheckout(NSString *command, NSString *folder, NSTimeInterval seconds, BOOL errors,
                             NSArray<NSString *> *marks);

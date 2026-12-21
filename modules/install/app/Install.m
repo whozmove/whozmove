@@ -7,8 +7,9 @@
 #import "LoginItem.h"
 #import "LaunchdFacts.h"
 
-// How often it looks again while it waits for the agent or for Apple's developer tools, which macOS is asked about at
-// most every 5 minutes (DeveloperToolsGit), unless its installer for them is open.
+// How often it looks again while it waits for the agent or for Apple's developer tools, which macOS is asked about
+// every 5 minutes once it has answered, sooner after an ask that couldn't reach it (DeveloperToolsGit), and at each
+// look while its installer for them is open.
 static const NSTimeInterval kLookAgain = 10;
 // How often it looks again once the agent has said how its hooks stand: you may turn them off or take them out there,
 // or back on, while Whozmove runs. Each look runs the agent's own command, a large program, so it looks when the
@@ -110,7 +111,7 @@ static void KeepRecord(NSDictionary *record) {
 
 - (void)tick {
     NSString *state = self.found[@"state"];
-    BOOL waiting = [@[@"noTools", @"installing", @"noCommand"] containsObject:state ?: @""]
+    BOOL waiting = [@[@"checking", @"noTools", @"installing", @"noCommand"] containsObject:state ?: @""]
                 || [self.found[@"tools"] isEqualToString:@"installing"];
     BOOL settled = [@[@"ready", @"added", @"updated", @"turnedOff", @"removed", @"failed"] containsObject:state ?: @""];
     if (self.queued || !(waiting || settled)) return;
@@ -193,13 +194,15 @@ static void KeepRecord(NSDictionary *record) {
     });
 }
 
-// Apple's developer tools: in, missing, or installing while macOS's installer for them is open. While it's open, and at
-// the look after it closes, macOS is asked again at each look (every 10 seconds), rather than at most every 5 minutes,
-// so they're found as soon as they're in; closed without them, they're missing again, and Install is offered again.
-// Install (`tools`) has macOS open it, unless it's open already or they're in, and waits a moment for it to show.
+// Apple's developer tools: in, missing, installing while macOS's installer for them is open, or checking while macOS
+// couldn't be asked yet, which offers no Install, as they may well be there. While the installer is open, and at the
+// look after it closes, macOS is asked again at each look (every 10 seconds), rather than every 5 minutes once it has
+// answered, so they're found as soon as they're in; closed without them, they're missing again, and Install is offered
+// again. Install (`tools`) has macOS open it, unless it's open already or they're in, and waits a moment for it to
+// show.
 - (NSString *)lookForTools:(NSString *)answer {
     BOOL open = self.installer();
-    if ([answer isEqualToString:@"tools"] && !open && !self.tools(YES)) {
+    if ([answer isEqualToString:@"tools"] && !open && self.tools(YES) != ToolsAnswerFound) {
         self.askTools();
         for (NSTimeInterval waited = 0; !open && waited < kInstallerWait; waited += kInstallerLook) {
             [NSThread sleepForTimeInterval:kInstallerLook];
@@ -207,9 +210,10 @@ static void KeepRecord(NSDictionary *record) {
         }
         if (!open) LogProblem(@"install: macOS's installer for the developer tools didn't open");
     }
-    BOOL in = self.tools(open || self.wasInstalling);
+    ToolsAnswer stand = self.tools(open || self.wasInstalling);
+    BOOL in = stand == ToolsAnswerFound;
     self.wasInstalling = open && !in;
-    return in ? @"in" : open ? @"installing" : @"missing";
+    return in ? @"in" : open ? @"installing" : stand == ToolsAnswerNotAsked ? @"checking" : @"missing";
 }
 
 // The rest, from an Applications folder: the agent is looked for before Apple's developer tools are asked for, as only
@@ -218,6 +222,10 @@ static void KeepRecord(NSDictionary *record) {
     if (!self.agentHere()) {
         [self say:@"install: waiting for the agent, which isn't on this Mac"];
         return @{@"state": @"noCommand"};
+    }
+    if ([tools isEqualToString:@"checking"]) {
+        [self say:@"install: waiting for macOS to say whether Apple's command line developer tools are in"];
+        return @{@"state": @"checking"};
     }
     if (![tools isEqualToString:@"in"]) {
         BOOL installing = [tools isEqualToString:@"installing"];
@@ -300,6 +308,7 @@ static NSDictionary *Card(NSString *said, NSString *note, BOOL ok, NSString *but
 
 NSDictionary *ToolsCard(NSString *tools, BOOL busy) {
     if ([tools isEqualToString:@"in"]) return Card(@"Installed", @"Git runs from them.", YES, nil, nil, busy);
+    if ([tools isEqualToString:@"checking"]) return Card(@"Checking…", @"", NO, nil, nil, busy);
     if ([tools isEqualToString:@"installing"])
         return Card(@"Installing…", @"macOS's installer is putting them in.", NO, nil, nil, busy);
     return Card(@"Not installed", @"Git needs them, and macOS installs them in a few minutes.", NO, @"Install",
@@ -315,7 +324,7 @@ static NSString *Sentence(NSString *text) {
 
 NSDictionary *PluginCard(NSDictionary *found, BOOL busy) {
     NSString *state = AsText(found[@"state"]), *detail = AsText(found[@"detail"]);
-    if (!state) return Card(@"Checking…", @"", NO, nil, nil, busy);
+    if (!state || [state isEqualToString:@"checking"]) return Card(@"Checking…", @"", NO, nil, nil, busy);
     if ([@[@"ready", @"added", @"updated"] containsObject:state])
         return Card(@"Connected", @"Sessions you start record what they do, for their rows here.", YES, nil, nil,
                     busy);
@@ -363,6 +372,9 @@ static NSDictionary<NSString *, NSDictionary *> *InstallCases(void) {
                            @"looks": @2},
         @"tools-later": @{@"app": @"~/Applications/Whozmove.app", @"tools": @[@NO, @YES], @"agent": @[@"added"],
                           @"looks": @2},
+        // macOS couldn't be asked at first, then said there are none, then they went in.
+        @"tools-unknown-first": @{@"app": @"~/Applications/Whozmove.app", @"tools": @[@"couldn't ask", @NO, @YES],
+                                  @"agent": @[@"added"], @"looks": @3},
         @"neither-yet": @{@"app": @"~/Applications/Whozmove.app", @"here": @[@NO, @YES], @"tools": @[@NO, @NO, @YES],
                           @"agent": @[@"added"], @"looks": @3},
         @"no-command-yet": @{@"app": @"~/Applications/Whozmove.app", @"agent": @[@"noCommand", @"added"],
@@ -482,9 +494,11 @@ int PrintInstall(NSArray<NSString *> *cases) {
             Install *install = [[Install alloc] initWithApp:app builtByAgent:[setup[@"agentBuild"] boolValue]
                                                       hooks:@"<the hooks this app carries>"];
             install.agentHere = ^BOOL { return [Next(here, lock) boolValue]; };
-            install.tools = ^BOOL (BOOL now) {
+            install.tools = ^ToolsAnswer (BOOL now) {
                 @synchronized (lock) { [toolsAsked addObject:now ? @"asked now" : @"as last asked"]; }
-                return [Next(tools, lock) boolValue];
+                id stand = Next(tools, lock);
+                return [stand isEqual:@"couldn't ask"] ? ToolsAnswerNotAsked
+                    : [stand boolValue] ? ToolsAnswerFound : ToolsAnswerNone;
             };
             install.installer = ^BOOL { return [Next(installer, lock) boolValue]; };
             if (stamps) install.stamp = ^NSString * { return Next(stamps, lock); };
@@ -583,11 +597,11 @@ int PrintInstall(NSArray<NSString *> *cases) {
 // a press under way for one of them.
 int PrintInstallCards(void) {
     NSMutableArray *git = [NSMutableArray array], *agent = [NSMutableArray array];
-    for (NSString *tools in @[@"in", @"missing", @"installing"])
+    for (NSString *tools in @[@"in", @"checking", @"missing", @"installing"])
         [git addObject:@{@"tools": tools, @"card": ToolsCard(tools, NO)}];
     [git addObject:@{@"tools": @"missing, Install pressed", @"card": ToolsCard(@"missing", YES)}];
-    NSArray *states = @[@"ready", @"added", @"updated", @"noTools", @"installing", @"turnedOff", @"removed",
-                        @"noCommand", @"notInApplications", @"agentBuild"];
+    NSArray *states = @[@"ready", @"added", @"updated", @"checking", @"noTools", @"installing", @"turnedOff",
+                        @"removed", @"noCommand", @"notInApplications", @"agentBuild"];
     [agent addObject:@{@"state": @"not looked yet", @"card": PluginCard(nil, NO)}];
     for (NSString *state in states) [agent addObject:@{@"state": state, @"card": PluginCard(@{@"state": state}, NO)}];
     NSDictionary *failed = @{@"state": @"failed", @"detail": @"Marketplace whozmove failed to load: cache-miss"};

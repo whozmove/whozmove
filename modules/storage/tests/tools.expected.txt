@@ -1,10 +1,30 @@
+== Not known yet whether Apple's developer tools are in: the same wait, with no word of installing them
+  code/ahead: Git hasn't said yet what this checkout holds
+  code/busy: Claude Code is working in busy now
+  code/dirty: Git hasn't said yet what this checkout holds
+  code/local: Git hasn't said yet what this checkout holds
+  notes/tiny: Git hasn't said yet what this checkout holds
+  notes: Holds tiny; git hasn't looked inside yet: open it to choose
+  Clean up: no worktree offered
+  git was asked: nothing
 == Without Apple's developer tools: the map's checkouts, and Clean up's worktrees
   code/ahead: Git can't say what this checkout holds until Apple's developer tools are in
   code/busy: Claude Code is working in busy now
   code/dirty: Git can't say what this checkout holds until Apple's developer tools are in
   code/local: Git can't say what this checkout holds until Apple's developer tools are in
   notes/tiny: Git can't say what this checkout holds until Apple's developer tools are in
+  notes: Holds tiny, with what git can't read until Apple's developer tools are in: open it to choose
   Clean up: no worktree offered, and it says they wait for the tools
+== Cleaning a checkout's built files while it's not known yet, then without the tools
+  built:~/code/old-app: stayed · Git hasn't said yet what this checkout holds · Clean Up again in a moment
+  built:~/code/old-app: stayed · Git can't say what this checkout holds until Apple's developer tools are in · Install them, then Clean Up again
+== Keys' page told its projects wait for the tools
+  projects waited, the tools not known yet: not told
+  projects waited, the tools none: told
+  projects waited, the tools found: not told
+  none waited, the tools not known yet: not told
+  none waited, the tools none: not told
+  none waited, the tools found: not told
 == With them: every git the map and Clean up ran was theirs (the stand-in's), never /usr/bin/git
   code/ahead: Commits not pushed yet
   code/busy: Claude Code is working in busy now

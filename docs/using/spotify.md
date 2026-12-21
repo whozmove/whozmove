@@ -7,24 +7,25 @@ What Spotify is playing, at the bottom of the panel, with its controls and, if y
 ## Its token
 
 **Spotify** lives in a round token tucked half under the panel's bottom corner, on the side facing the middle of the
-screen (it travels under the panel to the other corner as you drag the panel across). Bring the pointer near and it
-leans out to meet it; press **Play** and Spotify opens in the background if it's closed and plays what it last had.
-Paused a while, the token wears the song's cover with a ring for how far in it is, and resumes it. Without Spotify on
-this Mac it offers **Download**, Spotify's download page, and turns into Play by itself once Spotify is installed.
-Signed out, Spotify comes forward to sign in, and the music starts once you have. macOS asks once whether Whozmove may
-control Spotify, at the first Play or song.
+screen (it travels under the panel to the other corner as you drag the panel across). It shows once you turn on **Its
+icon at the panel's corner** on [the panel's back](the-back-and-look.md). Bring the pointer near and it leans out to
+meet it; press **Play** and Spotify opens in the background if it's closed and plays what it last had. Paused a while,
+the token wears the song's cover with a ring for how far in it is, and resumes it. Without Spotify on this Mac it offers
+**Download**, Spotify's download page, and turns into Play by itself once Spotify is installed. Signed out, Spotify
+comes forward to sign in, and the music starts once you have. macOS asks once whether Whozmove may control Spotify, at
+the first Play or song.
 
 ## Now playing
 
 **Now playing** is at the bottom of the panel while a song plays: the cover, the song and artist, how far in it is (a
 thin line along the top) and the time. Point at it for back, pause and next, and press the line to jump; press the
 strip to bring Spotify forward (once lyrics are on, to read them). A new song rolls in place; paused, it greys and
-offers Play, and after 15 minutes it folds into the token; with the panel folded away, neither the strip nor the token
-shows.
+offers Play, and after 15 minutes it folds away, into the token when its icon is on; with the panel folded away,
+neither the strip nor the token shows.
 
 **Spotify**, on [the panel's back](the-back-and-look.md), has **Show the song** (off, the token and the strip go, and
-Whozmove leaves Spotify alone), **Lyrics**, **Its icon at the panel's corner** and **Open Spotify**. macOS's Allow
-stays in System Settings → Privacy & Security → Automation.
+Whozmove leaves Spotify alone), **Lyrics**, **Its icon at the panel's corner** (off until you turn it on) and **Open
+Spotify**. macOS's Allow stays in System Settings → Privacy & Security → Automation.
 
 ## Lyrics
 

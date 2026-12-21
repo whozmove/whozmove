@@ -768,7 +768,7 @@ NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NS
             return;
         }
         NSBeep();
-        [self.page compactNote:sid text:@"This conversation can't be compacted from here" way:nil];
+        [self compactNote:sid text:@"This conversation can't be compacted from here" way:nil go:nil];
         return;
     }
     NSString *text = [agent compactCommand:focus];
@@ -785,7 +785,7 @@ NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NS
             return;
         }
         NSBeep();
-        [self.page compactNote:sid text:why way:WayPast(reach, why)];
+        [self compactNote:sid text:why way:WayPast(reach, why) go:nil];
         return;
     }
     self.compacting[sid] = @(NSDate.date.timeIntervalSince1970 * 1000);
@@ -801,6 +801,13 @@ NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NS
         [self type:command];
     }
     [self changed];
+}
+
+// The Compact card opens again saying why a compaction didn't go in, with the words of a button past it, or nil, and
+// what that button does on the page instead (`go`, a module's own, core.noteWays), for a reason with no way past it in
+// the terminal: Open Accessibility Settings, for Claude Desktop.
+- (void)compactNote:(NSString *)sid text:(NSString *)text way:(NSString *)way go:(NSString *)go {
+    [self.page call:@"compactNote" with:@[sid ?: @"", text ?: @"", way ?: NSNull.null, go ?: NSNull.null]];
 }
 
 // A /compact from the panel has run its course: Claude's line goes back to normal, and anything but "Compacted" is
@@ -821,8 +828,8 @@ NSDictionary *TerminalSwitchQuestion(NSDictionary *asked, NSDate *answeredAt, NS
         command.whenOver(end, why);
         command.whenOver = nil;
     } else if (note) {
-        [self.page compactNote:sid text:note.length ? note : command.why ?: @"The compaction didn't go through"
-                           way:note.length ? nil : command.way];
+        [self compactNote:sid text:note.length ? note : command.why ?: @"The compaction didn't go through"
+                      way:note.length ? nil : command.way go:note.length ? nil : command.go];
     }
     [self changed];
 }

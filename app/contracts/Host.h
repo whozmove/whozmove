@@ -45,7 +45,12 @@ typedef NS_ENUM(NSInteger, TerminalKey) {
 // Brings a session's tab forward (Host's open:, which a terminal the panel types into always has).
 - (BOOL)open:(Row *)row;
 // The tab a session runs in, or nil. *unique says whether nothing else in its folder fits as well: keys go only into a
-// tab that's certainly the session's.
+// tab that's certainly the session's. This and open: (Host's too) may be handed a stand-in for a session with no tab of
+// its own (Row's shownBy): the session's own row, carrying the pid, start time and folder of the process showing it,
+// so its tab is found by that process. A host tells a stand-in by its pid not being the pid of the row listed under
+// the same session id (core.rows.byId). A stand-in's tab is only ever brought forward, never typed into: the panel
+// refuses keys for a session with no tab of its own before it asks for a tab (WhyNotTypeInto), and a host never takes
+// a stand-in's tab as one keys may go into.
 - (NSString *)tabFor:(Row *)row unique:(BOOL *)unique;
 // Puts text into a tab, or presses a key there `times` times.
 - (void)type:(NSString *)text inTab:(NSString *)tab;
@@ -65,10 +70,11 @@ typedef NS_ENUM(NSInteger, TerminalKey) {
 @end
 
 // A terminal that can run a command in a new tab, in a folder (a new conversation, or the usage card's Sign in:
-// `claude auth login`), so it runs in your shell as you'd type it, with your PATH. `name` says what it runs ("Sign in
-// to Claude Code"), or nil, for a terminal that shows that (macOS's Terminal names its window so). The terminal comes
-// forward with it, or, not `forward`, opens it behind the app you're in. `done` gets, on the main thread, nil once the
-// tab has opened, or why it couldn't, as the panel says it, which may take a while (macOS may ask you first).
+// `claude auth login`), so it runs in your shell as you'd type it, with your PATH, and your shell stays in the tab once
+// it ends, with what it showed still there. `name` says what it runs ("Sign in to Claude Code"), or nil, for a
+// terminal that shows that (macOS's Terminal names its window so). The terminal comes forward with it, or, not
+// `forward`, opens it behind the app you're in. `done` gets, on the main thread, nil once the tab has opened, or why
+// it couldn't, as the panel says it, which may take a while (macOS may ask you first).
 @protocol CommandHost <Host>
 - (void)newTabIn:(NSString *)folder running:(NSString *)command named:(NSString *)name forward:(BOOL)forward
             done:(void (^)(NSString *why))done;

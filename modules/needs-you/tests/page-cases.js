@@ -70,9 +70,11 @@ show('…a side chat\'s reply on a row with nothing of its own: soon',
 
 section('Its notices');
 // One for each session as placed, in that order: what's new in it as its since (empty for nothing), seenNow while
-// you're in its tab, a request out even then, the one last opened from the panel saying when, and out for 45 seconds.
+// you're in its tab, heldNow while its tab is in front, the one last opened from the panel saying when, and out for
+// 45 seconds.
 const placedNow = [
-  { s: session({ sessionId: 'a', ask: { id: 'q1' }, focused: true, seenAt: min(1 / 60) }), kind: 'needs' },
+  { s: session({ sessionId: 'a', ask: { id: 'q1' }, focused: true, inFront: true, seenAt: min(1 / 60) }),
+    kind: 'needs' },
   { s: session({ sessionId: 'b', lastReplyAt: min(1) }), kind: 'turn' },
   { s: session({ sessionId: 'c', sideReplyAt: 40 }), kind: 'seen' },
   { s: session({ sessionId: 'd' }), kind: 'idle' }];
@@ -83,3 +85,12 @@ show('one for each session, in the order placed',
 show('…opened from the panel a moment ago, before the app has seen you there: you\'re in its tab',
      needsYouNotices([{ s: session({ sessionId: 'b', focused: true, lastReplyAt: min(1) }), kind: 'turn' }], NOW,
                      { sid: 'b', at: NOW - 2000 }, [], NOW, 45).map(({ key, seenNow }) => ({ key, seenNow })));
+show('its tab in front holds its chat back, whether or not the app has seen you there, a request included; not in '
+     + 'front, it doesn\'t; and a request carries no word of coming out even while seen',
+     needsYouNotices([{ s: session({ sessionId: 'f', focused: true, inFront: true, lastReplyAt: min(1) }),
+                        kind: 'turn' },
+                      { s: session({ sessionId: 'g', focused: true, seenAt: min(1 / 60), lastReplyAt: min(1) }),
+                        kind: 'turn' },
+                      { s: session({ sessionId: 'h', inFront: true, ask: { id: 'q2' } }), kind: 'needs' },
+                      { s: session({ sessionId: 'i', ask: { id: 'q3' } }), kind: 'needs' }], NOW, null, [], NOW, 45)
+       .map((n) => ({ key: n.key, heldNow: n.heldNow, seenNow: n.seenNow, evenWhenSeen: n.evenWhenSeen })));

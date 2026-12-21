@@ -65,6 +65,17 @@
 .q-top .icon-button { margin: -2px -4px 0 0; }
 .q-title { margin-bottom: 6px; font-size: var(--size-small); color: var(--muted); }
 .q-help { margin-top: 2px; font-size: var(--size-small); color: var(--muted); }
+/* A card's quote: words of someone else's (a note to keep, the first message of a tab a session asks for) as text to read,
+   set apart by a line down its left as a quote is, never boxed or filled, so it never looks like a question's options
+   (.opt) and only the card's buttons look pressable; scrolling once it's long. A module sets its own height and how its
+   lines break beside it. */
+.card-quote { margin-top: 8px; padding: 0 0 0 10px; border-left: 2px solid var(--edge); font-size: var(--size-small);
+              line-height: 1.45; color: var(--text); overflow-y: auto; cursor: default; }
+/* A card's busy line, in place of its buttons while what they asked for goes on ("Keeping it…"), and its warning, in the
+   colour of your move, when it didn't go (why, with the buttons to try again). Both come after .q-help and .perm-why,
+   whose margins they set again. */
+.card-busy { margin-top: 8px; }
+.card-warn { margin-top: 6px; color: var(--turn-words); }
 .q-opts { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .opt { display: block; width: 100%; text-align: left; font: inherit; padding: 5px 8px;
        border-radius: var(--radius-control); color: var(--text); border: 1px solid var(--edge);

@@ -266,6 +266,40 @@
     "went in" : "recorded"
   }
 ]
+== macOS couldn't be asked about the developer tools at first: it waits, offering no Install, until macOS says
+   there are none (Install offered), then that they're in
+[
+  {
+    "asked" : [
+      "start: at launch, before no",
+      "end: at launch, before no"
+    ],
+    "case" : "tools-unknown-first",
+    "connected" : "recorded",
+    "found" : [
+      "checking",
+      "noTools",
+      "added"
+    ],
+    "noted" : "~\/Applications\/Whozmove.app",
+    "since" : [
+      "new",
+      "new",
+      "new"
+    ],
+    "tools" : [
+      "checking",
+      "missing",
+      "in"
+    ],
+    "tools asked" : [
+      "as last asked",
+      "as last asked",
+      "as last asked"
+    ],
+    "went in" : "recorded"
+  }
+]
 == Hooks taken out of the agent, or turned off in it, and two presses on the line one after the other
 [
   {
@@ -1225,6 +1259,15 @@ a new version in place waits for a restart: no line
     },
     {
       "card" : {
+        "busy" : false,
+        "note" : "",
+        "ok" : false,
+        "said" : "Checking…"
+      },
+      "state" : "checking"
+    },
+    {
+      "card" : {
         "action" : "tools",
         "busy" : false,
         "button" : "Install",
@@ -1337,6 +1380,15 @@ a new version in place waits for a restart: no line
         "said" : "Installed"
       },
       "tools" : "in"
+    },
+    {
+      "card" : {
+        "busy" : false,
+        "note" : "",
+        "ok" : false,
+        "said" : "Checking…"
+      },
+      "tools" : "checking"
     },
     {
       "card" : {

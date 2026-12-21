@@ -1,6 +1,6 @@
 {
   "order": 70,
   "scripts": ["page/request-words.js", "page/agent.js", "page/requests.js", "page/questions.js", "page/answered.js",
-              "page/ended.js", "page/messages.js"],
+              "page/ended.js", "page/messages.js", "page/background.js"],
   "styles": ["page/requests.css"]
 }

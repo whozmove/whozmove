@@ -115,16 +115,18 @@ it's connected, it says so with a tick for a few seconds, then folds away (or, w
 Reload Them). Whozmove's plugin turned off or taken out of Claude Code while Whozmove runs shows there within a few
 seconds, or at Whozmove's hourly look when it's turned off in one project's own settings. The line's × puts it away
 until things change, and Git's and Claude's pages on
-[the panel's back](the-back-and-look.md) keep the same buttons.
+[the panel's back](the-back-and-look.md) keep the same buttons. In the first seconds on a new Mac, before macOS has said
+whether the developer tools are in, there's no line for them, and those pages say Checking….
 
 ## Permissions
 
 macOS asks for two permissions the first time they're needed: **Accessibility** for Whozmove (to change settings,
 compact, focus the message box and send a new conversation's first message in Claude Desktop), and **Automation** of
-Ghostty and of iTerm2 (to switch to and type into their tabs, open new ones, and see which one you're looking at) and
-of Spotify (to show its song's cover and control it, asked at the first Play or the first song it plays). Both can be
-granted later in System Settings → Privacy & Security. Storage's map asks for **Full Disk Access** only once it's
-missing folders for want of it.
+Ghostty and of iTerm2 (to switch to and type into their tabs, open new ones, and see which one you're looking at), of
+macOS's Terminal (to switch to its tabs and see which one you're looking at, asked at the first click on a session
+there; typing there needs Accessibility too) and of Spotify (to show its song's cover and control it, asked at the first
+Play or the first song it plays). Both can be granted later in System Settings → Privacy & Security. Storage's map asks
+for **Full Disk Access** only once it's missing folders for want of it.
 
 Git, your Deploy command, a new worktree's set-up and the other programs Whozmove starts for a project run through
 **Whozmove Helper**, a small program Whozmove keeps in its own folder and puts back whenever it isn't the one the app

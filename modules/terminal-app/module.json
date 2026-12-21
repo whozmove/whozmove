@@ -1,0 +1,4 @@
+{
+  "order": 85,
+  "scripts": ["page/terminal.js"]
+}

@@ -5,7 +5,7 @@ the order they're shown in, drawing the list again as they change, and what a pr
 
 ## What it shows
 
-- Every session as a row, sorted by whose move it is, in one view for everyone: a module's groups on top (a team's),
+- Every session as a row, sorted by whose move it is, in one view for everyone: a module's groups on top (the session you talk to),
   then every project, A to Z, newest first in each.
 - The row you're on with its tint, and a row you've pressed kept in its place until you've moved on from the panel.
 - The list scrolling just enough to show the row you're on as that changes, but never under a press.

@@ -20,7 +20,11 @@ type into the session's tab, and new conversations and the usage card's Sign in 
     another. What it's told goes in AppleScript (app/shared/AppleScript.h), on the main thread, only while Terminal is
     running, within 2 seconds. macOS's question whether Whozmove may control Terminal is asked only for a press on a
     row, before its script, off the main thread, as it waits for your answer; Terminal comes forward meanwhile, and the
-    session's tab once you've allowed it. Until then a menu says macOS will ask when you press the row.
+    session's tab once you've allowed it. Until then a menu says macOS will ask when you press the row. The tab is on
+    the session's terminal whatever you answer, so the press is Terminal's (YES to Host's `open:`) and nothing else is
+    opened for it, a new tab for a session in the background included; refused, the row says where to allow it, and
+    says it again at each later press that reaches Terminal, as macOS then answers at once (`TerminalPressNote`), with
+    Open Automation Settings (`TerminalPressWay`).
   - Keys: Terminal's scripting can only run a command with a Return after it, which would send a half-typed draft, so
     keys are posted to Terminal's process (Accessibility), which takes them in its front window. The session's tab is
     brought to the front of Terminal's own windows first, with Terminal left behind the app you're in, and before each
@@ -55,12 +59,18 @@ type into the session's tab, and new conversations and the usage card's Sign in 
     its front window's selected tab's device, compared with each session's.
   - A command runs as a file of commands (`.command`) that Terminal opens in a new window, named for what it runs, kept
     in Whozmove's own folder (`terminal`), which only you may read, each in a folder of its own, which it takes away as
-    it starts. Ones left from windows that never ran them go as the app opens (`launch`).
+    it starts. Once the command ends, the file hands the window to your login shell, so what it showed stays and you
+    go on typing there, as a new tab in iTerm2 or Ghostty does (`TerminalCommandFile`, a plain function the tests
+    print); Terminal ends the window when that shell ends. Ones left from windows that never ran them go as the app
+    opens (`launch`).
   - It lists Terminal for the panel's back, with the Automation permission its tabs need and a card for Accessibility,
     which typing there needs too (`appEntries`).
 - `app/TerminalTyping.m`: what's decided without the screen, in plain functions the tests check: the window holding a
   session's tab in Terminal's answers, whether keys may go in for how its keyboard stands, each key as it's posted, the
-  pieces text goes in, and the scripts that bring a window forward.
+  pieces text goes in, the scripts that bring a window forward, and what a press's row says once macOS has answered
+  whether Whozmove may control Terminal, with its button (`TerminalPressNote`, `TerminalPressWay`).
+- `page/terminal.js`: the way past that note once you've refused, Open Automation Settings, which sends
+  `terminalAutomationSettings` (its message): the Automation pane in System Settings, opened only by your press.
 - `app/TerminalFacts.h`: what the module relies on about Terminal that Terminal could change: its app id, the codes in
   its scripting dictionary it's asked with, and what Accessibility says of the window and the view with its keyboard.
   When Terminal changes, the fix goes here. docs/using/install.md ("What it's tested with") names the version they

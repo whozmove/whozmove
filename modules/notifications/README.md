@@ -34,12 +34,13 @@ panel, beside the folded panel, and through Whozmove beside the panel at its edg
   how many notices naming a session Whozmove beside the panel at its edge counts, at night only what's urgent
   (`edgeCount`); and which of them come out beside the folded panel, as their session's chat, and when (besideStep):
   in the order they came, the rest waiting their turn, once for each new word of a since (`newsWithSeen`, one kept for
-  each source, the part before its ':'), none while its sender says you're looking at what it's about (seenNow) but
-  one that comes out even then (`evenWhenSeen`), which goes once its since changes there, and nothing new while you
-  hold one, going where one is about holding it only when you went there from its chat, or its row, while it was out,
-  until you leave or the chat goes (besideHold); nothing decided before the app's first rows have come, and what had
-  come out before a restart, which the app keeps (`besideSeen`), so only what's new since comes out, what came while it
-  was closed among it; and what's been seen of one forgotten a minute after it was last listed (`besideForgotten`).
+  each source, the part before its ':'), none while its sender says you're looking at what it's about (seenNow, which
+  marks it seen) or that now isn't the time (`heldNow`, which doesn't: a chat already out goes back, and what wasn't
+  seen comes out once the sender stops saying it), and nothing new while you hold one, going where one is about
+  holding it only when you went there from its chat, or its row, while it was out, until you leave or the chat goes
+  (besideHold); nothing decided before the app's first rows have come, and what had come out before a restart, which
+  the app keeps (`besideSeen`), so only what's new since comes out, what came while it was closed among it; and what's
+  been seen of one forgotten a minute after it was last listed (`besideForgotten`).
 - `page/notices.js`: runs the decider with each update, as the panel folds and opens and as you press, and fills each
   place (`core.places`): the line, and beside the folded panel, for the page senders' notices naming a session
   (`besideNotices`, only one that says its `outFor`; `besideRows`, one for each session: the more urgent of two, then
@@ -70,8 +71,9 @@ panel, beside the folded panel, and through Whozmove beside the panel at its edg
   when you can, good to know when there's nothing to do. Nothing here raises or lowers it.
 - Once only: × keeps a notice away until what makes it new changes, or its time away passes; one naming a session
   comes out once for each new word of its since.
-- Never while you're there: nothing is said that its sender says you're looking at now (`seenNow`), beside the
-  folded panel only one its sender says comes out even then (`evenWhenSeen`), and nothing new while you point at one
+- Never while you're there: nothing is said that its sender says you're looking at now (`seenNow`), and beside the
+  folded panel nothing comes out, and a chat out goes back, while its sender says now isn't the time (`heldNow`),
+  which doesn't count as seen, so what wasn't seen comes out as that ends; and nothing new while you point at one
   there, type in it, are where it's about after going there from it, or move the panel.
 - It knows no domain: what decides and delivers here reads only its own state (tests/checks.sh), never the rows or
   what a session is; what still reads the panel's fold is listed in tests/part-crossings.txt.

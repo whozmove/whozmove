@@ -3,6 +3,7 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "TerminalTyping.h"
 #import "TerminalFacts.h"
+#import "Text.h"
 #import <Carbon/Carbon.h>
 
 NSString *const kTerminalNeedsAccessibility = @"Whozmove needs Accessibility to type into Terminal";
@@ -18,6 +19,20 @@ NSString *const kTerminalCameForward =
     @"You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type";
 NSString *const kTerminalOpenAccessibilitySettings = @"Open Accessibility Settings";
 NSString *const kTerminalTakeMeThere = @"Take Me There";
+NSString *const kTerminalNotAllowed =
+    @"Whozmove isn't allowed to control Terminal: allow it in System Settings, Privacy & Security, Automation";
+
+NSString *const kTerminalOpenAutomationSettings = @"Open Automation Settings";
+
+NSString *TerminalPressWay(OSStatus answer) {
+    return answer == errAEEventNotPermitted ? kTerminalOpenAutomationSettings : nil;
+}
+
+NSString *TerminalPressNote(OSStatus answer) {
+    if (answer == noErr || answer == errAEEventWouldRequireUserConsent) return nil;
+    return answer == errAEEventNotPermitted ? kTerminalNotAllowed
+                                            : [kTerminalNoAnswer stringByAppendingString:@": try again"];
+}
 
 // Whether text is a whole number, as Terminal's ids for its windows are, which a script may name as it is.
 static BOOL IsWindowId(NSString *text) {
@@ -183,4 +198,9 @@ NSString *TerminalShowScript(NSString *window) {
                                 @"      set selected of tab 1 of w to true\n"
                                 @"      activate\n"
                                 @"      return \"shown\"\n");
+}
+
+NSString *TerminalCommandFile(NSString *title, NSString *dir, NSString *folder, NSString *command) {
+    return [NSString stringWithFormat:@"#!/bin/sh\n# Opened by Whozmove: %@.\nrm -rf -- %@\ncd -- %@ || exit\n%@\n"
+                                      @"exec \"$SHELL\" -l\n", title, ShellWord(dir), ShellWord(folder), command];
 }

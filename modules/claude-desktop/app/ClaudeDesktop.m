@@ -78,6 +78,50 @@ static int PrintDesktopLogs(void) {
     return 0;
 }
 
+// `Whozmove --print-desktop-started-by`: for made-up conversation files, the conversation each says it was started from
+// (ClaudeDesktopStartedFrom) and the row it goes under (DesktopStartedBy), among made-up conversations Claude Desktop
+// keeps: one with a Claude Code session, one with none yet, and one started from the first. Only what the file proves
+// counts: nothing that names itself, a conversation Claude Desktop doesn't keep, or anything that isn't one's own id.
+// modules/claude-desktop/tests/test.sh compares it with a recorded copy.
+static int PrintDesktopStartedBy(void) {
+    NSDictionary *kept = @{
+        @"local_main": @{@"sessionId": @"local_main", @"cliSessionId": @"s-main"},
+        @"local_new": @{@"sessionId": @"local_new"},
+        @"local_helper": @{@"sessionId": @"local_helper", @"cliSessionId": @"s-helper", @"startedFrom": @"local_main"},
+    };
+    NSDictionary *fromMain = @{@"sessionId": @"local_main", @"title": @"Plan the release", @"taskId": @"task-1"};
+    NSArray<NSArray *> *cases = @[
+        @[@"started from a conversation with a session", @{@"sessionId": @"local_x", @"cliSessionId": @"s-x",
+            @"spawnedFrom": fromMain, @"startChain": @{@"firstSessionId": @"local_main", @"depth": @1}}],
+        @[@"started from one with no session yet", @{@"sessionId": @"local_x",
+            @"spawnedFrom": @{@"sessionId": @"local_new"}}],
+        @[@"started from a helper: the one it came from, not the chain's first", @{@"sessionId": @"local_x",
+            @"spawnedFrom": @{@"sessionId": @"local_helper"},
+            @"startChain": @{@"firstSessionId": @"local_main", @"depth": @2}}],
+        @[@"only its chain names it", @{@"sessionId": @"local_x",
+            @"startChain": @{@"firstSessionId": @"local_main", @"depth": @1}}],
+        @[@"started by nothing", @{@"sessionId": @"local_x", @"cliSessionId": @"s-x"}],
+        @[@"names itself", @{@"sessionId": @"local_x", @"spawnedFrom": @{@"sessionId": @"local_x"}}],
+        @[@"its own session is the starter's", @{@"sessionId": @"local_x", @"cliSessionId": @"s-main",
+            @"spawnedFrom": fromMain}],
+        @[@"names one Claude Desktop doesn't keep", @{@"sessionId": @"local_x",
+            @"spawnedFrom": @{@"sessionId": @"local_gone"}}],
+        @[@"names a session's id, not a conversation's", @{@"sessionId": @"local_x",
+            @"spawnedFrom": @{@"sessionId": @"s-main"}}],
+        @[@"its spawnedFrom isn't a record", @{@"sessionId": @"local_x", @"spawnedFrom": @"local_main"}],
+        @[@"its id isn't text", @{@"sessionId": @"local_x", @"spawnedFrom": @{@"sessionId": @7}}],
+    ];
+    for (NSArray *each in cases) {
+        NSString *from = ClaudeDesktopStartedFrom(each[1]);
+        NSMutableDictionary *fields = [each[1] mutableCopy];
+        fields[@"startedFrom"] = from;
+        NSString *by = DesktopStartedBy(fields, kept);
+        printf("%s: from %s, under %s\n", [each[0] UTF8String], from ? from.UTF8String : "none",
+               by ? by.UTF8String : "none");
+    }
+    return 0;
+}
+
 @implementation ClaudeDesktop
 
 + (NSString *)moduleName {
@@ -85,7 +129,8 @@ static int PrintDesktopLogs(void) {
 }
 
 + (NSDictionary<NSString *, PrintMode> *)printModes {
-    return @{@"--print-desktop-logs": ^(Core *core, NSArray *a) { return PrintDesktopLogs(); }};
+    return @{@"--print-desktop-logs": ^(Core *core, NSArray *a) { return PrintDesktopLogs(); },
+             @"--print-desktop-started-by": ^(Core *core, NSArray *a) { return PrintDesktopStartedBy(); }};
 }
 
 - (instancetype)initWithCore:(Core *)core {
@@ -154,8 +199,9 @@ static int PrintDesktopLogs(void) {
 }
 
 // What Claude Desktop's own record of a conversation adds to its row: when it last did something and was last looked at
-// (the registry's statusUpdatedAt moves whenever a process merely starts), and the record itself, for its model, effort
-// and mode. Running sessions are read here, as rows, on the sessions' queue.
+// (the registry's statusUpdatedAt moves whenever a process merely starts), the record itself, for its model, effort
+// and mode, and the session it was started from where Claude Code's own records prove none (DesktopStartedBy). Running
+// sessions are read here, as rows, on the sessions' queue.
 - (NSArray<Row *> *)readRows:(NSArray<Row *> *)running {
     NSArray<NSDictionary *> *conversations = [self.conversations all];
     NSMutableDictionary<NSString *, NSDictionary *> *conversationById = [NSMutableDictionary dictionary];
@@ -167,6 +213,7 @@ static int PrintDesktopLogs(void) {
         if (c) {
             [runningIds addObject:row.hostSessionId];
             [self take:c into:row];
+            if (!row.startedBy) row.startedBy = DesktopStartedBy(c, conversationById);
         }
     }
 
@@ -187,7 +234,8 @@ static int PrintDesktopLogs(void) {
         [NSRunningApplication runningApplicationsWithBundleIdentifier:kClaudeDesktopAppId].count > 0;
     if (!claudeRunning) openId = nil;
 
-    NSArray<Row *> *stopped = [self stoppedConversations:conversations running:runningIds open:openId];
+    NSArray<Row *> *stopped = [self stoppedConversations:conversations running:runningIds open:openId
+                                                    byId:conversationById];
 
     BOOL marked = NO;
     for (Row *row in [running arrayByAddingObjectsFromArray:stopped])
@@ -203,9 +251,10 @@ static int PrintDesktopLogs(void) {
 
 // Recent conversations with no running process, as rows with status "closed" (none are running once Claude Desktop
 // quits). The one open in Claude is listed however old it is, because it has no process for a moment after it's
-// switched to.
+// switched to. Each keeps the session it was started from (DesktopStartedBy, `byId` being every conversation by its own
+// id), so an ended one stays under it.
 - (NSArray<Row *> *)stoppedConversations:(NSArray<NSDictionary *> *)conversations running:(NSSet *)running
-                                    open:(NSString *)openId {
+                                    open:(NSString *)openId byId:(NSDictionary<NSString *, NSDictionary *> *)byId {
     NSMutableArray *out = [NSMutableArray array];
     double cutoff = (NSDate.date.timeIntervalSince1970 - kRecentConversationWindow) * 1000;
     for (NSDictionary *c in conversations) {
@@ -231,6 +280,7 @@ static int PrintDesktopLogs(void) {
         row.statusUpdatedAt = [c[@"lastActivityAt"] isKindOfClass:NSNumber.class] ? c[@"lastActivityAt"] : @0;
         row.activityAt = row.statusUpdatedAt;
         [self take:c into:row];
+        row.startedBy = DesktopStartedBy(c, byId);
         [out addObject:row];
     }
     return out;

@@ -33,6 +33,12 @@ static const NSUInteger kWordsMax = 50000;
 @property (copy) NSString *startId, *sessionId, *folder, *app, *wordsFile;
 @property (strong) id<CommandHost> terminal;  // the one it starts in, when it's a terminal's
 @property (assign) BOOL tabOpened;             // and whether its tab has opened there
+// The agent whose command it runs, when given (a tab a session asked for, TabOpener's), else the core's.
+@property (strong) id<AgentStarts> agent;
+// A tab a session asked for (TabOpener's): the page is told nothing of it, as it shows no row for it until the
+// session is listed, and `tabDone` is told once whether its tab opened.
+@property (assign) BOOL asked;
+@property (copy) void (^tabDone)(NSString *why);
 @property (copy) NSString *conversation;  // the Claude Desktop conversation Claude's log says it became
 @property (assign) NSTimeInterval at, until;  // when it was started, and when it's given up on
 @property (copy) NSSet<NSString *> *known;
@@ -51,6 +57,11 @@ static NSDictionary *With(id value) {
     for (NSString *name in given)
         if (with.count < 4 && IsPlainId(AsText(name), 32) && AsRecord(given[name])) with[name] = given[name];
     return with.count ? with : nil;
+}
+
+NSString *StartWords(id words) {
+    if (![words isKindOfClass:NSString.class]) return @"";
+    return Clip([words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet], kWordsMax);
 }
 
 // An id the page made up for a start: plain, and short.
@@ -294,9 +305,7 @@ static NSString *Folder(id value) {
         if (![[NSUUID alloc] initWithUUIDString:sessionId ?: @""]) return refuse(@"Whozmove can't start one there");
         sessionId = sessionId.lowercaseString;
     }
-    NSString *words = [msg[@"words"] isKindOfClass:NSString.class]
-        ? Clip([msg[@"words"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet], kWordsMax)
-        : @"";
+    NSString *words = StartWords(msg[@"words"]);
     BOOL trust = [msg[@"trust"] isEqual:@YES];
     // Where in the repo it starts, unless in its own folder: a worktree that's there (open), a new worktree for a
     // branch that's there (branch), or for a new branch (new), made first. All in the terminal, as Claude Desktop
@@ -374,6 +383,41 @@ static NSString *Folder(id value) {
     });
 }
 
+// A tab a session asked for, opened at your press (TabOpener): as a terminal start from the card, but in the terminal
+// and with the agent given, its id named "open-" and the session's, and the page told nothing. The folder is the real
+// path TabOpener has just checked, used as it is.
+- (void)openTab:(NSString *)sessionId in:(NSString *)folder words:(NSString *)words terminal:(id<CommandHost>)terminal
+          agent:(id<AgentStarts>)agent opened:(void (^)(NSString *why))opened {
+    NSString *startId = [@"open-" stringByAppendingString:sessionId ?: @""];
+    if (![[NSUUID alloc] initWithUUIDString:sessionId ?: @""] || self.waiting[startId]) {
+        if (opened) opened(@"Whozmove couldn't name the new session");
+        return;
+    }
+    Start *start = [Start new];
+    start.startId = startId;
+    start.sessionId = sessionId.lowercaseString;
+    start.folder = folder;  // as the asker checked it at your press, never resolved again
+    start.app = @"terminal";
+    start.terminal = terminal;
+    start.agent = agent;
+    start.asked = YES;
+    start.tabDone = opened;
+    start.at = NSDate.date.timeIntervalSince1970;
+    start.until = start.at + kTabWait;
+    start.known = [NSSet set];
+    self.waiting[startId] = start;
+    NSString *text = StartWords(words);
+    dispatch_async(self.queue, ^{
+        NSString *file = text.length ? [self keepWords:text for:start.sessionId] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.waiting[startId] != start) return;
+            if (text.length && !file) return [self giveUp:startId why:@"Couldn't keep its words for the terminal"];
+            start.wordsFile = file;
+            [self openTerminal:start];
+        });
+    });
+}
+
 // The words for a terminal start, kept in a file of their own in Whozmove's folder, which only you can read, until the
 // session has started. Its path, or nil if it couldn't be written.
 - (NSString *)keepWords:(NSString *)words for:(NSString *)sessionId {
@@ -393,7 +437,7 @@ static NSString *Folder(id value) {
 - (void)openTerminal:(Start *)start {
     id<CommandHost> terminal = start.terminal;
     if (!terminal) return [self giveUp:start.startId why:@"There's no terminal on this Mac to start it in"];
-    NSString *command = [self.agent startCommand:start.sessionId wordsFile:start.wordsFile];
+    NSString *command = [start.agent ?: self.agent startCommand:start.sessionId wordsFile:start.wordsFile];
     if (!command) return [self giveUp:start.startId why:@"There's no agent here to start it with"];
     NSString *startId = start.startId;
     start.until = NSDate.date.timeIntervalSince1970 + kTabWait;
@@ -403,6 +447,7 @@ static NSString *Folder(id value) {
         start.tabOpened = YES;
         start.until = NSDate.date.timeIntervalSince1970 + kStartWait;
         if (self.onTabForward) self.onTabForward(terminal, start.sessionId);
+        [self tellTab:start why:nil];
     }];
 }
 
@@ -412,7 +457,23 @@ static NSString *Folder(id value) {
     [self.waiting removeObjectForKey:startId];
     [self dropWords:start];
     PanelLog(@"start %@: didn't start: %@", startId, why);
+    if (start.asked) return [self tellTab:start why:why];
     [self.core.page call:@"startUpdate" with:@[startId ?: @"", @{@"why": why}]];
+}
+
+// Gives up a tab a session asked for, at your Not Now while it opens (macOS may be asking you whether Whozmove may
+// control the terminal, and the tab may never come): nothing it does later counts, as for any start given up on, and
+// the TabOpener is told, so it drops its card and keeps nothing if the tab opens after all.
+- (void)giveUpTab:(NSString *)sessionId {
+    [self giveUp:[@"open-" stringByAppendingString:sessionId ?: @""] why:@"you pressed Not Now"];
+}
+
+// A tab a session asked for says once whether it opened; what happens after (its session not showing up in it) is
+// only logged, as the tab is there for you to see.
+- (void)tellTab:(Start *)start why:(NSString *)why {
+    void (^done)(NSString *) = start.tabDone;
+    start.tabDone = nil;
+    if (done) done(why);
 }
 
 - (void)dropWords:(Start *)start {
@@ -461,6 +522,7 @@ static NSString *Folder(id value) {
             [self.waiting removeObjectForKey:start.startId];
             [self dropWords:start];
             PanelLog(@"start %@: started as %@", start.startId, found.sessionId);
+            if (start.asked) continue;
             [self handOver:start.with to:found.sessionId];
             [self.core.page call:@"startUpdate" with:@[start.startId ?: @"", @{@"sessionId": found.sessionId}]];
             NSString *elsewhere = [self whereElse:found for:start];

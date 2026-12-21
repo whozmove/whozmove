@@ -3,6 +3,7 @@
 #import "Transcripts.h"
 #import "Writings.h"
 #import "Edits.h"
+#import "StartedBy.h"
 #import "KeptSessions.h"
 #import "Files.h"
 #import "Text.h"
@@ -21,6 +22,85 @@ static NSString *TranscriptPath(NSString *sessionId) {
         if ([NSFileManager.defaultManager fileExistsAtPath:path]) return path;
     }
     return nil;
+}
+
+// Read from its end back to the last message, or the last command's line: what a local_command line says it opened
+// counts only as the last word, and a continued-in only after the last message, as typing in the session since says
+// it's yours again.
+NSDictionary *TranscriptEnding(NSData *chunk) {
+    NSData *newline = [@"\n" dataUsingEncoding:NSUTF8StringEncoding];
+    NSString *continuedIn = nil;
+    NSUInteger end = chunk.length;
+    while (end > 0) {
+        NSRange before = [chunk rangeOfData:newline options:NSDataSearchBackwards range:NSMakeRange(0, end)];
+        if (before.location == NSNotFound) break;  // the first line, which may be cut
+        NSUInteger start = NSMaxRange(before);
+        NSDictionary *line = start < end ? AsRecord([NSJSONSerialization
+            JSONObjectWithData:[chunk subdataWithRange:NSMakeRange(start, end - start)] options:0 error:nil]) : nil;
+        end = before.location;
+        NSString *type = AsText(line[@"type"]);
+        if ([type isEqual:kClaudeCodeContinuedInLine]) {
+            if (!continuedIn) continuedIn = AsText(line[kClaudeCodeContinuedInKey]);
+        } else if ([type isEqual:@"system"] && [line[@"subtype"] isEqual:kClaudeCodeLocalCommand]) {
+            NSString *said = AsText(line[@"content"]) ?: @"";
+            NSRange shows = [said rangeOfString:kClaudeCodeShowsBackground options:NSBackwardsSearch];
+            NSUInteger job = NSMaxRange(shows);
+            if (shows.location != NSNotFound && job + 9 <= said.length && [said characterAtIndex:job + 8] == ')'
+                && IsJobId([said substringWithRange:NSMakeRange(job, 8)]))
+                return @{@"shows": [said substringWithRange:NSMakeRange(job, 8)]};
+            break;
+        } else if ([type isEqual:@"user"] || [type isEqual:@"assistant"]) {
+            break;
+        }
+    }
+    return continuedIn.length ? @{@"continuedIn": continuedIn} : nil;
+}
+
+// Asked each second for the sessions in a folder where one runs in the background, which no read of the transcripts
+// may have reached (one that shows another isn't listed), so each keeps its own path and size here.
+NSDictionary *HowTranscriptEnds(NSString *sessionId) {
+    static NSMutableDictionary<NSString *, NSDictionary *> *known;
+    static NSLock *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        known = [NSMutableDictionary dictionary];
+        lock = [NSLock new];
+    });
+    if (!IsPlainId(sessionId, 64)) return nil;
+    [lock lock];
+    NSDictionary *was = known[sessionId];
+    [lock unlock];
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    NSString *path = AsText(was[@"path"]);
+    if (!path && was && now - [was[@"lookedAt"] doubleValue] < 30) return nil;
+    if (!path) path = TranscriptPath(sessionId);
+    // Its size from stat, so a file that hasn't changed isn't even opened.
+    struct stat info;
+    if (path && stat(path.fileSystemRepresentation, &info) == 0 && was[@"path"]
+        && [was[@"size"] unsignedLongLongValue] == (unsigned long long)info.st_size)
+        return AsRecord(was[@"ending"]);
+    NSFileHandle *fh = path ? [NSFileHandle fileHandleForReadingAtPath:path] : nil;
+    unsigned long long size = fh ? [fh seekToEndOfFile] : 0;
+    NSDictionary *entry = nil;
+    if (!fh) {
+        entry = @{@"lookedAt": @(now)};
+    } else {
+        [fh seekToFileOffset:size > 65536 ? size - 65536 : 0];
+        NSData *tail = [fh readDataToEndOfFile];
+        // From the file's start, its first line is whole: a newline before it lets it be read.
+        if (size <= 65536) {
+            NSMutableData *whole = [NSMutableData dataWithData:[@"\n" dataUsingEncoding:NSUTF8StringEncoding]];
+            [whole appendData:tail];
+            tail = whole;
+        }
+        entry = @{@"path": path, @"size": @(size), @"ending": TranscriptEnding(tail) ?: NSNull.null};
+    }
+    [fh closeFile];
+    [lock lock];
+    if (known.count > 200) [known removeAllObjects];
+    known[sessionId] = entry;
+    [lock unlock];
+    return AsRecord(entry[@"ending"]);
 }
 
 // The newest record in a chunk of transcript up to `end` that has `field`, as that field's text, or nil.
@@ -330,6 +410,7 @@ long long SpentToday(NSDictionary *spent, double today) {
 @property (copy) NSArray<NSDictionary *> *edits;      // the files changed and how, as EditNews found them
 @property (copy) NSDictionary *shells;                // the shell commands run, as ShellNews found them
 @property (copy) NSDictionary *spent;                 // what its replies used today, as SpentAdd keeps it
+@property (copy) NSDictionary *started;               // the sessions it started in the background, as StartedNews found them
 @end
 
 @implementation TranscriptNews
@@ -350,10 +431,11 @@ static unsigned long long InodeOf(NSFileHandle *fh) {
 // call reads only what's new; `inode` is the file read. The PR links are the "pr-link" records Claude Code writes when
 // a session makes or works on a PR. Every prompt records the mode it was sent in, and a session records its mode when
 // it starts. `waiting` are the calls whose results the session's writings still wait for (see Writings.h);
-// `shellsSoFar` the session's transcript state, for where ShellNews left off.
+// `shellsSoFar` the session's transcript state, for where ShellNews left off; `bgCalls` its calls that started a
+// session in the background, whose answers may come in this part (StartedNews).
 static TranscriptNews *ReadTranscriptNews(NSString *path, unsigned long long *offset, unsigned long long *inode,
                                           NSSet *waiting, NSDictionary *shellsSoFar, NSDictionary *spentSoFar,
-                                          double today) {
+                                          NSSet *bgCalls, double today) {
     TranscriptNews *news = [TranscriptNews new];
     news.prLinks = @[];
     NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:path];
@@ -419,6 +501,7 @@ static TranscriptNews *ReadTranscriptNews(NSString *path, unsigned long long *of
     news.writings = WritingNews(chunk, end, base, waiting);
     news.shells = ShellNews(chunk, end, shellsSoFar[@"shellMode"], shellsSoFar[@"shellBase"], shellsSoFar[@"gitCalls"]);
     news.edits = EditNews(chunk, end, GitCalls(shellsSoFar[@"gitCalls"], news.shells));
+    news.started = StartedNews(chunk, end, bgCalls);
     return news;
 }
 
@@ -466,7 +549,8 @@ static NSDictionary *ReadFrom(NSDictionary *t) {
              @"subOffsets": [t[@"subOffsets"] copy] ?: @{}, @"subInodes": [t[@"subInodes"] copy] ?: @{},
              @"spent": [t[@"spent"] copy] ?: @{},
              @"shells": @{@"shellMode": t[@"shellMode"] ?: @"", @"shellBase": t[@"shellBase"] ?: @"",
-                          @"gitCalls": [t[@"gitCalls"] set] ?: [NSSet set]}};
+                          @"gitCalls": [t[@"gitCalls"] set] ?: [NSSet set]},
+             @"bgCalls": [NSSet setWithArray:AsList(t[@"bgCalls"]) ?: @[]]};
 }
 
 // What's new in a session's transcript and its sub-agents' records since `from` (ReadFrom's), read on the queue:
@@ -477,7 +561,8 @@ static NSDictionary *ReadSession(NSString *path, NSDictionary *from, double toda
     NSDictionary *shellsSoFar = from[@"shells"], *spentSoFar = from[@"spent"][@"main"];
     NSMutableDictionary *subOffsets = [from[@"subOffsets"] mutableCopy], *subInodes = [from[@"subInodes"] mutableCopy];
     NSMutableDictionary *subSpent = [from[@"spent"][@"subs"] mutableCopy] ?: [NSMutableDictionary dictionary];
-    TranscriptNews *news = ReadTranscriptNews(path, &offset, &inode, from[@"waiting"], shellsSoFar, spentSoFar, today);
+    TranscriptNews *news = ReadTranscriptNews(path, &offset, &inode, from[@"waiting"], shellsSoFar, spentSoFar,
+                                              from[@"bgCalls"], today);
     NSMutableArray *shells = [NSMutableArray arrayWithObjects:news.shells, nil];
     // Sub-agents start in the mode the session's own record has just left off in.
     NSDictionary *sessionNow = @{@"shellMode": news.shells[@"mode"] ?: shellsSoFar[@"shellMode"],
@@ -523,6 +608,7 @@ static void AddSessionNews(NSString *sid, NSMutableDictionary *t, NSDictionary *
     AddEditNews(t, news.edits);
     AddEditNews(t, read[@"subEdits"]);
     for (NSDictionary *shell in read[@"shells"]) AddShellNews(t, shell);
+    AddStartedNews(t, news.started);
     t[@"subOffsets"] = read[@"subOffsets"];
     t[@"subInodes"] = read[@"subInodes"];
     t[@"spent"] = read[@"spent"];
@@ -604,7 +690,7 @@ NSString *WhyNotGoOnFrom(NSDictionary *kept, NSDictionary *now, NSString *versio
 // finds a session's tab, how many Shift+Tabs its mode menu types and whether it might bypass permissions go by those,
 // so nothing kept may choose them. They're read again from the transcript (ReadBackFrom).
 static NSArray<NSString *> *OwnParts(void) {
-    return @[@"prs", @"usage", @"spent"];
+    return @[@"prs", @"usage", @"spent", @"bgCalls", @"startedJobs"];
 }
 
 NSDictionary *KeptRead(NSDictionary *t, NSString *sessionId, NSString *version) {
@@ -637,9 +723,10 @@ static BOOL SpentFits(id value) {
                                       && AsText(spent[@"lastId"]) && AsNumber(spent[@"lastTokens"])));
 }
 
-// The reader's own parts as its reads make them: PR links (each https, by its address), the context in use and what was
-// spent.
+// The reader's own parts as its reads make them: PR links (each https, by its address), the context in use, what was
+// spent, and the sessions it started in the background (StartedPartsFit).
 static BOOL OwnPartsFit(NSDictionary *found) {
+    if (!StartedPartsFit(found)) return NO;
     NSDictionary *prs = AsRecord(found[@"prs"]), *usage = found[@"usage"] ? AsRecord(found[@"usage"]) : @{};
     NSDictionary *spent = found[@"spent"] ? AsRecord(found[@"spent"]) : @{@"subs": @{}};
     if (!prs || !usage || !spent || (usage.count && !AsNumber(usage[@"tokens"])) || !SpentFits(spent[@"main"] ?: @{})

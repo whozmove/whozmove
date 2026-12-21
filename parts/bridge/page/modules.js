@@ -49,7 +49,9 @@ const core = {
                        // nothing else says it, its card and its note, the row marked `brief`; and whether that row
                        // keeps its work line and bottom line all the same (`row.tools`: the row you're on)
   // The cards that can show under a row's chat, one at a time: { name, order, wants(row), html(row), away(row),
-  // close(sid) }. The most pressing (lowest order) that wants to show does; the others are away.
+  // close(sid), tells }. The most pressing (lowest order) that wants to show does; the others are away. A module that
+  // keeps a row out of view asks cardWantsRow(s, kind) (the row part) whether any card waiting for your answer wants a
+  // session's row now: a card that only tells you something (`tells`: what was answered, a pick going in) isn't one.
   rowCards: [],
   rowNotes: [],        // (row) → { text, quiet, tone, cls, html, end, line } or null: the row's note, when the core has
                        // none (`tone` 'turn' for your move's colour rather than something to put right, giving way to
@@ -284,20 +286,22 @@ const core = {
   // (the rows drawn again, the peek going); `said()`, what a page sender says has changed, so the line decides again at
   // once. The notifications module fills those in. And what parts of the page add to what the app sends:
   // `noticeSenders`, each { from, notices(now) → [{ key, level, text, after, button, press, since, awayFor, closes,
-  // done, busy, pressedWord, tag, seenNow, answersYou, session, outFor, at, evenWhenSeen, openedAt, chip, chipTitle }]
+  // done, busy, pressedWord, tag, seenNow, heldNow, answersYou, session, outFor, at, openedAt, chip, chipTitle }]
   // }, the fields the app's notices have (app/contracts/Notice.h): `from` its module's name (its notices' ids are
   // `from/key`), `after` a few quiet words after its own ("3 waiting"), `press` what its button does, run on the page,
   // `since` what makes it new (put away by its ×, it stays away while that's the same, or until `awayFor` seconds have
   // passed), `closes: false` for one with no ×, `done` all went well (it goes once seen), `busy` its button waits,
   // `pressedWord` said on the button after a press ("Copied"), `tag` a word before its words ("New"), `seenNow` you're
-  // looking at what it's about (it isn't said meanwhile), `answersYou` it answers something you just did (said at night
-  // too), `session` the id of the session it's about, `outFor` how long it's out at most where it comes out by itself
-  // (in seconds; beside the folded panel takes only one that says), and `chip` what it folds to meanwhile ("3 waiting", with `chipTitle` saying what a press does), if it
-  // does. One naming a session goes only beside the folded panel, as that session's chat, out once for each word of its
-  // since (one word, its source before its ':'), held out while seenNow, and with `at` its time, `evenWhenSeen` that it
-  // comes out even while seenNow (going once its since changes there to one that isn't), and `openedAt` when you went
-  // to it from the panel (ms since 1970), which holds its chat out while you're there. And what a module knows is new
-  // in a session beyond its row's own state (a reply in its side chat), which the needs-you module reads
+  // looking at what it's about (it isn't said meanwhile, and what's new in it counts as seen), `heldNow` now isn't the
+  // time to bring its chat out beside the folded panel, as you're where it's about, though that doesn't count as seen
+  // (it comes out once you've left, if it was never seen), `answersYou` it answers something you just did (said at
+  // night too), `session` the id of the session it's about, `outFor` how long it's out at most where it comes out by
+  // itself (in seconds; beside the folded panel takes only one that says), and `chip` what it folds to meanwhile ("3
+  // waiting", with `chipTitle` saying what a press does), if it does. One naming a session goes only beside the folded
+  // panel, as that session's chat, out once for each word of its since (one word, its source before its ':'), held
+  // back while seenNow or heldNow (a chat already out going back), and with `at` its time, and `openedAt` when you
+  // went to it from the panel (ms since 1970). And what a module knows is new in a session beyond its row's own state
+  // (a reply in its side chat), which the needs-you module reads
   // (modules/needs-you): `sessionNews`, each (s) → { news, level, line, at } | null, `news` a key that changes with
   // each new thing (its module's word first, 'side:…', under 80 characters) and `level` as above, kept as given. It
   // comes out beside the folded panel and counts at the panel's edge as the row's own news does, when the row has no

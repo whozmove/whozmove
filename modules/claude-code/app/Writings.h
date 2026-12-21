@@ -7,6 +7,10 @@
 // `base` is where `chunk` starts in the file, so a plan's line can be found again to read it.
 NSDictionary *WritingNews(NSData *chunk, NSUInteger end, unsigned long long base, NSSet<NSString *> *waiting);
 
+// The text a tool's result gives back, as Claude Code writes it in a transcript's `tool_result` item: its `content`,
+// a plain string or a list of text parts. Shared by whoever reads results, so each doesn't spell the two shapes out.
+NSString *ToolResultText(id content);
+
 // Adds that news to what's known of a session's writings, `state` being its transcript state: `writings`
 // (key -> writing) and `waiting` (call id -> the writing it decides). On the main thread.
 void AddWritingNews(NSMutableDictionary *state, NSDictionary *news);

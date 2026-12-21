@@ -390,8 +390,8 @@ put(".claude/sessions/notes.txt", "not a session")
 # case, and asks by its decision; Moss's says a word the ladder doesn't have, which reads as P2. The lead names what's
 # next for you, Wren's job, so it takes that job's priority and title. Moss's job gives its time in seconds, as some tools write it; but the
 # file says Moss is busy reviewing another's, which its row says in place of where its job stands. Wren and Moss are
-# each in a group the file names (Wren's with room round its name), in the order its `groups` gives, which also names
-# one nobody is in. The file also lists the lead among the sessions it follows, which leaves it its own place. Two
+# each in a group the file names (Wren's with room round its name), and it lists `groups`, one nobody is in: the app
+# reads and ignores both, so no row carries a group. The file also lists the lead among the sessions it follows, which leaves it its own place. Two
 # jobs wait their turn after review, at a step nobody works on ("Ready to try"): Wren's, sized small and little work,
 # which its row doesn't speak for, as it has one at work; and Moss's, with a size and an effort the panel
 # doesn't know, left out, which moved after Moss's build but isn't the job marked now, as one at work comes first.
@@ -420,8 +420,8 @@ put(f"{app}/team/team.json", {"version": 1, "projects": {repo: {
         "Ivy": {"session": "s-ivy", "worktree": ivy, "part": "colours", "area": "nowhere"}},
     "groups": ["Reviewers", "Writers", "Nobody's"],
     # The project's areas: one kept, its name trimmed; an id with a space, one named twice, one with no name and one
-    # whose name hides what it says left out; a long name clipped; and none past the 20th. Pim is in one (its group not
-    # used); Ivy names one the project hasn't, so it's in none.
+    # whose name hides what it says left out; a long name clipped; and none past the 20th. Pim is in one (its group
+    # ignored); Ivy names one the project hasn't, so it's in none.
     "areas": [{"id": "paint", "name": " Paint and colour "}, {"id": "has space", "name": "Bad id"},
               {"id": "paint", "name": "Named twice"}, {"id": "noname"}, {"id": "hides", "name": "\u202e\u202e"},
               {"id": "long", "name": "An area whose name runs on far past forty characters"}]
@@ -633,14 +633,19 @@ put(f"{app}/asks/bbbb2222.json", {"id": "bbbb2222", "sessionId": "s-wt", "tool":
 put(f"{app}/asks/cccc3333.json", {"id": "cccc3333", "sessionId": "s-term", "tool": "Bash",
                                   "input": {"command": "ls"}, "cwd": repo, "at": ms(5), "pid": gone_pid})
 
-# Claude Desktop's conversations: the running one, a closed one whose folder has gone, and ones that mustn't show: too
-# old, archived, not a conversation file.
+# Claude Desktop's conversations: the running one, a closed one whose folder has gone, a closed one it started from the
+# running one (its Start session), which names it in its own file, and ones that mustn't show: too old, archived, not a
+# conversation file.
 put(f"{desktop}/local_desk.json", {"sessionId": "local_desk", "cliSessionId": "s-desk", "title": "Desk chat",
                                    "cwd": repo, "lastActivityAt": ms(30), "model": "claude-sonnet-5-5",
                                    "effort": "low", "permissionMode": "plan", "isArchived": False})
 put(f"{desktop}/local_closed.json", {"sessionId": "local_closed", "cliSessionId": "s-closed", "title": "Closed chat",
                                      "cwd": os.path.join(T, "gone"), "originCwd": repo, "lastActivityAt": ms(120),
                                      "model": "claude-haiku-5-5"})
+put(f"{desktop}/local_deskhelp.json", {"sessionId": "local_deskhelp", "cliSessionId": "s-deskhelp",
+                                       "title": "Desk helper", "cwd": repo, "lastActivityAt": ms(40),
+                                       "spawnedFrom": {"sessionId": "local_desk", "title": "Desk chat"},
+                                       "startChain": {"firstSessionId": "local_desk", "depth": 1}})
 put(f"{desktop}/local_old.json", {"sessionId": "local_old", "title": "Old chat", "cwd": repo,
                                   "lastActivityAt": ms(5 * 24 * 60)})
 put(f"{desktop}/local_arch.json", {"sessionId": "local_arch", "title": "Archived chat", "cwd": repo,
@@ -720,7 +725,7 @@ team["projects"][os.path.join(T, "k-next-low")]["jobs"] = {
     "j19": {"title": "Head bands", "stage": "parked", "member": "Reed", "stageAt": ms(70)}}
 # The third has a member with two jobs under way, the one that moved last without steps: its row speaks for that one
 # alone, with no track, so its line and its track are never two jobs'. The first's member names Team as its group, and
-# the third's a name with a character that can't be seen: neither is a group of its own. The third also lists itself
+# the third's a name with a character that can't be seen: neither makes a row carry one. The third also lists itself
 # among its members, which leaves it its own place, and not among the sessions it leads.
 team["projects"][os.path.join(T, "k-next-odd")]["members"] = {
     "Ivy": {"session": "k-ivy", "worktree": os.path.join(T, "k-next-odd"), "part": "layout",
@@ -967,6 +972,122 @@ put(".claude.json", json.dumps({"numStartups": 3, "oauthAccount": {"emailAddress
 os.chmod(os.path.join(T, ".claude.json"), 0o600)
 PY
 
+# Sessions running in the background (claude --bg), in a folder of their own. s-away's (abcd1234…) is shown in two
+# tabs: by `claude attach abcd1234` (a stand-in for claude, as the one s-away runs), and by s-view, an interactive
+# session that opened it with /resume; and by a process registered under s-away's own id. s-moved is its old copy from
+# before it moved there, still running under its name. s-handed was continued in an interactive session (s-term), so it
+# stays as it is; and s-badjob runs in the background with a job that isn't plain hex. The stand-ins are named by their
+# arguments, as the print run says each process.
+mkdir -p "$T/away" "$T/bin"
+printf '#include <unistd.h>\nint main(void) { pause(); }\n' > "$T/standin.c"
+clang -o "$T/bin/claude" "$T/standin.c" || exit 1
+standin() { detached bash -c 'exec -a claude "$0" "$@"' "$T/bin/claude" "$@"; }
+AWAY_PID=$(standin away); VIEW_PID=$(standin view); SAME_PID=$(standin same-id); MOVED_PID=$(standin moved)
+HANDED_PID=$(standin handed); BADJOB_PID=$(standin bad-job)
+ATTACH_PID=$(cd "$T/away" && standin attach abcd1234)
+python3 - "$T" "$AWAY_PID" "$VIEW_PID" "$SAME_PID" "$MOVED_PID" "$HANDED_PID" "$BADJOB_PID" <<'PY'
+import json, os, sys, time
+T = sys.argv[1]
+away, view, same, moved, handed, badjob = map(int, sys.argv[2:8])
+now = time.time()
+def ms(minutes_ago):
+    return int((now - minutes_ago * 60) * 1000)
+def put(path, data):
+    path = os.path.join(T, path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        if isinstance(data, list):
+            f.write("".join(json.dumps(line, separators=(",", ":")) + "\n" for line in data))
+        else:
+            json.dump(data, f)
+folder = os.path.join(T, "away")
+AWAY = "abcd1234-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+def registered(pid, sid, kind, name, **more):
+    put(f".claude/sessions/{pid}.json", {"pid": pid, "sessionId": sid, "cwd": folder, "status": "idle",
+                                         "statusUpdatedAt": ms(2), "entrypoint": "cli", "kind": kind, "name": name,
+                                         "procStart": f"start-{sid}-{kind}", "startedAt": ms(0), **more})
+def said(text, role="user"):
+    return {"type": role, "message": {"role": role, "content": text},
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 5 * 60))}
+registered(away, AWAY, "bg", "planner", jobId="abcd1234", status="busy")
+put(f".claude/projects/away/{AWAY}.jsonl", [said("tidy the docs"), said("On it.", "assistant")])
+registered(view, "s-view", "interactive", "planner-2")
+put(".claude/projects/away/s-view.jsonl", [
+    said("hello"),
+    {"type": "system", "subtype": "local_command", "content": "<command-name>/resume</command-name>"},
+    {"type": "system", "subtype": "local_command",
+     "content": "<local-command-stdout>Opening \"planner\", running in the background (abcd1234)</local-command-stdout>"},
+    {"type": "continued-in", "continuedInSessionId": "s-elsewhere"}])
+registered(same, AWAY, "interactive", "planner")
+registered(moved, "s-moved", "interactive", "planner")
+put(".claude/projects/away/s-moved.jsonl", [said("tidy the docs"), said("Moving on.", "assistant"),
+                                            {"type": "continued-in", "continuedInSessionId": AWAY},
+                                            {"type": "cost-state"}])
+registered(handed, "s-handed", "interactive", "handed on")
+put(".claude/projects/away/s-handed.jsonl", [said("start"), said("Done.", "assistant"),
+                                             {"type": "continued-in", "continuedInSessionId": "s-term"}])
+registered(badjob, "badjob00-0000-4000-8000-000000000000", "bg", "bad job", jobId="x; rm -rf ~")
+# What was kept of s-view and s-moved while each was listed as its own row: they show no grey row, and are dropped
+# as their processes went on to s-away's conversation.
+for pid, sid, name in ((view, "s-view", "planner-2"), (moved, "s-moved", "planner")):
+    put(f"Library/Application Support/Whozmove/conversations/{sid}.json", {
+        "sessionId": sid, "cwd": folder, "name": name, "terminal": "", "pid": pid,
+        "procStart": f"start-{sid}-interactive", "transcript": os.path.join(T, f".claude/projects/away/{sid}.jsonl"),
+        "activeAt": ms(5)})
+PY
+
+# Sessions another session started by itself, in a folder of their own: s-lead (its stand-in a shell that runs one more)
+# started s-child from that shell, s-mate as a teammate in a pane of its own (its arguments name the lead and give the
+# name the lead chose, its registry only its folder's stand-in), s-renamed the same but renamed since (its registry's
+# `nameSource` no longer the folder's, so it keeps its new name), and s-bgdone in the background (its job named in the
+# lead's transcript, answering the lead's `claude --bg`). s-loose names nobody and runs under nobody's shell.
+mkdir -p "$T/started"
+LEAD_PID=$(cd "$T/started" && detached bash -c '"$0" child & echo $! > "$1"; wait' "$T/bin/claude" "$T/child.pid")
+for _ in $(seq 1 200); do [ -s "$T/child.pid" ] && break; sleep 0.01; done
+CHILD_PID=$(cat "$T/child.pid"); echo "$CHILD_PID" >> "$T/pids"
+MATE_PID=$(cd "$T/started" && standin --agent-id reviewer@demo --agent-name reviewer --team-name demo \
+  --agent-color blue --parent-session-id s-lead)
+RENAMED_PID=$(cd "$T/started" && standin --agent-id checker@demo --agent-name checker --team-name demo \
+  --agent-color blue --parent-session-id s-lead)
+BGDONE_PID=$(standin bg-started); LOOSE_PID=$(standin loose)
+python3 - "$T" "$LEAD_PID" "$CHILD_PID" "$MATE_PID" "$BGDONE_PID" "$LOOSE_PID" "$RENAMED_PID" <<'PY'
+import json, os, sys, time
+T = sys.argv[1]
+lead, child, mate, bgdone, loose, renamed = map(int, sys.argv[2:8])
+now = time.time()
+def ms(minutes_ago):
+    return int((now - minutes_ago * 60) * 1000)
+def put(path, data):
+    path = os.path.join(T, path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        if isinstance(data, list):
+            f.write("".join(json.dumps(line, separators=(",", ":"), ensure_ascii=False) + "\n" for line in data))
+        else:
+            json.dump(data, f)
+folder = os.path.join(T, "started")
+BGDONE = "cafe1234-0000-4000-8000-0000000000aa"
+def registered(pid, sid, kind, name, **more):
+    put(f".claude/sessions/{pid}.json", {"pid": pid, "sessionId": sid, "cwd": folder, "status": "idle",
+                                         "statusUpdatedAt": ms(2), "entrypoint": "cli", "kind": kind, "name": name,
+                                         "procStart": f"start-{sid}", "startedAt": ms(0), **more})
+stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 5 * 60))
+registered(lead, "s-lead", "interactive", "fix the totals")
+put(".claude/projects/started/s-lead.jsonl", [
+    {"type": "user", "message": {"role": "user", "content": "fix the totals"}, "timestamp": stamp},
+    {"type": "assistant", "timestamp": stamp, "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_bg1", "name": "Bash",
+         "input": {"command": "claude --bg \"Run the cart tests\""}}]}},
+    {"type": "user", "timestamp": stamp, "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_bg1",
+         "content": "backgrounded · cafe1234\n  claude agents             list sessions"}]}}])
+registered(child, "s-child", "interactive", "check the receipts", entrypoint="sdk-cli")
+registered(mate, "s-mate", "interactive", "started-a2", nameSource="derived")
+registered(renamed, "s-renamed", "interactive", "payments-check", nameSource="rename")
+registered(bgdone, BGDONE, "bg", "Run the cart tests", jobId="cafe1234")
+registered(loose, "s-loose", "interactive", "started-3f", nameSource="derived")
+PY
+
 # The rows, ordered by session, with what changes from run to run made stable: times become "now-<minutes>m",
 # process ids "pid" (and in a messaging address), the sample home "T", and very long text a note of its length.
 rows() {
@@ -1074,6 +1195,9 @@ echo "== Whether the rows are read at a second's beat: when something says they 
 echo "   works or you use a terminal, or a folder can't be watched; otherwise every few seconds, the clocks moved on"
 echo "   between"
 HOME="$T" "$APP" --print-read-due
+echo "== A look at Apple's developer tools that couldn't ask macOS isn't taken for \"none installed\": it asks again"
+echo "   within seconds, then less often, where an answer holds 5 minutes"
+HOME="$T" "$APP" --print-tools-asks
 echo "== A press whose result shows only on its row reads the rows at once, so with nothing at work it doesn't wait"
 echo "   for the next few seconds' read; what the page sends by itself reads nothing"
 # Each press as the page sends it, for a session that isn't listed: a ticket card's answers, Reload and Reload Them,
@@ -1400,6 +1524,14 @@ HOME="$T" "$APP" --print-rows | python3 -c '
 import json, sys
 print("rows with a place:", [row["sessionId"] for row in json.load(sys.stdin) if "team" in row])
 '
+echo "== Whether a Ghostty tab's title is the command line of a process showing a session in the background, as its"
+echo "   shell titles a tab its program leaves untitled"
+HOME="$T" "$APP" --print-ghostty-titles
+echo "== Sessions running in the background: which job a command line shows, how a transcript ending shows one or"
+echo "   moves on, and for each in the sample home what shows it (newest first: a press brings it forward), its old"
+echo "   copies, the command a new tab shows it with, why it can't be ended or typed into, and End and Close the other"
+echo "   copy pressed on it, with what still runs after. Last, as that stops the old copy's stand-in"
+HOME="$T" "$APP" --print-viewers
 }
 
 # The sample home is under /private/var; macOS also gives paths there as /var, so both spellings become T.

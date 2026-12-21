@@ -64,8 +64,6 @@
 // over there, and says so (catShown).
 - (void)catLanded;
 - (void)toggleCollapsed;
-// Why a /compact from the Compact card didn't go in, and the words of a button past it (WayPast in Send.h), or nil.
-- (void)compactNote:(NSString *)sid text:(NSString *)text way:(NSString *)way;
 - (void)setRunningBuild:(NSDictionary *)running;
 - (void)setSwitches:(NSDictionary *)switches;
 - (void)readerOpened:(NSString *)side width:(CGFloat)width;

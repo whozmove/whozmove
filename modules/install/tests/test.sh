@@ -25,6 +25,9 @@ echo "== A build an agent made: where it runs from is noted, its hooks are left 
 HOME="$T" "$APP" --print-install agent-build
 echo "== Waiting for the agent, then for Apple's developer tools, then carrying on at the next look"
 HOME="$T" "$APP" --print-install no-agent-yet tools-later neither-yet no-command-yet
+echo "== macOS couldn't be asked about the developer tools at first: it waits, offering no Install, until macOS says"
+echo "   there are none (Install offered), then that they're in"
+HOME="$T" "$APP" --print-install tools-unknown-first
 echo "== Hooks taken out of the agent, or turned off in it, and two presses on the line one after the other"
 HOME="$T" "$APP" --print-install taken-out turned-off presses
 echo "== Opened again while it's still so: since when it has been so is kept, so a × on the line still holds"

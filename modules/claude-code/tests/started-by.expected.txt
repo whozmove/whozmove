@@ -1,0 +1,157 @@
+{
+  "an ended teammate" : {
+    "its ended row" : "aaaa1111-0000-4000-8000-000000000001",
+    "its name" : "reviewer",
+    "kept" : "aaaa1111-0000-4000-8000-000000000001"
+  },
+  "kept in its state" : {
+    "…the oldest kept" : "1000000a",
+    "60 jobs added, kept" : 50,
+    "a call id with a slash" : false,
+    "a job id in capitals" : false,
+    "a list that isn't one" : false,
+    "what the reads made" : true
+  },
+  "names" : {
+    "a name of 65 characters" : "(its registry's own)",
+    "a name over two lines" : "(its registry's own)",
+    "a session with an agent's name but no lead" : "(its registry's own)",
+    "a teammate Claude Code named itself" : "(its registry's own)",
+    "a teammate named for its folder" : "reviewer"
+  },
+  "programs that end the walk up" : {
+    "" : false,
+    "(no path)" : false,
+    "\/Applications\/Sample Terminal.app\/Contents\/Frameworks\/Helper.app\/Contents\/MacOS\/helper" : true,
+    "\/Applications\/Sample Terminal.app\/Contents\/MacOS\/sample-terminal" : true,
+    "\/Applications\/tools\/run" : false,
+    "\/bin\/zsh" : false,
+    "\/opt\/homebrew\/bin\/claude" : false,
+    "\/Users\/you\/notes.app-old\/bin\/run" : false,
+    "\/usr\/bin\/login" : false
+  },
+  "reads" : [
+    {
+      "news" : {
+        "calls" : [
+          "toolu_bg1",
+          "toolu_bg2"
+        ],
+        "jobs" : [
+          "cccc3333"
+        ]
+      },
+      "state after" : {
+        "bgCalls" : [
+          "toolu_bg1",
+          "toolu_bg2"
+        ],
+        "startedJobs" : [
+          "cccc3333"
+        ]
+      }
+    },
+    {
+      "news" : {
+        "calls" : [
+          "toolu_bg3"
+        ],
+        "jobs" : [
+          "aaaa0002"
+        ]
+      },
+      "state after" : {
+        "bgCalls" : [
+          "toolu_bg1",
+          "toolu_bg2",
+          "toolu_bg3"
+        ],
+        "startedJobs" : [
+          "cccc3333",
+          "aaaa0002"
+        ]
+      }
+    },
+    {
+      "news" : {
+        "calls" : [
+          "toolu_loop"
+        ],
+        "jobs" : [
+          "aaaa0004",
+          "aaaa0005"
+        ]
+      },
+      "state after" : {
+        "bgCalls" : [
+          "toolu_bg1",
+          "toolu_bg2",
+          "toolu_bg3",
+          "toolu_loop"
+        ],
+        "startedJobs" : [
+          "cccc3333",
+          "aaaa0002",
+          "aaaa0004",
+          "aaaa0005"
+        ]
+      }
+    }
+  ],
+  "results alone" : {
+    "results, an unrelated call known" : {
+      "calls" : [
+
+      ],
+      "jobs" : [
+
+      ]
+    },
+    "results, no call known" : {
+      "calls" : [
+
+      ],
+      "jobs" : [
+
+      ]
+    },
+    "results, one call known from an earlier part" : {
+      "calls" : [
+
+      ],
+      "jobs" : [
+        "cccc3333"
+      ]
+    }
+  },
+  "started by" : {
+    "…its flag with its id after an equals sign" : "(nobody)",
+    "…its flag's short form" : "(nobody)",
+    "…its flag's short form (continuing)" : "(nobody)",
+    "a copy continuing the last conversation, run under a session" : "(nobody)",
+    "a copy resuming a conversation, run under a session" : "(nobody)",
+    "a job id that isn't one" : "(nobody)",
+    "a lead that isn't a plain id" : "(nobody)",
+    "a resuming copy whose arguments name a lead" : "aaaa1111-0000-4000-8000-000000000001",
+    "a run under a session with other flags" : "aaaa1111-0000-4000-8000-000000000001",
+    "a session nothing names" : "(nobody)",
+    "a teammate naming itself" : "(nobody)",
+    "a teammate, its lead named" : "aaaa1111-0000-4000-8000-000000000001",
+    "in the background, a job nobody started" : "(nobody)",
+    "in the background, its job started by a transcript" : "aaaa1111-0000-4000-8000-000000000001",
+    "its arguments over the session it runs under" : "aaaa1111-0000-4000-8000-000000000001",
+    "run under a session" : "aaaa1111-0000-4000-8000-000000000001",
+    "the flag with nothing after it" : "(nobody)"
+  },
+  "starts in the background" : {
+    "\/usr\/local\/bin\/claude --model sonnet --bg 'Run the tests'" : true,
+    "cd shop && claude --bg \"Run the tests\"" : true,
+    "claude --bg \"Run the tests\"" : true,
+    "claude -p \"Run the tests\"" : false,
+    "claude \"--bg\"" : true,
+    "claude agents" : false,
+    "claude attach cccc3333 | grep --bg" : false,
+    "echo --bg; claude" : false,
+    "git log --bg" : false
+  }
+}

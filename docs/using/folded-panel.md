@@ -17,10 +17,10 @@ list](the-list.md#hiding-the-conversation)).
 - In the order they came, the first nearest the panel and each new one after the others, three at most: one that
   comes while three are out waits its turn, and none goes back in for a newer one. Each stays out for 45 seconds, the
   time it has left a ring round its × that empties as it runs out.
-- A request, a question or a plan comes out even while its session's tab is in front, as the session can't go on until
-  you answer, and goes once you've answered it there. A reply that comes while you're in its tab is read there, and
-  doesn't come out. Each comes out once for what's new: a reply you've seen there doesn't come out again after a
-  request has come and gone in its session.
+- Nothing comes out for the session whose tab is in front, a request, a question or a plan included, and one already
+  out goes back as you get there. What you saw there doesn't come out, and what you didn't comes out as you leave
+  ([What needs you](notifications.md#beside-the-folded-panel)). Each comes out once for what's new: a reply you've seen
+  there doesn't come out again after a request has come and gone in its session.
 - Pointing at one, typing in it, or being in its session's tab after pressing it (or its row) keeps them all out, and
   nothing new comes out meanwhile, until you leave that tab.
 - Click a request or a question there and its keys are the panel's, as on the list, until you answer, press Esc or

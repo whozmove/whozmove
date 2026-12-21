@@ -16,9 +16,9 @@ it and a row fit: those always show whole.
 
 - One list, the same for everyone: grouped by **project**, the projects A to Z so they never move, each with its
   conversations newest first, as a chat app's, and a ＋ that starts a new conversation there (⌥-click: in the
-  terminal). A group's header says only its name. When a session leads a team of other sessions for you, the team's
-  groups come first, above the projects: [With a team](#with-a-team).
-- Each group, a project or a team's, folds with a press on its header. A folded group hides all its rows, even one that
+  terminal). A group's header says only its name. The sessions a session starts by itself sit right under it: [Main
+  sessions and what they start](#main-sessions-and-what-they-start).
+- Each group folds with a press on its header. A folded group hides all its rows, even one that
   needs you, and its header says how many wait on you: "shop › 2 wait on you", in your move's amber, or in a request's
   colour while one of them asks for your OK. Opening it shows them. A request in a folded group still comes out beside
   the folded panel and counts in the menu bar. A conversation you start in a folded project opens it, so you see it
@@ -64,6 +64,9 @@ A label's colour says whose move it is:
 | cream | work underway | "Claude", beside what it's doing |
 
 ## One thing under each name
+
+A session's name is the one Claude Code gives it. A teammate Claude Code opens in a tmux pane or an iTerm2 split has the
+name its lead gave it ("reviewer"), not its folder's.
 
 Every row is short: its name, after it the ticket it works on or what it looks after, its job's track and its time,
 and under them one thing, each said once:
@@ -144,12 +147,27 @@ part](../../parts/details/README.md#rules) has the rules.
 
 Click a session to jump to it: Claude Desktop opens it (launching Claude if needed), Ghostty switches to its tab (and
 its split, in a tab with several), and iTerm2 to its window, tab and pane, its hotkey window too (but not one that
-floats over every Space, which iTerm2 doesn't let scripts reach), and Terminal to its window and tab, out of the Dock
-if it's there. When iTerm2 has quit while its sessions live on, the
-click starts it, and the next one, once it has taken them back, goes to the session. In Ghostty and iTerm2 it does
-even while another app's window is above the session's, over it or beside it, without that app being in front (as
-Arc's single-page windows can be): the session's window comes up. The keyboard goes with it, even right after you've
-typed in the panel, so you can type there straight away.
+floats over every Space, which iTerm2 doesn't let scripts reach), and Terminal to its window and tab, out of the Dock if
+it's there. When iTerm2 has quit while its sessions live on, the click starts it, and the next one, once it has taken
+them back, goes to the session. In Ghostty and iTerm2 it does even while another app's window is above the session's,
+over it or beside it, without that app being in front (as Arc's single-page windows can be): the session's window comes
+up. The keyboard goes with it, even right after you've typed in the panel, so you can type there straight away. The
+first time a click goes to a session in Terminal or iTerm2, macOS asks whether Whozmove may control it: that terminal
+comes forward meanwhile, and the session's tab once you allow it. If you don't, the row says where to allow it, with
+**Open Automation Settings**, which opens that pane in System Settings, and says so again at a click from another app.
+
+A session running in the background (`claude --bg`, or one you moved there) has no tab of its own. Clicking it brings
+forward the tab showing it: one running `claude attach`, or a tab where you opened it with `/resume` (the newest, when
+there are several). That tab counts as the session, so with it in front, the background session's row is the one marked,
+not a row of its own. When nothing shows it, or no app holds the tab showing it (one in tmux or over ssh), or that tab
+is paused with Ctrl+Z, the click opens a new tab in the terminal new conversations start in, in its folder, running
+`claude attach` for it; a second click while it opens opens nothing more. If nothing shows it and Claude Code's record
+of it has an id that can't go into a command, no tab opens, and the row says to find its id with `claude agents`, then
+show it with `claude attach` and that id, with **Find Its Id in a New Tab**, which opens a tab in its folder running
+`claude agents` and leaves your shell there, so the id stays on the screen and you type `claude attach` right there.
+Nothing is typed into it from the panel (its model, effort and mode, Compact, words or next steps), as keys reach it
+only through a tab that can stop showing it: do those in that tab. It can't be ended from Sessions on the panel's back
+either: `claude stop` ends it.
 
 ## Bring a session forward with two keys
 
@@ -241,28 +259,62 @@ While another copy runs in a terminal, the panel types nothing into it; while on
 mode can't be changed from the panel. Deploy and next steps wait while any copy is at work. A copy paused in its
 terminal (Ctrl+Z) is named too, but holds nothing up.
 
+Moving a session to the background leaves its old copy running in its tab, under the same name, until you close it,
+and messages sent to that name may go to it. That old copy is shown inside the background session's row the same way,
+with its own words, and **Close the other copy** closes it, once Claude isn't working there; it never closes the
+background session, nor a tab showing it. Until it's closed, its tab can look like the one showing the background
+session: if a click may have brought the old copy's forward, the row says so.
+
 ## A session paused in its terminal
 
 A session paused in its terminal (Ctrl+Z) gets nothing typed into it: its menus and next steps say to bring it back
 with `fg` first.
 
+## Main sessions and what they start
+
+A session you start is a main session. A session it starts by itself sits right under it, indented, by its own name: a
+teammate Claude Code opens in a tmux pane or an iTerm2 split, a session it starts in the background (`claude --bg`), a
+`claude` it runs from its shell, a conversation Claude Desktop starts from it (its Start session), a tab it asks
+Whozmove to open, and a lead's team members. Each one is a whole session, with its own dot, cards and Take Me There.
+
+- The main session's title line ends with what its helpers come to, "3 helpers · 1 at work · 1 asks you", the last
+  part in a request's colour. A press folds them or shows them again, and it stays as you left it. Folded, a helper
+  that asks you something still shows.
+- A family moves together: it's placed by the newest message among it, so a helper's request brings its main session
+  and the rest of its helpers up with it.
+- A helper that has ended shrinks to one grey line in its place, its name and its last reply, until your next message
+  to its main session.
+- A tab opened another way (by the terminal app directly, say) stays a main session of its own, as nothing shows who
+  opened it.
+
+### A tab a session asks for
+
+A session can ask Whozmove to open a new tab with a new session in it. Its row shows a card, **Open a tab:**, with the
+words the new session will start with, where it opens, and **Open** or **Not Now**. Nothing opens until you press
+Open; the new tab then opens in the terminal the asking session runs in, else the one picked for new conversations,
+and comes forward. Whozmove keeps which session asked for it, and shows its row with that session's helpers where the
+list can: under the asking session, or under its main session when that one is a helper itself; a session the team's
+areas place stays where they put it. In a folder Claude hasn't been trusted in yet, the card names the folder in full
+and the button is **Trust Folder and Open**. While the tab opens, the card says what it waits for (macOS may be asking
+whether Whozmove may control the terminal), and **Not Now** gives it up. If the folder has changed since the session
+asked (it may have been swapped for a link elsewhere), nothing is trusted or opened: the card says so, with **Not Now**
+alone, and the session should ask again. If the tab can't open, the card says why, with **Try Again**.
+
 ## With a team
 
 A session can lead a team of other sessions for you: usually the one you talk to, handing out work to the others, each
-in a worktree of its own. When it keeps a team file, the team's groups come first in the list, above the projects, in
-the same short rows as every other, saying who does what, what each needs from you, and where each job stands.
-Everything else stays under its project. Without a team file, or while none of the team is listed, the list is its
-projects alone.
+in a worktree of its own. When it keeps a team file, its members sit under it in its project, as any session's helpers
+do, in the same short rows as every other, saying who does what, what each needs from you, and where each job stands.
+Without a team file, or while none of the team is listed, the list is its projects alone.
 
-### The groups on top
+### Who's where
 
-- On top, with no header, the session leading the team, marked **Chief**. When the team file names the session you
-  talk to apart from the one running the team, that session is on top, marked **Chief**, and the one running the team
-  is right under it, unmarked, unless the file puts it in a group, where it's shown as a member is. A member's row
-  shows the name the file gives it to show, when it gives one, else its name in the team, and the tag the file gives
-  it, in the look of the Chief mark ("Product"), else what it looks after; the one running the team can have a tag too.
-- A group for each name the team file gives its members, such as **Reviewers**, in the order the file lists them.
-- **Team**: the rest of the team, after those groups, or among them where the file's order names Team.
+- On top, with no header, the session you talk to, marked **Chief**, when the team file names it apart from the one
+  running the team. Otherwise the session running the team is marked **Chief** in its project.
+- The session running the team, in its project, with its members under it. A member's row shows the name the file
+  gives it to show, when it gives one, else its name in the team, and the tag the file gives it, in the look of the
+  Chief mark ("Product"), else what it looks after; the one running the team can have a tag too. A member in one of its
+  project's areas stays in its area.
 
 Your own sessions stay under their projects, the ones the session running the team keeps an eye on among them. Another
 session open where one of the team works says whose folder it's in ("In Wren's folder"); once it has ended, it isn't
@@ -281,13 +333,15 @@ this one, the previous session"); pointed at, it says which session is on Wren's
 the others carries on as Wren. The folders of the session running the team and of the one you talk to, and a folder
 two of the team share, have no seat: another session there is said to be in it.
 
-Each of the team's groups folds as a project does ([Its order](#its-order)). Inside each group, as in every project, the
-newest message comes first.
+The members fold under the session running the team as any helpers do. Inside each project, the newest message comes
+first.
 
-### The rows on top
+### The session running the team
 
-The session leading the team is marked **Chief**, unless you talk to another session that passes your words on to it.
-Either way, the session leading the team says how many jobs wait on you, in one number, and how many are at work:
+With no separate session you talk to in the team file, the session running the team is marked **Chief**, in its
+project. When the file names another session you talk to, which passes your words on to it, that one is on top,
+marked **Chief**, and the session running the team stays in its project, unmarked. Either way, the session running the
+team says how many jobs wait on you, in one number, and how many are at work:
 "● 3 need you · ● 2 moving", the first dot in the colour of the most pressing of them (a request's for a Critical or P0
 one, your move's for P1, an empty ring for P2); the bubbles on the rows below say which. A job waiting its turn at a
 step nobody works on ("Ready to try") isn't counted as at work. Only the counts there are show: with nothing waiting
@@ -355,7 +409,7 @@ come after it, each named under its circle while there are six or fewer (past si
 "7 of 12"). Under the line, the step it's at: "Now · your move", "Now · at work" or "Now · waiting its turn", who works
 on it (you, or its member while it's at work) and, on a step of yours, what moves it on ("You say it works → Your yes").
 Press another circle to see that step instead: one done says "Done", one to come its order ("Next", "2nd from now"),
-never a time, and "You" on a step that's yours. On the row on top, they say "Next for you", the job it's for, what's
+never a time, and "You" on a step that's yours. On the Chief's row, they say "Next for you", the job it's for, what's
 next in a few words with the whole of it under them, and the counts in words. They come from the track and that line
 only, so moving down the list doesn't open every row on the way. In an area, when another session there is changing a
 file this one is changing too (not yet committed), a line under them says so: "Also changing cart/total.ts: coupon

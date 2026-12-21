@@ -1,7 +1,7 @@
-// The team: its groups and rows in the list. Above the projects, the chief, on top: the session you talk to when the
-// file names one, else the lead (a session leading a team of other sessions for you); the lead, with what it says is
-// next for you, how many jobs wait on you and how many are at work; the file's groups, and its team. Your own sessions
-// stay under their projects. Every row is the list's short row, as every row is: its name, what it looks after and its
+// The team: its rows in the list. Above the projects, on top, the session you talk to when the file names one; the
+// lead (a session leading a team of other sessions for you), with what it says is next for you, how many jobs wait on
+// you and how many are at work, under its project with your own sessions, its members right under it (the started-by
+// module's families). Every row is the list's short row, as every row is: its name, what it looks after and its
 // job as a short track of its steps, and a line under it: what its job wants of you, in the session's own words, with
 // Deploy when the row has it; else what the session itself asks (its request's card); else, while it's at work on one
 // job and another of its jobs waits on you, that one's ask; else, quietly, where its job stands. Each row's place in
@@ -12,15 +12,12 @@
 // members. Which of them is the chief is the app's to say (`team.chief`).
 const TEAM_ROLES = ['front', 'lead', 'member'];
 
-// The team's groups above the projects (core.topGroups), in order, each without the rows it hasn't: the session you
-// talk to, then the lead unless the file puts it in a group, on top with no header; a group for each name the file
-// gives members, or the lead behind the session you talk to (`group`), in its order (`groupAt`); and its other members
-// (Team), after those groups unless the file places it among them (its members' `groupAt`). Everything else is yours,
-// handed back (`rest`) to go under its project, and so is a member in one of its project's areas, for its area's row
-// there (areaGroups, areas.js). A tag is only a mark: it moves no row. In each group the rows keep the
-// order the list placed them in, newest message first, as in every project: nothing is lifted, as what waits on you
-// says so in its bubble. A folded group hides all its rows, even one that needs you, and its header says how many wait
-// on you. Null while no session listed is one of the team, so the list is its projects alone.
+// The team's place above the projects (core.topGroups): the session you talk to (`front`), on top with no header, and
+// nothing else. The lead and its members are handed back (`rest`) with your own sessions, to go under their project,
+// where each member sits right under the lead that leads it (the started-by module's families, by the lead's
+// `team.leads`), and a member in one of its project's areas in its area's row there (areaGroups, areas.js). The rows
+// keep the order the list placed them in, newest message first, as in every project: nothing is lifted, as what waits
+// on you says so in its bubble. Null while no session listed is one of the team, so the list is its projects alone.
 function teamGroups(placed) {
   const roleOf = (p) => p.s.team?.role;
   if (!placed.some((p) => TEAM_ROLES.includes(roleOf(p)))) return null;
@@ -31,29 +28,14 @@ function teamGroups(placed) {
   // it doesn't take it from under you, and one that speaks for its checkout (state.owners: it edited there after the
   // member did), as that checkout's next steps and Deploy, with any deploy asked for there, are on its row; one still
   // running there stays too, said to be there, or, in the member's own workspace, a duplicate of it, as it may clash
-  // with the member's work. One left out is in neither the groups nor the rest, so it isn't shown.
+  // with the member's work. One left out is in neither the session you talk to's place nor the rest, so it isn't shown.
+  // A job of a row's waiting on you is marked (`waits`), so its folded project counts it.
   placed = placed.filter((p) => !(p.s.team?.inFolderOf && p.s.status === 'closed' && !waitsOnYou(p.kind) && !p.held
     && !p.s.focused && !state.owners.has(p.s.sessionId)))
     .map((p) => (p.s.team?.job?.you || p.s.team?.alsoAsks ? { ...p, waits: true } : p));
-  const groupOf = (p) => (['member', 'lead'].includes(roleOf(p)) ? p.s.team.group || null : null);
-  // The session you talk to and the lead keep their places on top, the session you talk to first.
-  const head = [...placed.filter((p) => roleOf(p) === 'front'),
-                ...placed.filter((p) => roleOf(p) === 'lead' && !groupOf(p))];
-  // A member in one of its project's areas (`team.area`) is left with the rest, for its area's row in its project
-  // (areaGroups, areas.js), once the ended conversations in members' folders are left out and what waits is marked.
-  const inArea = (p) => roleOf(p) === 'member' && !!p.s.team.area;
-  const team = placed.filter((p) => roleOf(p) === 'member' && !groupOf(p) && !inArea(p));
-  const named = [...new Map(placed.filter(groupOf).map((p) => [groupOf(p), p.s.team.groupAt ?? Infinity])).entries()];
-  const teamAt = team.find((p) => p.s.team.groupAt != null)?.s.team.groupAt ?? Infinity;
-  const inOrder = [...named, [null, teamAt]].sort(([a, at], [b, bt]) => at - bt || (a == null) - (b == null)
-    || (a ?? '').localeCompare(b ?? ''));
-  const groups = [
-    { key: 'team:lead', name: null, rows: head },
-    ...inOrder.map(([name]) => (name == null ? { key: 'team:team', name: 'Team', rows: team }
-      : { key: `team:group:${name}`, name, rows: placed.filter((p) => groupOf(p) === name) })),
-  ];
-  return { groups: groups.filter((g) => g.rows.length),
-           rest: placed.filter((p) => !TEAM_ROLES.includes(roleOf(p)) || inArea(p)) };
+  const front = placed.filter((p) => roleOf(p) === 'front');
+  return { groups: front.length ? [{ key: 'team:front', name: null, rows: front }] : [],
+           rest: placed.filter((p) => roleOf(p) !== 'front') };
 }
 
 // The kind of wait a job is, as its colour says it: a Critical or P0 one in the colour of something to put right

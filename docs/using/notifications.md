@@ -25,6 +25,12 @@ While the panel is folded, a session that needs you comes out beside it by itsel
 reply you haven't read, in the order they came, three at most, the rest waiting their turn. [The folded
 panel](folded-panel.md) has the rest.
 
+Nothing comes out for the session whose tab you're in, in a terminal or in Claude Desktop, a request included, from the
+moment you're there, whether or not you've touched the keys. One already out goes back as you get there. What you
+didn't see there comes out as you leave, if it's still new: what came when you left within 2 seconds of getting there,
+or what came while you were away from the keys. What you saw there doesn't come out, even a request you left
+unanswered.
+
 After Whozmove restarts (or a new build is put in place), only what's new since comes out beside the folded panel:
 what came while it was closed, but nothing it had already shown you.
 

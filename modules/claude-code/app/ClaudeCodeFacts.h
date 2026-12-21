@@ -195,6 +195,47 @@ extern NSString *const kClaudeCodeCommand;
 // folder its conversation is kept with changes; and gone when it exits. `claude -p` registers as sdk-cli, never as a
 // terminal's.
 extern NSString *const kClaudeCodeResumeFlag;
+// What ends Claude Code's options (`--`): everything after it reaches Claude Code as the first message, never as an
+// option, so words that start with a dash can't turn on a flag such as one that skips its permission questions
+// (checked with 2.1.319, for a new session's `--session-id` and an ended one's `--resume`).
+extern NSString *const kClaudeCodeEndOfOptions;
+// A background session (`claude --bg`, or one moved there, checked with 2.1.304): its registry file says `kind` bg
+// (interactive for the rest) with `entrypoint` cli, and a `jobId`, the first 8 hex characters of its id. It runs on a
+// pseudo-terminal no terminal app holds, so no tab is its own: with 2.1.319 the process registered for it runs `claude
+// bg-spare …`, under a `claude bg-pty-host …`, under `claude daemon run …`, which launchd started. `claude attach
+// <jobId>` shows it in a terminal's tab, registering nothing of its own and giving the tab no title of its own; `claude
+// stop <jobId>` ends it. /resume of it inside an interactive session shows it in that session's own process, which
+// keeps its own registry file, id and name, titles its tab with the background session's topic, and writes
+// kClaudeCodeShowsBackground's words in a local_command line of its transcript, with the job id in brackets after them,
+// and no message after it while it shows it. A session moved to the background leaves its old process running under the
+// same name, its transcript ending with a continued-in line (kClaudeCodeContinuedInLine) naming the background
+// session's id (kClaudeCodeContinuedInKey). IsJobId checks a job id is just that, before it goes into a command or is
+// looked for among a process's arguments.
+extern NSString *const kClaudeCodeBackgroundKind;
+extern NSString *const kClaudeCodeAttachCommand;
+extern NSString *const kClaudeCodeStopCommand;
+// The command that lists the background sessions with their job ids, for one whose id Whozmove can't name.
+extern NSString *const kClaudeCodeListCommand;
+extern NSString *const kClaudeCodeShowsBackground;
+extern NSString *const kClaudeCodeLocalCommand;
+extern NSString *const kClaudeCodeContinuedInLine;
+extern NSString *const kClaudeCodeContinuedInKey;
+BOOL IsJobId(id jobId);
+// What Claude Code records of a session that another started by itself (checked with 2.1.319; its registry names no
+// parent). A teammate it puts in a tmux pane or window, or an iTerm2 split (`--teammate-mode` tmux, iterm2 or auto), is
+// a `claude` process of its own started with kClaudeCodeParentFlag and the lead's session id, and kClaudeCodeAgentFlag
+// and the name the lead gave it; it registers as an ordinary interactive session whose `name` is only its folder's
+// stand-in (`nameSource` kClaudeCodeFolderName, as "project-a2"). A session that runs `claude … --bg`
+// (kClaudeCodeBackgroundFlag) in a Bash call is answered, in that call's result, with kClaudeCodeStartedInBackground
+// and the new session's job id; neither its registry entry nor its job's record names the session that ran it. A
+// `claude` run from a session's shell runs under that session's process. A tab or window a session opens through its
+// terminal app runs with the terminal's environment, under the terminal: nothing names who opened it.
+extern NSString *const kClaudeCodeParentFlag, *const kClaudeCodeAgentFlag, *const kClaudeCodeFolderName;
+// The flags that make a `claude` carry on a conversation that already exists, in place of starting one (`-r, --resume`
+// and `-c, --continue`, as `claude --help` spells them, checked with 2.1.319; kClaudeCodeResumeFlag is the long one of
+// the first): the session whose shell runs such a copy didn't start that conversation.
+extern NSString *const kClaudeCodeResumeShortFlag, *const kClaudeCodeContinueFlag, *const kClaudeCodeContinueShortFlag;
+extern NSString *const kClaudeCodeBackgroundFlag, *const kClaudeCodeStartedInBackground;
 // Claude Code's state file in the home folder. Among much else, it records each folder you've trusted Claude to work
 // in, as projects[<folder>].<kClaudeCodeTrustKey>: Claude Code and Claude Desktop both read and write it there, and
 // both ask once before working in a folder that neither it, its repo nor any folder above it has. While either writes

@@ -26,7 +26,7 @@ show('nothing', processLineParts(undefined));
 
 section('The note as steps (processStepsHTML): numbered text, never a choice');
 const steps = processStepsHTML(changed.lines);
-show('a list of text, with no button and nothing to tick in it', /<ol class="pn-note">/.test(steps)
+show('a list of text, with no button and nothing to tick in it', /<ol class="card-quote pn-note">/.test(steps)
   && !/<button|tickbox|class="opt|data-act/.test(steps));
 show('numbers are text: "1." and "2."; the step taken out has none', [...steps.matchAll(/class="pn-n"[^>]*>([^<]*)</g)]
   .map((m) => m[1]));

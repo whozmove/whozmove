@@ -8,7 +8,10 @@
 #import "ITerm2Settings.h"
 #import <AppKit/AppKit.h>
 #include <sys/param.h>
+#import "Core.h"
+#import "Page.h"
 #import "Row.h"
+#import "Links.h"
 #import "Log.h"
 #import "AppleEvents.h"
 #import "AppleScript.h"
@@ -83,6 +86,27 @@ static NSString *const kTabGone = @"Couldn't find this session's iTerm2 tab";
 static NSString *const kNotTaken = @"iTerm2 didn't take the keys";
 // The button past the first of those: the Python API turned on, in iTerm2's Settings (turnAPI:).
 static NSString *const kTurnOnAPI = @"Turn On iTerm2's Python API…";
+
+// Why no session is found or brought forward while macOS says Whozmove may not control iTerm2, and where to allow it.
+static NSString *const kNotAllowed =
+    @"Whozmove isn't allowed to control iTerm2: allow it in System Settings, Privacy & Security, Automation";
+static NSString *const kAutomationSettings = @"x-apple.systempreferences:com.apple.preference.security?"
+                                              "Privacy_Automation";
+
+// The note on a session's row after a press made before Whozmove may control iTerm2, by macOS's answer to whether it
+// may (asked for that press), or nil, and its button: none while you're asked, as macOS's own question is on the
+// screen, nor once you've allowed it, as the session comes forward then; refused, where to allow it, with Open
+// Automation Settings, the pane where you do (the page's way for it is this module's, page/iterm2.js); and with no
+// answer (iTerm2 quitting meanwhile), to try again. Its session is there whatever the answer, so the press stays
+// iTerm2's and nothing else is opened for it (a new tab, for a session in the background).
+static NSString *PressNote(OSStatus answer) {
+    if (answer == noErr || answer == errAEEventWouldRequireUserConsent) return nil;
+    return answer == errAEEventNotPermitted ? kNotAllowed : @"iTerm2 didn't answer: try again";
+}
+
+static NSString *PressWay(OSStatus answer) {
+    return answer == errAEEventNotPermitted ? @"Open Automation Settings" : nil;
+}
 
 // What finds the session on a terminal device (Nameable), and says its id and whether it's alone in its window, as
 // "<id> alone" or "<id> shared", or nothing when no session is on it. The session found is held by what iTerm2 answers
@@ -313,10 +337,13 @@ static NSString *CookieScript(void) {
 @property (strong) dispatch_queue_t queue;
 @property (assign) BOOL asking;  // an answer is on its way; on the main thread only
 // Whether macOS lets Whozmove control iTerm2, as far as it's known (iTerm2 answered, or macOS said so); whether it's
-// asking you now, for a press (askToControl:then:); and what the press opens once you've allowed it, unless you've
+// asking you now, for a press (askToControl:for:then:); and what the press opens once you've allowed it, unless you've
 // gone to another app meanwhile. On the main thread only.
 @property (assign) BOOL allowed, askingToControl;
 @property (copy) void (^onceAllowed)(void);
+// The session pressed while macOS asks, whose row says if you refuse; and the core, for the page that says it.
+@property (copy) NSString *pressedFor;
+@property (weak) Core *core;
 // Why keys can't go into each tab now, by its session's id, as the panel says it: the window rule as tabFor: last found
 // it, or a refusal as keys went in, which sticks until the tab is looked for again; and why tabFor: last found no tab,
 // when it knows. On the main thread only.
@@ -334,8 +361,17 @@ static NSString *CookieScript(void) {
     return @"iterm2";
 }
 
+- (NSDictionary<NSString *, void (^)(NSDictionary *)> *)messages {
+    return @{
+        // Open Automation Settings, on a row's note once you've refused Whozmove leave to control iTerm2: the pane
+        // where you allow it, by your press.
+        @"iterm2AutomationSettings": ^(NSDictionary *msg) { OpenLink(kAutomationSettings); },
+    };
+}
+
 - (instancetype)initWithCore:(Core *)core {
     if (!(self = [super init])) return nil;
+    self.core = core;
     self.queue = dispatch_queue_create("whozmove.iterm2", DISPATCH_QUEUE_SERIAL);
     self.refusals = [NSMutableDictionary dictionary];
     self.api = [ITerm2API new];
@@ -443,6 +479,16 @@ static NSData *FromHex(NSString *hex) {
             printf("-- pressing %s\n%s\n", [key[0] UTF8String],
                    ITerm2Script(given, TypeScript(a[1], [key[2] integerValue])).UTF8String);
         }
+        printf("-- a press made before Whozmove may control iTerm2: the note on its row, by macOS's answer, and its "
+               "button (the press is iTerm2's whatever it is, so nothing else is opened for it)\n");
+        struct { const char *what; OSStatus answer; } answers[] = {
+            {"still asking you", errAEEventWouldRequireUserConsent}, {"allowed", noErr},
+            {"refused", errAEEventNotPermitted}, {"iTerm2 quit meanwhile", procNotFound}};
+        for (size_t i = 0; i < sizeof answers / sizeof *answers; i++) {
+            NSString *note = PressNote(answers[i].answer), *way = PressWay(answers[i].answer);
+            printf("%s: %s%s\n", answers[i].what, note ? note.UTF8String : "none",
+                   way ? [NSString stringWithFormat:@" [%@]", way].UTF8String : "");
+        }
         return 0;
     }, @"--print-iterm2-api": ^(Core *core, NSArray<NSString *> *a) {
         if (a.count < 2) {
@@ -543,7 +589,11 @@ static NSData *FromHex(NSString *hex) {
 }
 
 // Until macOS has let Whozmove control iTerm2, that's asked first, off the main thread, as its question waits for your
-// answer: iTerm2 comes forward meanwhile (NO), and the session once you've allowed it.
+// answer: iTerm2 comes forward at once, and the session once you've allowed it. Its session is on its terminal
+// whatever you answer, so the press is iTerm2's (YES), and nothing else is opened for it (a new tab, for a session in
+// the background, which a second press while you're asked would open again each time); refused, its row says where to
+// allow it. iTerm2 is in front before the question is, so the app macOS goes back to once you've answered is iTerm2,
+// not the one you pressed from, which would let the press go as if you'd gone there.
 - (BOOL)open:(Row *)row {
     pid_t pid = ITerm2Process();
     NSString *tty = pid > 0 ? Nameable(TerminalPath(SessionTerminal(row.pid, ITerm2Processes()))) : nil;
@@ -552,35 +602,44 @@ static NSData *FromHex(NSString *hex) {
         return NO;
     }
     if (self.allowed) return [self show:tty of:row];
+    [[NSRunningApplication runningApplicationWithProcessIdentifier:pid]
+        activateWithOptions:NSApplicationActivateAllWindows];
     __weak typeof(self) weakSelf = self;
-    [self askToControl:pid then:^{ [weakSelf show:tty of:row]; }];
-    return NO;
+    [self askToControl:pid for:row.sessionId then:^{ [weakSelf show:tty of:row]; }];
+    return YES;
 }
 
-// Asks macOS whether Whozmove may control iTerm2, asking you if it hasn't yet, for a press: one question at a time, and
-// a press meanwhile only changes what's opened once you've answered (nothing, if you've gone to another app).
-- (void)askToControl:(pid_t)pid then:(void (^)(void))then {
-    if (then) self.onceAllowed = then;  // a menu asks with nothing to do after, and leaves what a press asked for
+// Asks macOS whether Whozmove may control iTerm2, asking you if it hasn't yet, for a press on `session`'s row: one
+// question at a time, and a press meanwhile only changes what's opened once you've answered (nothing, if you've gone to
+// another app). Once you've refused, macOS answers at once, without asking, and the row says so again.
+- (void)askToControl:(pid_t)pid for:(NSString *)session then:(void (^)(void))then {
+    // A menu asks with nothing to do after, and leaves what a press asked for, and whose row it was.
+    if (then) self.onceAllowed = then;
+    if (session) self.pressedFor = session;
     if (self.askingToControl) return;
     self.askingToControl = YES;
-    [self ask:pid then:^(BOOL allowed) {
+    [self ask:pid then:^(BOOL allowed, OSStatus answer) {
         void (^next)(void) = self.onceAllowed;
+        NSString *pressed = self.pressedFor, *note = PressNote(answer), *way = PressWay(answer);
         self.onceAllowed = nil;
+        self.pressedFor = nil;
         self.askingToControl = NO;
         if (allowed && next) next();
+        if (note && pressed.length && way) [self.core.page stepNote:pressed text:note way:way go:@"iterm2Automation"];
+        else if (note && pressed.length) [self.core.page stepNote:pressed text:note];
     }];
 }
 
 // Asks macOS whether Whozmove may control iTerm2, asking you if it hasn't yet, off the main thread, as its question
 // waits for your answer as long as you take. `then` gets whether it may, on the main thread: NO too once that iTerm2
-// has gone.
-- (void)ask:(pid_t)pid then:(void (^)(BOOL allowed))then {
+// has gone; and macOS's answer.
+- (void)ask:(pid_t)pid then:(void (^)(BOOL allowed, OSStatus answer))then {
     dispatch_async(self.queue, ^{
         OSStatus status = AutomationPermission(pid, YES);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (status == noErr) self.allowed = YES;
             else PanelLog(@"iTerm2: Whozmove isn't allowed to control it (%d)", (int)status);
-            then(status == noErr && ITerm2Process() == pid);
+            then(status == noErr && ITerm2Process() == pid, status);
         });
     });
 }
@@ -649,12 +708,11 @@ static NSData *FromHex(NSString *hex) {
             self.allowed = YES;
         } else {
             self.missedWhy = status == errAEEventNotPermitted
-                ? @"Whozmove isn't allowed to control iTerm2: allow it in System Settings, Privacy & Security, "
-                  @"Automation"
+                ? kNotAllowed
                 : status == errAEEventWouldRequireUserConsent
                 ? @"macOS is asking whether Whozmove may control iTerm2: allow it, then try again"
                 : @"iTerm2 didn't answer: try again";
-            if (status == errAEEventWouldRequireUserConsent) [self askToControl:pid then:nil];
+            if (status == errAEEventWouldRequireUserConsent) [self askToControl:pid for:nil then:nil];
             return nil;
         }
     }
@@ -788,12 +846,10 @@ static NSData *FromHex(NSString *hex) {
     void (^openWhenAllowed)(pid_t) = ^(pid_t pid) {
         if (pid <= 0) return finish(@"iTerm2 didn't start");
         if (weakSelf.allowed) return finish([weakSelf openTab:script in:folder]);
-        [weakSelf ask:pid then:^(BOOL allowed) {
+        [weakSelf ask:pid then:^(BOOL allowed, OSStatus answer) {
             ITerm2 *iterm2 = weakSelf;
             if (allowed) return finish([iterm2 openTab:script in:folder]);
-            finish(iterm2.allowed ? @"iTerm2 quit before it opened a tab"
-                                  : @"Whozmove isn't allowed to control iTerm2: allow it in System Settings, Privacy "
-                                    @"& Security, Automation");
+            finish(iterm2.allowed ? @"iTerm2 quit before it opened a tab" : kNotAllowed);
         }];
     };
     pid_t pid = ITerm2Process();

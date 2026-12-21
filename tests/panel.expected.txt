@@ -579,6 +579,10 @@ a switch's note pressed: the app is asked for the row's mode menu, under its lab
 a pick's note needing Accessibility: its button has the mark for leaving the panel, and Open the Menu's hasn't: {"accessibility":true,"menu":false}
 a pick's note needing Accessibility pressed: the app is asked to open its pane, and the note goes: {"sent":["accessibilitySettings"],"note":false}
 a terminal's way past pressed: the app takes it, and the note stays for how it went: {"sent":["wayPast n4"],"way":null}
+a Compact card's note needing Accessibility: its button has the mark for leaving the panel, as the row's note's has: true
+…pressed: the app is asked to open its pane, and the note and its button stay on the card: {"sent":["accessibilitySettings"],"note":"Allow Whozmove in Accessibility, then try again","way":"Open Accessibility Settings"}
+a terminal's way past on the Compact card: no mark: false
+…pressed: the app takes it, and the button goes: {"sent":["wayPast cc2"],"way":null}
 a terminal session that's the one you're on says where it's open: true
 a terminal session that has ended says where a press opens it again: Stopped: click to carry it on in iTerm2
 …with no terminal to name: Stopped
@@ -615,6 +619,15 @@ in two other terminal tabs: <div class="card-head"><span class="warn">Open 3 tim
 only a paused copy: <div class="card-head"><span class="warn">Open twice</span><span class="end">2 copies</span></div>
     <div class="card-title">Also paused in a terminal</div>
     <div class="card-help tw-help">Brought back with fg, it would carry on without what&#39;s been said here since: close it when you can.</div>
+an old copy left when it moved to the background: <div class="card-head"><span class="warn">Open twice</span><span class="end">2 copies</span></div>
+    <div class="card-title">Also open in another terminal tab</div>
+    <div class="card-help tw-help">An old copy from before it moved to the background is still open, under the same name: messages to that name may go to it.</div><div class="st-steps"><button class="option" data-act="close">Close the other copy</button></div>
+…paused in its terminal: bring it back first: <div class="card-head"><span class="warn">Open twice</span><span class="end">2 copies</span></div>
+    <div class="card-title">Also paused in a terminal</div>
+    <div class="card-help tw-help">An old copy from before it moved to the background is still open, under the same name: messages to that name may go to it. It&#39;s paused in its terminal: bring it back with fg, then close it here.</div>
+…at work: Close the other copy waits: <div class="card-head"><span class="warn">Open twice</span><span class="end">2 copies</span></div>
+    <div class="card-title">Also open in another terminal tab</div>
+    <div class="card-help tw-help">An old copy from before it moved to the background is still open, under the same name: messages to that name may go to it.</div><div class="st-steps"><button class="option" data-act="close" disabled>Close the other copy</button></div><div class="st-wait">Claude is working there: close it when it's done</div>
 
 == HTML of projects
 <div class="project" data-key="/work/app" title="/work/app" aria-label="app, 2 sessions">
@@ -1620,3 +1633,13 @@ the lines in its way, going down and up, and not the one just above (carryCrosse
 rows between two in the list's order, either way, none for one gone (rowsBetween): [0,2,0]
 its way: the lines held on the row it leaves and the row it lands in; none with a row between (carryWay): [{"source":[0],"dest":[0]},null]
 a row coming in waits for what moves off its place, by the list's ease (clearsBy, morphTimeAt, arrivalWait): [0.211,0,0.13,0,1,52,337]
+
+== Main sessions and what they start (modules/started-by)
+each main session with its helpers under it, by name: its own, a tab it opened, a lead's member; a member in an area stays in its area; no Team group: [/work/garden] garden [/work/shop] maple (Hide 1 helper, 1 at work) › wren moss checkout (Hide 3 helpers, 2 at work) › changelog › tests › reviewer
+a helper's request lifts its family to the top of its project: [/work/garden] garden [/work/shop] checkout (Hide 3 helpers, 1 at work, 1 asks you) › reviewer › changelog › tests maple (Hide 1 helper, 1 at work) › wren moss
+folded: the helper that asks you stays; the count still says them all: [/work/garden] garden [/work/shop] checkout (Show 3 helpers, 1 at work, 1 asks you) › reviewer maple (Hide 1 helper, 1 at work) › wren moss
+a helper in the background that ends, its row gone from the app: made again, one grey line with its reply: [/work/garden] garden [/work/shop] checkout (Hide 3 helpers, 1 at work) › tests grey "Tests pass" › changelog › reviewer maple (Hide 1 helper, 1 at work) › wren moss
+…until your next message to its main session: [/work/garden] garden [/work/shop] checkout (Hide 2 helpers, 1 at work) › changelog › reviewer maple (Hide 1 helper, 1 at work) › wren moss
+an ended teammate: its own kept row, greyed: [/work/garden] garden [/work/shop] checkout (Hide 2 helpers, 1 at work) › changelog › reviewer maple (Hide 1 helper, done) › wren grey "The search box is in" moss
+…gone at your next message to its lead: [/work/garden] garden [/work/shop] maple checkout (Hide 2 helpers, 1 at work) › changelog › reviewer moss
+names in markup drawn as text; a row naming itself, or started by one not listed, a row of its own: ["[/work/garden] garden [/work/shop] changelog checkout (Hide 1 helper, 1 at work) › reviewer",false,"started by &lt;b&gt;Fix&lt;/b&gt; &amp; ship"]

@@ -14,6 +14,28 @@ NSArray<Row *> *RunningSessions(BOOL (^untracked)(Row *copy));
 void NoteAsideProcess(pid_t pid, BOOL running);
 // Whether a process is one of those copies, while it runs: it's never another session in its folder.
 BOOL IsAsideCopy(pid_t pid);
+// A session running in the background has no tab of its own: the processes showing it in a terminal's tab go on its
+// row (its shownBy), and so does an old copy left running in a terminal when it moved there (an alsoOpen `movedOn`),
+// neither listed itself. `jobs` gives each background row's job by its id; `attached` the processes running
+// `claude attach` for each job (AttachedJob); `ending` how a session's transcript ends (HowTranscriptEnds): an
+// interactive terminal session in a background session's folder whose transcript ends showing that job is showing it,
+// and one whose transcript ends continued in that session is its old copy. The rest stay as they are.
+void FoldIntoBackground(NSMutableArray<Row *> *rows, NSDictionary<NSString *, NSString *> *jobs,
+                        NSDictionary<NSString *, NSArray<NSDictionary *> *> *attached,
+                        NSDictionary *(^ending)(NSString *sessionId));
+// The job a process's arguments show, as `claude attach <job>` gives it, or nil.
+NSString *AttachedJob(NSArray<NSString *> *arguments);
+// The job of a running process's session in the background, while its registry file says it runs that session there
+// and the job is just a job id (IsJobId), or nil.
+NSString *BackgroundJobOf(pid_t pid, NSString *sessionId);
+// Why a running process's session in the background can't be shown in a new tab, with what to run instead: its
+// registry file says it runs there, but its job isn't just a job id, so none goes into a command. Nil for any other.
+NSString *WhyNotShowInBackground(pid_t pid, NSString *sessionId);
+// The button under that reason, which runs for you what it says to run first: its words, and the command a new tab in
+// the session's folder runs, which lists the sessions in the background with their ids, to attach to one from your
+// shell there.
+extern NSString *const kFindInBackgroundWay;
+NSString *FindInBackgroundCommand(void);
 // The session a running process of Claude Code's is, by its id, from the registry; nil for any other process.
 NSString *SessionOfProcess(pid_t pid);
 // The session a process runs in: the first process up from it (itself included) that's one of Claude Code's running
@@ -30,10 +52,12 @@ NSArray<NSNumber *> *OtherCopiesOf(NSString *sessionId, pid_t pid);
 // a second tab while it still runs. One paused in its terminal (Ctrl+Z) doesn't count, as it takes no keys until it's
 // brought back, nor one in Claude Desktop, where no key typed into a tab can land. A file that can't be read counts.
 BOOL InAnotherTerminal(NSString *sessionId, pid_t pid);
-// Closes a conversation's copies in terminals other than `keep`, as the registry says now, each by its own process, as
-// closing its tab would: only while each sits idle and no request waits, and none paused (Ctrl+Z) or in Claude Desktop.
-// Nil once *closed of them are closing, else why none was.
-NSString *CloseOtherCopies(NSString *sessionId, pid_t keep, BOOL requestWaiting, NSUInteger *closed);
+// Closes a row's other copies in terminals, as the registry says now, each by its own process, as closing its tab
+// would: only while each sits idle and no request waits on it (`waiting`, by a session's id), and none paused (Ctrl+Z),
+// in Claude Desktop or running in the background, nor one showing the row's session (its shownBy). Its old copies
+// (alsoOpen's movedOn) go too, each only while it's still that session's own process and its transcript still ends
+// continued in the row's. The copy the row follows stays. Nil once *closed of them are closing, else why none was.
+NSString *CloseOtherCopies(Row *row, BOOL (^waiting)(NSString *sessionId), NSUInteger *closed);
 // Why a conversation can't be ended now, as Sessions says it, with `open` set to whether a process has it open at all;
 // nil when it can be, or isn't open. The same holds as CloseOtherCopies' on each copy.
 NSString *WhyNotEndConversation(NSString *sessionId, BOOL *open);

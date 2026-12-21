@@ -194,7 +194,7 @@ static int PrintSpotify(NSArray<NSString *> *files) {
 - (instancetype)initWithCore:(Core *)core {
     if (!(self = [super init])) return nil;
     self.core = core;
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kSpotifyOn: @YES, kSpotifySideIcon: @YES,
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{kSpotifyOn: @YES, kSpotifySideIcon: @NO,
                                                             kSpotifyLyrics: @NO, kSpotifyLyricsAsked: @NO,
                                                             kSpotifyQuieter: @YES, kSpotifyQuieterTo: @"half"}];
     return self;

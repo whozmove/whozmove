@@ -42,6 +42,8 @@
                                             @"isArchived", @"lastActivityAt", @"lastFocusedAt", @"permissionMode",
                                             @"model", @"effort"])
                         if (c[key] && c[key] != NSNull.null) fields[key] = c[key];
+                    NSString *from = ClaudeDesktopStartedFrom(c);
+                    if (from) fields[@"startedFrom"] = from;
                     fields[@"savedAt"] = @(mtime.doubleValue * 1000);  // when Claude last wrote it
                     cached = @{@"mtime": mtime, @"fields": fields};
                     self.cache[path] = cached;
@@ -57,3 +59,10 @@
 }
 
 @end
+
+NSString *DesktopStartedBy(NSDictionary *conversation, NSDictionary<NSString *, NSDictionary *> *byOwnId) {
+    NSDictionary *starter = AsRecord(byOwnId[AsText(conversation[@"startedFrom"]) ?: @""]);
+    NSString *starterId = AsText(starter[@"cliSessionId"]) ?: AsText(starter[@"sessionId"]);
+    NSString *ownId = AsText(conversation[@"cliSessionId"]) ?: AsText(conversation[@"sessionId"]);
+    return starterId.length && ![starterId isEqual:ownId] ? starterId : nil;
+}

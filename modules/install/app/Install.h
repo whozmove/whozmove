@@ -6,6 +6,7 @@
 // included.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
+#import "Processes.h"
 
 // Puts the hooks in the folder `hooks` into the agent, as AgentInstall's connect:before:from: does.
 typedef NSDictionary *(^ConnectHooks)(NSString *answer, BOOL before, NSString *hooks);
@@ -13,11 +14,13 @@ typedef NSDictionary *(^ConnectHooks)(NSString *answer, BOOL before, NSString *h
 @interface Install : NSObject
 // What it goes by, given as it is: where this app runs from, whether an agent built it, and the hooks this app carries.
 - (instancetype)initWithApp:(NSString *)app builtByAgent:(BOOL)agentBuild hooks:(NSString *)hooks;
-// What it asks, each answered by a stand-in in its print mode: whether the agent is on this Mac; whether Apple's
-// developer tools are there, asked of macOS again `now`, or as last asked (at most every 5 minutes, DeveloperToolsGit);
+// What it asks, each answered by a stand-in in its print mode: whether the agent is on this Mac; how Apple's
+// developer tools stand (found, none, or not known yet while macOS couldn't be asked), asked of macOS again `now`, or
+// as last asked (every 5 minutes once macOS has answered, sooner after an ask that couldn't reach it,
+// DeveloperToolsState);
 // whether macOS's installer for them is open, and asking macOS to open it; and the agent's part.
 @property (copy) BOOL (^agentHere)(void);
-@property (copy) BOOL (^tools)(BOOL now);
+@property (copy) ToolsAnswer (^tools)(BOOL now);
 @property (copy) BOOL (^installer)(void);
 @property (copy) void (^askTools)(void);
 @property (copy) ConnectHooks connect;
@@ -38,10 +41,11 @@ typedef NSDictionary *(^ConnectHooks)(NSString *answer, BOOL before, NSString *h
 - (void)tick;
 // Whether a check is queued or under way: its print mode waits until none is, and a press waits meanwhile.
 @property (readonly) BOOL working;
-// What the last check found, on the main thread: {state, detail, since, tools, hooksAt, login}. state is notInApplications,
-// noTools, installing (macOS's installer for the developer tools is open), agentBuild, or the agent's (AgentInstall);
-// since when it has been so, in ms since 1970, kept across launches (a × on the line holds until it changes); tools how
-// the developer tools stand: in, missing or installing; and hooksAt when the hooks last went into the agent from here,
+// What the last check found, on the main thread: {state, detail, since, tools, hooksAt, login}. state is
+// notInApplications, checking (macOS couldn't be asked about the developer tools yet), noTools, installing (macOS's
+// installer for them is open), agentBuild, or the agent's (AgentInstall); since when it has been so, in ms since 1970,
+// kept across launches (a × on the line holds until it changes); tools how the developer tools stand: in, checking,
+// missing or installing; and hooksAt when the hooks last went into the agent from here,
 // in ms (missing while they never have, as when they were found already in); login whether Whozmove opens at login
 // (missing outside an Applications folder, where it isn't set up). `onFound` hears of each.
 @property (readonly) NSDictionary *found;

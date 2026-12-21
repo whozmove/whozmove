@@ -57,7 +57,29 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   copies asked side questions, `NoteAsideProcess`), and what
   the hooks recorded of each (a message another session sent as the last prompt: the message, and who sent it, by its name, its address and its session, found when the message is first read if the process that sent it ran then; and when it last edited files where they landed, the row's `workEditedAt`, from `ClaudeEditedAt` in ClaudeCodeFacts, which an older hook's record that doesn't note when gets from the end of its last turn that changed something). A conversation running in more than one process at once (resumed in a second tab while
   it still runs, or open in Claude Desktop and a terminal) is one row: the copy that needs you most, else the one it
-  followed already, naming the others, which its card can close.
+  followed already, naming the others, which its card can close. A session running in the background has no tab of
+  its own (`FoldIntoBackground`): the processes showing it are found and put on its row (`shownBy`), newest first, for
+  Focus to bring forward, and neither is listed itself: those running `claude attach <job>` (`AttachedJob`, looked for
+  only among your processes running the program a listed session runs or `claude` where its installers put it, each
+  process's arguments read once, and only while one runs in the background), an interactive session in its folder
+  whose transcript ends showing it, and another process registered under its id. An interactive session there whose
+  transcript ends continued in it is its old copy from before it moved there (an alsoOpen `movedOn`). How a transcript
+  ends is `HowTranscriptEnds` in `Transcripts.m`, its last 64 KB read again only once it has grown. Every session in
+  the background has a `shownBy`, empty while nothing shows it, and every other none, so that's how the rest of the
+  module tells one (KeptSessions, SwitchHolder). The agent's `showCommand:` is `claude attach <job>` for one nothing
+  shows; for one whose job isn't just a job id, there's none, and `whyNotShow:` says to find its id with
+  `claude agents`, then show it with `claude attach` and that id (`WhyNotShowInBackground`), and `wayPastNotShown:go:`
+  gives its button, Find Its Id in a New Tab, whose way on the page (`page/background.js`) sends `findInBackground`:
+  Focus runs `claude agents` in a new tab in its folder (`FindInBackgroundCommand`), where your shell stays once it
+  ends, so the id stays on the screen, only for a row that still can't be shown.
+- `app/StartedBy.m`: which session started another by itself, from what Claude Code records (a teammate's arguments,
+  the process a `claude` runs under, and a starter's transcript answering its `claude … --bg`), as plain functions:
+  the row's `startedBy`, and a teammate's row named as its lead named it in place of its folder's stand-in. A copy
+  that resumes or continues a conversation, and a walk up that meets a terminal app, take no starter from the session
+  above. `ClaudeSessions.m` looks at each process's arguments and the session above it once (up to three looks while
+  none is found) and works the tie out each pass from the registry's record, so a renamed teammate shows its new name;
+  the transcripts' reader notes the jobs a session started (`bgCalls`, `startedJobs`, kept with its reads), looking at
+  a tool's result only for a call that ran `claude … --bg`; and an ended teammate's kept record keeps its starter.
 - `app/Background.m`: the jobs a session still runs in the background after its turn, from its hooks' record, for the
   row's `background`: leaving out the ones that are plainly over though no event said so (its process gone, noted before
   that process started, a shell command once the registry no longer says `shell`, an agent whose own record says it has
@@ -165,17 +187,18 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   `WhyNotTypePlanNotes` finds nothing in the way (no request waiting, idle at its prompt, never held at the plan's own
   prompt, the plan its newest left waiting, nothing typed in since), asked again before each key, and only when the Mac
   had input from you just before; how it went is on the row, yours, and every refusal says why. Kept for the folder, the
-  three are on for whichever session there may hold them (SwitchHolder's `whyNot:`): the team file's lead, its process
-  working in that folder as the system reports it (`ProcessFolder`), Claude Code's own program signed by Anthropic (the
-  agent's `programOf:`, npm's from 2.1.113 on among them; an older one from npm, told only by its path or record, never
-  holds them, and its cause is ClaudeProgram's own, `ClaudeProgramCause`), not open as a second copy that's Claude
-  Code's program, started inside no Claude Code session (its parents as the system keeps them, each asked `programOf:`,
-  never a record), and the only Claude Code session in that folder (the team's members working in folders of their own
-  inside it aside), with a way past the cause when there is one (Take Me There, Get Claude Code); May Approve Plans also
-  never for one that might bypass permissions. So a new session there, or a cleared one once the team file names it, has
-  them with no press, and `notices` says so each time a session and process other than the one they were ticked in holds
-  them, by its terminal app and when its process started, kept until you close it, and logged. A restart or a Quit of
-  Whozmove turns the three off: the core offers them back by one press at the foot of the mode menu
+  three are on for whichever session there may hold them (SwitchHolder's `whyNot:`): the team file's lead, not running
+  in the background (its row's `shownBy`; Claude Code's own processes start it, and it has no tab of its own), its
+  process working in that folder as the system reports it (`ProcessFolder`), Claude Code's own program signed by
+  Anthropic (the agent's `programOf:`, npm's from 2.1.113 on among them; an older one from npm, told only by its path or
+  record, never holds them, and its cause is ClaudeProgram's own, `ClaudeProgramCause`), not open as a second copy
+  that's Claude Code's program, started inside no Claude Code session (its parents as the system keeps them, each asked
+  `programOf:`, never a record), and the only Claude Code session in that folder (the team's members working in folders
+  of their own inside it aside), with a way past the cause when there is one (Take Me There, Get Claude Code); May
+  Approve Plans also never for one that might bypass permissions. So a new session there, or a cleared one once the team
+  file names it, has them with no press, and `notices` says so each time a session and process other than the one they
+  were ticked in holds them, by its terminal app and when its process started, kept until you close it, and logged. A
+  restart or a Quit of Whozmove turns the three off: the core offers them back by one press at the foot of the mode menu
   (Allowed's `waitingFor:`, from `ticked.json`, which names only the folder and the switch, and only offers), and
   `notices` lists one notice for each session whose switches wait, naming them, the session and its folder, with no
   button.
@@ -343,8 +366,8 @@ own pieces anywhere, with a stand-in Claude Code (`tests/stand-in-claude.py`), c
   answered on its card, or a plan in the reader, every 10 seconds at most), which keeps it from a session you allow,
   and gives one that goes by itself at least another minute, and `readWriting` (`{sessionId, id}`),
   which the app answers with the reader's `showWriting(sid, id, {text} or {missing})`, and `closeCopy` (`{sessionId}`,
-  from an "open twice" card), which closes the conversation's other copies in terminals, the row's note saying how it
-  went.
+  from an "open twice" card), which closes the conversation's other copies in terminals, and an old copy left when it
+  moved to the background, the row's note saying how it went.
 
 ## Rules
 
@@ -446,7 +469,14 @@ own pieces anywhere, with a stand-in Claude Code (`tests/stand-in-claude.py`), c
 - A copy of a conversation is closed only from its "open twice" card, only in a terminal (never Claude Desktop's, nor
   one paused), only while every copy to close sits idle, with no command Claude started still running in the
   background, and no request waits, and only by its own process as the registry lists it then, told to quit as closing
-  its tab would (`CloseOtherCopies`); the copy the row follows stays.
+  its tab would (`CloseOtherCopies`); the copy the row follows stays. Never a session running in the background, nor
+  a process showing one (its row's `shownBy`). An old copy from before a session moved there is closed only while
+  it's still its own session's process (SessionOfProcess), its transcript still ends continued in the row's session,
+  and no request waits on its own id: one you've typed into since is another conversation again.
+- A session running in the background is never sent SIGTERM (`HoldOf`): Sessions says to end it with `claude stop`.
+  Keys never go into it (`WhyNotTypeInto`): only a tab showing it reaches it, and that can stop showing it at any
+  moment. Its job id goes into `claude attach` only while it's 8 hex characters (`IsJobId`), as any program running as
+  you can write the registry file it comes from.
 - A conversation is ended for Sessions only once you've asked for it to go to the Trash, by the same checks: only in a
   terminal, never one paused, working, asking you, or with its agents or a command still at work, and only by the
   process its registry file names while that file still names the conversation (`EndConversation`); otherwise it's
@@ -601,11 +631,32 @@ in `app/ClaudeCodeFacts.h` too.
 - A `claude` started from inside a session takes on `CLAUDE_CODE_CHILD_SESSION`, which turns its transcript off, and
   the session's messaging connection. So Whozmove runs `claude` with a bare environment (`ClaudeCommand.m`),
   with none of them in it (2.1.304).
-- Claude Code doesn't record which session started a `claude` in another terminal (2.1.304), so a team is known only
-  from its team file (the team module), never worked out from the sessions.
+- Claude Code's registry doesn't record which session started a `claude` (2.1.319). Three things it does record name
+  one: a teammate it puts in a tmux pane or window, or an iTerm2 split, runs with `--parent-session-id <lead>` and
+  `--agent-name <name>`, its registry `name` only its folder's stand-in (`nameSource` `derived`); a `claude … --bg`
+  run in a Bash call is answered with `backgrounded · <job id>`; and a `claude` run from a session's shell runs under
+  its process, except a copy that resumes or continues a conversation (`--resume`, `-r`, `--continue`, `-c`), which
+  the session whose shell ran it didn't start. A tab a session opens through its terminal app runs under the
+  terminal, with its environment: nothing names who opened it, so the walk up from a `claude` stops at a program
+  inside an app (`….app/Contents/`). The row's `startedBy` goes by these alone (`StartedBy.m`, checked on a test Mac with a real
+  2.1.319); a team's own members are still known from its team file (the team module), as the file says which job
+  each holds.
 - A copy of a session (`--resume`) with a command or an agent still running in the background, or left running when
   the session's process ended, writes a `system` line of subtype `task_notification` for each task's report, all
   before its first turn. Then, before the answer to the message it was sent, it runs a turn for those reports, one per
   report or several together, whose `result` has `origin.kind` `task-notification` and no `terminal_reason`; the
   message's own has no `origin`. None seen called the model: each was empty, with nothing used. A report's turn after
   the first has no report line of its own (2.1.319, on a virtual Mac).
+- A session running in the background (`claude --bg`, or moved there) has a registry file with `kind` bg (interactive
+  for the rest), `entrypoint` cli and a `jobId`, its id's first 8 hex characters. It runs on a pseudo-terminal no
+  terminal app holds: with 2.1.304 under `claude --bg-pty-host`, which Claude Code's daemon started, beside a spare
+  session it kept warm (unregistered); with 2.1.319 the process registered for it runs `claude bg-spare …`, under
+  `claude bg-pty-host …`, under `claude daemon run …`, which launchd started. `claude attach <job>` shows it in a tab,
+  registers nothing and gives the tab no title of its own; `claude stop <job>` ends it, and `claude agents` lists them
+  with their jobs; `/exit` in a tab showing one only leaves it running. `/resume` of it in an interactive session shows
+  it in that session's own process, which keeps its own registry file, id and name, titles its tab with the background
+  session's topic, and writes `Opening "<name>", running in the background (<job>)` in a `local_command` line of its
+  transcript, then a `continued-in` line naming another id. A move to the background leaves the old process running
+  under the same name, its transcript ending with a `continued-in` line naming the new session's id (2.1.304, on a test
+  Mac against a stand-in for Anthropic's servers). A process registered under a background session's id, which wasn't
+  seen, is taken as showing it.

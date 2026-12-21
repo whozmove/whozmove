@@ -57,6 +57,9 @@ static Reason *WhyNoKey(NSString *sessionId, pid_t pid, NSArray<NSString *> *sta
         stringByAppendingPathComponent:[NSString stringWithFormat:@"%d.json", pid]]));
     if (![live isKindOfClass:NSDictionary.class] || ![live[@"sessionId"] isEqual:sessionId])
         return [Reason kind:ReasonSessionGone];
+    // Keys reach one in the background only through a tab showing it, which can stop showing it at any moment.
+    if ([live[@"kind"] isEqual:kClaudeCodeBackgroundKind])
+        return [Reason noTabOfItsOwn:@"It runs in the background: use the tab that shows it (press its row)"];
     if (ProcessStopped(pid)) return [Reason kind:ReasonPaused];
     if (alone && [live[@"entrypoint"] isEqual:kClaudeCodeTerminalEntrypoint] && InAnotherTerminal(sessionId, pid))
         return [Reason kind:ReasonOpenTwice];

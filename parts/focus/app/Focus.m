@@ -13,11 +13,14 @@
 #import "Module.h"
 #import "Send.h"
 
-// An ended session being opened again from here: the terminal it opens in, whether that has opened its tab yet, and
-// since and until when it's waited for, first for the tab, then for its agent to be running in it.
+// An ended session being opened again from here, or one with no tab of its own being shown (`showing`): the terminal it
+// opens in, whether that has opened its tab yet, and since and until when it's waited for, first for the tab, then for
+// its agent to be running in it, or, one being shown, for a process to show it (its row's shownBy) other than those
+// that showed it as it was pressed (`shownBefore`, by pid), whose tab couldn't be found.
 @interface Reopening : NSObject
 @property (copy) NSString *where;
-@property (assign) BOOL tabOpened;
+@property (assign) BOOL tabOpened, showing;
+@property (copy) NSSet<NSNumber *> *shownBefore;
 @property (assign) NSTimeInterval since, until;
 @end
 
@@ -38,8 +41,8 @@
 // just started isn't listed yet, so its terminal can't name it, and "none" from it isn't taken meanwhile.
 @property (copy) NSString *openedApp, *openedSession;
 @property (assign) NSTimeInterval openedUntil;
-// The ended sessions being opened again from here, by session id; and a running session's row pressed as it was
-// ending, until when its row is waited for to turn grey.
+// The ended sessions being opened again from here, and those with no tab of their own being shown, by session id; and
+// a running session's row pressed as it was ending, until when its row is waited for to turn grey.
 @property (strong) NSMutableDictionary<NSString *, Reopening *> *reopening;
 @property (copy) NSString *pressedEnding, *pressedEndingIn;  // and the name of the terminal it was in
 @property (assign) NSTimeInterval pressedEndingUntil;
@@ -139,8 +142,14 @@ static BOOL OnScreenUnlocked(void) {
     return on;
 }
 
+// Whether the screen is on for you: your session on it, unlocked, and the main display awake. What's in front is
+// something you can see then, whether or not you've touched a key lately.
+static BOOL ScreenOn(void) {
+    return OnScreenUnlocked() && !CGDisplayIsAsleep(CGMainDisplayID());
+}
+
 BOOL AtTheMac(void) {
-    if (!OnScreenUnlocked() || CGDisplayIsAsleep(CGMainDisplayID())) return NO;
+    if (!ScreenOn()) return NO;
     return CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState, kCGAnyInputEventType)
         < kAwayAfterSeconds;
 }
@@ -182,9 +191,11 @@ static const CFTimeInterval kInUseWithin = 5;
 // for a moment, in the app in front, while at the Mac. So a reply you watch come in counts, and so does one you
 // switch to, but not one marked as the one you're on while you're somewhere else: Claude's conversation while the
 // terminal in front shows a plain shell, or while you're in another app. Each second, on the rows as last read too
-// (Rows), as what goes by it takes you to be there while it keeps moving: whether any row's mark moved.
+// (Rows), as what goes by it takes you to be there while it keeps moving. It marks the session in front too
+// (`inFront`), as soon as it's there and whether or not you've used the keys lately, since what's in front holds its
+// chat back beside the folded panel even when it isn't counted as seen. Whether any row's mark moved.
 - (BOOL)noteSeen:(NSArray<Row *> *)rows {
-    NSString *on = [self lookingAt:rows];
+    NSString *on = [self lookingAt:rows], *front = [self inFront:rows];
     double now = NSDate.date.timeIntervalSince1970 * 1000;
     if (!(on == self.looking || [on isEqualToString:self.looking])) {
         self.looking = on;
@@ -200,13 +211,30 @@ static const CFTimeInterval kInUseWithin = 5;
         row.seenAt = seen;
         moved = YES;
     }
+    for (Row *row in rows) {
+        BOOL shown = front && [row.sessionId isEqualToString:front];
+        if (shown == row.inFront) continue;
+        row.inFront = shown;
+        moved = YES;
+    }
     return moved;
 }
 
 // The session you're looking at, if any: the one the app in front shows (the session in the terminal's tab, or the
 // conversation Claude Desktop shows), while you're at the Mac.
 - (NSString *)lookingAt:(NSArray<Row *> *)rows {
-    if (!AtTheMac()) return nil;
+    return AtTheMac() ? [self shownInFront:rows] : nil;
+}
+
+// The session in front, if any: the one the app in front shows, while the screen is on, though you may not have
+// touched the keys or the mouse for a while.
+- (NSString *)inFront:(NSArray<Row *> *)rows {
+    return ScreenOn() ? [self shownInFront:rows] : nil;
+}
+
+// The session the app in front shows (the session in the terminal's tab, or the conversation Claude Desktop shows),
+// wherever you are: what lookingAt: and inFront: each ask when they've decided you're there.
+- (NSString *)shownInFront:(NSArray<Row *> *)rows {
     id<Host> front = [self.core hostFor:NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier];
     if (!front || !SaysWhatItShows(front)) return nil;
     if (AnswersWhichShows(front)) return [self sessionShownBy:front among:rows];
@@ -233,7 +261,9 @@ static const CFTimeInterval kInUseWithin = 5;
 - (void)ask:(id<Host>)terminal whichShows:(NSArray<Row *> *)rows {
     NSMutableDictionary<NSString *, NSString *> *apps = [NSMutableDictionary dictionary];
     NSMutableArray<Row *> *inIt = [NSMutableArray array];
-    for (Row *row in rows) {
+    for (Row *listed in rows) {
+        // One with no tab of its own is asked about where it shows, and the answer names it by its id all the same.
+        Row *row = [self placeOf:listed] ?: listed;
         if ([self.core hostHolding:row] || row.pid <= 0) continue;
         NSString *key = ProcessKey(row.pid, row.procStart);
         apps[key] = self.sessionApps[key] ?: [self.core hostOf:row].appId ?: @"";
@@ -242,9 +272,12 @@ static const CFTimeInterval kInUseWithin = 5;
     self.sessionApps = apps;
     NSString *app = terminal.appId;  // the answer is this terminal's, whichever is in front when it comes
     BOOL starting = [app isEqualToString:self.openedApp] && NSDate.date.timeIntervalSince1970 < self.openedUntil;
-    // Listed now, running: an ended session opened again is listed all along, as its row with no process.
+    // Listed now, running: an ended session opened again is listed all along, as its row with no process. One being
+    // shown runs all along, and is starting until a process shows it.
     for (Row *row in rows)
-        if (starting && row.pid > 0 && [row.sessionId isEqualToString:self.openedSession]) starting = NO;
+        if (starting && row.pid > 0 && [row.sessionId isEqualToString:self.openedSession]
+            && !self.reopening[row.sessionId].showing)
+            starting = NO;
     if (!inIt.count) {
         if (!starting) [self terminal:app said:nil];
         return;
@@ -334,6 +367,14 @@ static const CFTimeInterval kInUseWithin = 5;
         return;
     }
     if ([self.core hasEnded:row]) return [self reopen:row carryOn:carryOn];
+    // A session with no tab of its own (in the background, its shownBy a list) is brought forward in the tab showing
+    // it, found as that process's place. When nothing living shows it, or no app holds the tab that does (one in tmux
+    // or over ssh), a new tab shows it, when its agent says how; when it can't, its agent's reason says what to run.
+    BOOL tabless = row.shownBy != nil;
+    Row *session = row, *place = tabless ? [self placeOf:row] : nil;
+    if (tabless && (!place || ![self.core appOf:place.pid])
+        && ([self show:session] || [self sayWhyNotShown:session])) return;
+    if (place) row = place;
     // Terminal session: bring forward the app it runs in (Terminal, Ghostty, iTerm2, VS Code…), as the core finds it.
     // The panel gives the keyboard back first, as one of its boxes may have it (the new conversation card's, say).
     [self.core.window releaseKeyboard];
@@ -356,8 +397,8 @@ static const CFTimeInterval kInUseWithin = 5;
                        row.pid, terminal.name);
     if (!app) {
         // Its process has gone, as its session ended a moment ago, and its row isn't grey yet: the press opens it again
-        // once it is.
-        if (row.pid > 0 && !ProcessAlive(row.pid)) {
+        // once it is. One with no tab of its own was never in a tab to open again.
+        if (row.pid > 0 && !ProcessAlive(row.pid) && !tabless) {
             PanelLog(@"open terminal session pid %d -> it has just ended", row.pid);
             [self pressedAsItEnds:row in:[self.core hostFor:self.sessionApps[ProcessKey(row.pid, row.procStart)]]];
             return;
@@ -385,14 +426,105 @@ static const CFTimeInterval kInUseWithin = 5;
         [self keyboardTo:app tries:0];
         // At the session's own tab, so it's the one you're on now, without waiting for the terminal's next answer.
         [self tabCameForward:terminal session:row.sessionId];
+        if (place) [self noteLookAlike:place of:session in:terminal];
         [self.core.rows refresh];
         return;
     }
-    // Its tab isn't there: it may have just been closed, its session ending. If its row turns grey in a moment, the
-    // press opens it again then.
-    if (findsTabs) [self pressedAsItEnds:row in:terminal];
+    // The tab showing a session with no tab of its own isn't there (its title isn't one the terminal can find, say): a
+    // new tab shows it, when its agent says how; else the app holding that tab comes forward, as that tab does show
+    // it, with no reason to run something instead. Else its tab may have just been closed, its session ending: if its
+    // row turns grey in a moment, the press opens it again then. A session with no tab of its own doesn't end as a tab
+    // closes, so it isn't waited for.
+    if (findsTabs && place && [self show:session]) return;
+    if (findsTabs && !tabless) [self pressedAsItEnds:row in:terminal];
     [app activateWithOptions:NSApplicationActivateAllWindows];
     PanelLog(@"open terminal session pid %d -> activated %@", row.pid, app.localizedName);
+}
+
+// Where a session with no tab of its own shows: a stand-in for its row with the newest living process showing it (its
+// shownBy), that process's folder, and none of its other copies, so a terminal finds that tab by the session's own
+// title, and only its; what a terminal may rely on of it is in Host.h, on TypingHost's tabFor:unique:. One paused in
+// its terminal (Ctrl+Z) shows it no more until it's brought back, so it's passed over. Nil for any other row, or while
+// nothing living shows it. Only Focus brings a stand-in's tab forward; keys and commands go by the row, as the tab
+// showing the session can stop showing it at any moment.
+- (Row *)placeOf:(Row *)row {
+    if (!row.shownBy.count || [self.core hostHolding:row]) return nil;
+    for (NSDictionary *viewer in row.shownBy) {
+        pid_t pid = [AsNumber(viewer[@"pid"]) intValue];
+        if (!ProcessAlive(pid) || ProcessStopped(pid)) continue;
+        Row *place = [[Row alloc] initWithFields:@{@"sessionId": row.sessionId ?: @"", @"name": row.name ?: @"",
+                                                   @"entrypoint": row.entrypoint ?: @"", @"status": row.status ?: @""}];
+        place.pid = pid;
+        place.procStart = AsText(viewer[@"procStart"]);
+        place.cwd = AsText(viewer[@"cwd"]).length ? viewer[@"cwd"] : row.cwd;
+        return place;
+    }
+    return nil;
+}
+
+// The tab brought forward for a session shown in another's tab can be an old copy's from before it moved on, which
+// keeps its name and may have its title, in the same folder: then the row says so, and how to make it certain.
+- (void)noteLookAlike:(Row *)place of:(Row *)row in:(id<Host>)terminal {
+    BOOL old = NO, unique = YES;
+    for (NSDictionary *copy in row.alsoOpen) old = old || [copy[@"movedOn"] boolValue];
+    if (!old || ![terminal conformsToProtocol:@protocol(TypingHost)]) return;
+    [(id<TypingHost>)terminal tabFor:place unique:&unique];
+    if (unique) return;
+    PanelLog(@"open session %@ -> its tab looks the same as its old copy's", row.sessionId);
+    [self.core.page stepNote:row.sessionId text:@"Its tab looks the same as the old copy's: close the old copy from "
+                                                @"Open twice"];
+}
+
+// A running session with no tab of its own, that nothing a press can reach shows: a new tab in its folder runs the
+// command its agent shows it with (AgentStarts' showCommand:), in the terminal new conversations start in, as it never
+// ran in one. It's waited for until a process other than those showing it now shows it. NO when its agent has none,
+// and the press goes on as for any other.
+- (BOOL)show:(Row *)row {
+    id agent = [self.core agentOf:row];
+    NSString *command = [agent conformsToProtocol:@protocol(AgentStarts)] ? [agent showCommand:row] : nil;
+    if (!command) return NO;
+    id<CommandHost> terminal = [self fallbackTerminal];
+    Reopening *opening = [self opening:row inNewTabOf:terminal running:command showing:YES];
+    if (!opening) return YES;
+    NSMutableSet<NSNumber *> *before = [NSMutableSet set];
+    for (NSDictionary *viewer in row.shownBy) [before addObject:@([AsNumber(viewer[@"pid"]) intValue])];
+    opening.shownBefore = before;
+    [self reopen:row in:terminal running:command words:nil opening:opening];
+    return YES;
+}
+
+// A running session with no tab of its own that nothing a press can reach shows, and that no new tab can show (show:
+// said NO): its agent's reason (AgentStarts' whyNotShow:) goes on its row, saying what to run, so the press isn't just
+// a beep, with the agent's button that does it for you (wayPastNotShown:go:), when it has one. Only here, where nothing
+// shows it: where a tab does, the app holding it comes forward instead. NO when its agent gives none.
+- (BOOL)sayWhyNotShown:(Row *)row {
+    id agent = [self.core agentOf:row];
+    BOOL says = [agent conformsToProtocol:@protocol(AgentStarts)] && [agent respondsToSelector:@selector(whyNotShow:)];
+    NSString *why = says ? [agent whyNotShow:row] : nil;
+    if (!why) return NO;
+    NSString *go = nil, *way = nil;
+    if ([agent respondsToSelector:@selector(wayPastNotShown:go:)]) way = [agent wayPastNotShown:row go:&go];
+    PanelLog(@"open session %@ -> no command to show it: %@", row.sessionId, why);
+    if (way.length && go.length) [self.core.page stepNote:row.sessionId text:why way:way go:go];
+    else [self.core.page stepNote:row.sessionId text:why];
+    return YES;
+}
+
+- (void)run:(NSString *)command inNewTabFor:(Row *)row named:(NSString *)name {
+    id<CommandHost> terminal = [self fallbackTerminal];
+    NSString *sid = row.sessionId, *folder = row.cwd;
+    if (!terminal || !folder.length || !command.length) {
+        PanelLog(@"run for %@ -> %@", sid, terminal ? @"no folder" : @"no terminal to open a tab in");
+        if (!terminal) [self.core.page stepNote:sid text:@"There's no terminal on this Mac to open it in"];
+        return;
+    }
+    PanelLog(@"run for %@ -> in a new tab in %@", sid, terminal.name);
+    __weak typeof(self) weakSelf = self;
+    [terminal newTabIn:folder running:command named:name forward:YES done:^(NSString *why) {
+        if (!why) return;
+        PanelLog(@"run for %@ -> %@", sid, why);
+        [weakSelf.core.page stepNote:sid text:why];
+    }];
 }
 
 // A moment after a press brought a terminal's tab forward, the terminal should have the keyboard. If the panel still
@@ -457,7 +589,7 @@ static const CFTimeInterval kInUseWithin = 5;
     // The terminal a row opens in when its own can't is the same for every row, so it's found once, if one needs it.
     id<CommandHost> fallback = nil;
     BOOL lookedForFallback = NO;
-    NSMutableSet<NSString *> *running = [NSMutableSet set];
+    NSMutableSet<NSString *> *running = [NSMutableSet set], *shown = [NSMutableSet set];
     for (Row *row in rows) {
         if ([self.core hasEnded:row]) {
             id<CommandHost> ran = [self ranIn:row];
@@ -474,22 +606,26 @@ static const CFTimeInterval kInUseWithin = 5;
             }
         } else if (row.pid > 0 && row.sessionId) {
             [running addObject:row.sessionId];
+            NSSet<NSNumber *> *before = self.reopening[row.sessionId].shownBefore;
+            for (NSDictionary *viewer in row.shownBy)
+                if (![before containsObject:@([AsNumber(viewer[@"pid"]) intValue])]) [shown addObject:row.sessionId];
         }
     }
-    // One opened again from here is running again, or has had its time: then the row says what went wrong. Nothing is
-    // tried again by itself: a press on the row does that.
+    // One opened again from here is running again, one being shown is shown, or it has had its time: then the row says
+    // what went wrong. Nothing is tried again by itself: a press on the row does that.
     for (NSString *sessionId in self.reopening.allKeys) {
         Reopening *opening = self.reopening[sessionId];
-        if ([running containsObject:sessionId]) {
-            PanelLog(@"open ended session %@ -> running again after %.0fs", sessionId, now - opening.since);
+        if ([opening.showing ? shown : running containsObject:sessionId]) {
+            PanelLog(@"open session %@ -> %@ after %.0fs", sessionId, opening.showing ? @"shown" : @"running again",
+                     now - opening.since);
             [self.reopening removeObjectForKey:sessionId];
         } else if (opening.until < now) {
             [self.reopening removeObjectForKey:sessionId];
             NSString *why = opening.tabOpened
-                ? [NSString stringWithFormat:@"It didn't open again in %@: look there for what Claude Code says",
-                                             opening.where]
+                ? [NSString stringWithFormat:@"It didn't open%@ in %@: look there for what Claude Code says",
+                                             opening.showing ? @"" : @" again", opening.where]
                 : [NSString stringWithFormat:@"%@ didn't open a tab for it", opening.where];
-            PanelLog(@"open ended session %@ -> %@", sessionId, why);
+            PanelLog(@"open session %@ -> %@", sessionId, why);
             [self.core.page stepNote:sessionId text:why];
         }
     }
@@ -508,44 +644,16 @@ static const CFTimeInterval kInUseWithin = 5;
 }
 
 // A new tab in its terminal, in its folder, carries its conversation on under the same id, so its row turns into the
-// running session's once that's listed, as the one you're on. The row says it's opening, or why it couldn't; and a
-// second press while it's opening opens nothing more, as a second tab would run the conversation twice: the row says
-// it's opening again. With `carryOn` (its row's own press, a Resume), a module's words for it go in as its first
-// message.
+// running session's once that's listed, as the one you're on. With `carryOn` (its row's own press, a Resume), a
+// module's words for it go in as its first message.
 - (void)reopen:(Row *)row carryOn:(BOOL)carryOn {
     NSString *sid = row.sessionId;
-    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
-    Reopening *already = self.reopening[sid];
-    if (already && already.until > now) {
-        PanelLog(@"open ended session %@ -> opening already", sid);
-        [self.core.page stepNote:sid text:[NSString stringWithFormat:@"Opening it in %@…", already.where] quiet:YES];
-        return;
-    }
     id<CommandHost> terminal = [self terminalToReopen:row];
     id agent = [self.core agentOf:row];
     BOOL starts = [agent conformsToProtocol:@protocol(AgentStarts)];
     NSString *command = starts ? [agent resumeCommand:sid wordsFile:nil] : nil;
-    BOOL folder = NO;
-    NSString *why = !terminal ? @"There's no terminal on this Mac to open it in"
-        : !command ? @"It can't be opened again from here"
-        : !(row.cwd && [NSFileManager.defaultManager fileExistsAtPath:row.cwd isDirectory:&folder] && folder)
-            ? @"Its folder isn't there any more" : nil;
-    if (why) {
-        PanelLog(@"open ended session %@ -> %@", sid, why);
-        NSBeep();
-        [self.core.page stepNote:sid text:why];
-        return;
-    }
-    // It's opening from this press on, so a second press finds it so, even while its words are being kept.
-    NSString *where = terminal.name;
-    Reopening *opening = [Reopening new];
-    opening.where = where;
-    opening.since = now;
-    opening.until = now + kTabWithin;
-    if (!self.reopening) self.reopening = [NSMutableDictionary dictionary];
-    self.reopening[sid] = opening;
-    PanelLog(@"open ended session %@ -> in a new tab in %@", sid, where);
-    [self.core.page stepNote:sid text:[NSString stringWithFormat:@"Opening it in %@…", where] quiet:YES];
+    Reopening *opening = [self opening:row inNewTabOf:terminal running:command showing:NO];
+    if (!opening) return;
     // A module's words for the conversation opened again (a closed one that waited, told what to do first), as its
     // first message: read from a file only you can read, made off the main thread, gone once the tab has read it.
     NSString *words = carryOn ? [self wordsOnReopen:row] : nil;
@@ -580,6 +688,44 @@ static const CFTimeInterval kInUseWithin = 5;
     return nil;
 }
 
+// A new tab about to open in `terminal`, in the session's folder, running `command`, as the row now says (opening),
+// or nil when it can't, the row saying why; a second press while it's opening opens nothing more, as a second tab
+// would run the conversation twice (or show it twice): the row says it's opening again. `showing` is for a running
+// session with no tab of its own, waited for until a process shows it rather than until it runs.
+- (Reopening *)opening:(Row *)row inNewTabOf:(id<CommandHost>)terminal running:(NSString *)command
+               showing:(BOOL)showing {
+    NSString *sid = row.sessionId;
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    Reopening *already = self.reopening[sid];
+    if (already && already.until > now) {
+        PanelLog(@"open session %@ -> opening already", sid);
+        [self.core.page stepNote:sid text:[NSString stringWithFormat:@"Opening it in %@…", already.where] quiet:YES];
+        return nil;
+    }
+    BOOL folder = NO;
+    NSString *why = !terminal ? @"There's no terminal on this Mac to open it in"
+        : !command ? @"It can't be opened again from here"
+        : !(row.cwd && [NSFileManager.defaultManager fileExistsAtPath:row.cwd isDirectory:&folder] && folder)
+            ? @"Its folder isn't there any more" : nil;
+    if (why) {
+        PanelLog(@"open session %@ -> %@", sid, why);
+        NSBeep();
+        [self.core.page stepNote:sid text:why];
+        return nil;
+    }
+    // It's opening from this press on, so a second press finds it so, even while its words are being kept.
+    Reopening *opening = [Reopening new];
+    opening.where = terminal.name;
+    opening.showing = showing;
+    opening.since = now;
+    opening.until = now + kTabWithin;
+    if (!self.reopening) self.reopening = [NSMutableDictionary dictionary];
+    self.reopening[sid] = opening;
+    PanelLog(@"open session %@ -> in a new tab in %@", sid, opening.where);
+    [self.core.page stepNote:sid text:[NSString stringWithFormat:@"Opening it in %@…", opening.where] quiet:YES];
+    return opening;
+}
+
 // Opens it in a new tab of `terminal`, running `command`, as `opening`, with its words' file (`file`) taken away once
 // the tab has had time to read it, or at once when it couldn't open.
 - (void)reopen:(Row *)row in:(id<CommandHost>)terminal running:(NSString *)command words:(NSString *)file
@@ -596,14 +742,15 @@ static const CFTimeInterval kInUseWithin = 5;
     // isn't opened twice.
     if (self.reopening[sid] != opening) return dropWords(0);
     [self.core.window releaseKeyboard];
-    // Terminal names the file it runs for what it carries on.
-    NSString *named = Clip([@"Resume " stringByAppendingString:row.name ?: row.cwd.lastPathComponent], 60);
+    // Terminal names the file it runs for what it carries on, or shows.
+    NSString *named = Clip([(opening.showing ? @"Open " : @"Resume ")
+                               stringByAppendingString:row.name ?: row.cwd.lastPathComponent], 60);
     __weak typeof(self) weakSelf = self;
     [terminal newTabIn:row.cwd running:command named:named forward:YES done:^(NSString *tabWhy) {
         if (tabWhy) {
             dropWords(0);
             if (weakSelf.reopening[sid] == opening) [weakSelf.reopening removeObjectForKey:sid];
-            PanelLog(@"open ended session %@ -> %@", sid, tabWhy);
+            PanelLog(@"open session %@ -> %@", sid, tabWhy);
             NSBeep();
             [weakSelf.core.page stepNote:sid text:tabWhy];
             return;

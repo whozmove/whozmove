@@ -14,6 +14,7 @@ typedef NS_ENUM(NSInteger, ReasonKind) {
     ReasonPaused,          // it's paused in its terminal (Ctrl+Z)
     ReasonTerminal,        // its terminal won't take keys in its tab now, for a reason of its own
     ReasonYouCame,         // you came to it, so what was going in by itself stops for you
+    ReasonNoTabOfItsOwn,   // it runs with no tab of its own (in the background), as its agent says it
 };
 
 // A reason prints (with %@) the way the log says it; `onCard` is how the Compact card says it.
@@ -21,6 +22,7 @@ typedef NS_ENUM(NSInteger, ReasonKind) {
 + (instancetype)kind:(ReasonKind)kind;
 + (instancetype)status:(id)status;  // for a session that isn't idle
 + (instancetype)terminal:(NSString *)words;  // the terminal's own reason, as the panel says it (TypingHost)
++ (instancetype)noTabOfItsOwn:(NSString *)words;  // the agent's words for a session with no tab of its own
 @property (readonly) ReasonKind kind;
 @property (readonly) NSString *onCard;
 @property (readonly) NSString *onButton;  // and how a row's next-step button says it

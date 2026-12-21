@@ -3,6 +3,7 @@
 #import "Background.h"
 #import "ClaudeCode.h"
 #import "Core.h"
+#import "Focus.h"
 #import "Page.h"
 #import "Rows.h"
 #import "Row.h"
@@ -16,6 +17,7 @@
 #import "Transcripts.h"
 #import "Writings.h"
 #import "Edits.h"
+#import "StartedBy.h"
 #import "AgentDetails.h"
 #import "Asks.h"
 #import "GuardReads.h"
@@ -42,19 +44,29 @@
 #import "WhereSeenWorking.h"
 
 // The words are read from their file as the command runs, so they never pass through your shell's line editor, its
-// quoting or its history.
+// quoting or its history. They follow the end of the options, so words that start with a dash (a session's, or typed on
+// the card) are the first message and never a flag that changes what the session may do.
 static NSString *StartCommand(NSString *sessionId, NSString *wordsFile) {
     NSString *command = [NSString stringWithFormat:@"%@ --session-id %@", kClaudeCodeCommand, sessionId];
-    if (wordsFile) command = [command stringByAppendingFormat:@" \"$(cat %@)\"", ShellWord(wordsFile)];
+    if (wordsFile)
+        command = [command stringByAppendingFormat:@" %@ \"$(cat %@)\"", kClaudeCodeEndOfOptions, ShellWord(wordsFile)];
     return command;
 }
 
 // Run in the session's own folder, where the terminal's new tab opens. Its id is one Claude Code made, a UUID, so it
-// goes in as it is.
+// goes in as it is. Its words follow the end of the options here too, so they're a message and never a flag.
 static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
     NSString *command = [NSString stringWithFormat:@"%@ %@ %@", kClaudeCodeCommand, kClaudeCodeResumeFlag, sessionId];
-    if (wordsFile) command = [command stringByAppendingFormat:@" \"$(cat %@)\"", ShellWord(wordsFile)];
+    if (wordsFile)
+        command = [command stringByAppendingFormat:@" %@ \"$(cat %@)\"", kClaudeCodeEndOfOptions, ShellWord(wordsFile)];
     return command;
+}
+
+// Run in the session's own folder too. Its job id is checked to be just that (IsJobId) before it goes into the command,
+// as any program running as you could write the registry file it comes from.
+static NSString *ShowCommand(NSString *jobId) {
+    return IsJobId(jobId) ? [NSString stringWithFormat:@"%@ %@ %@", kClaudeCodeCommand, kClaudeCodeAttachCommand, jobId]
+                          : nil;
 }
 
 // Where a command's result will be written: the session's transcript, and how long it was as the command went in.
@@ -255,19 +267,32 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
         // A request being answered in the panel: kept from a session you allow, and one that goes by itself if no
         // one answers held off a while longer.
         @"holdAsk": ^(NSDictionary *msg) { if (ActiveAtTheMac()) HoldAsk(AsText(msg[@"id"])); },
-        // The other copies of a conversation open in more than one terminal, closed from its "open twice" card: the
-        // copy its row follows stays. The row's note says how it went.
+        // The other copies of a conversation open in more than one terminal, and an old copy left when it moved to the
+        // background, closed from its "open twice" card: the copy its row follows stays. The row's note says how it
+        // went.
         @"closeCopy": ^(NSDictionary *msg) {
             NSString *sid = AsText(msg[@"sessionId"]);
             Row *row = sid ? weakSelf.core.rows.byId[sid] : nil;
             if (!row || row.pid <= 0) return;
             NSUInteger closed = 0;
-            NSString *why = CloseOtherCopies(sid, row.pid, PendingAsks()[sid] != nil, &closed);
+            NSDictionary *asks = PendingAsks();
+            NSString *why = CloseOtherCopies(row, ^BOOL(NSString *sessionId) { return asks[sessionId] != nil; },
+                                             &closed);
             NSString *done = closed > 1 ? @"Closing the other copies" : @"Closing the other copy";
             PanelLog(@"%@ -> %@", sid, why ?: done);
             if (why) NSBeep();
             [weakSelf.core.page stepNote:sid text:why ?: done quiet:!why];
             [weakSelf.core.rows refresh];
+        },
+        // Your press on Find Its Id in a New Tab, under why a session in the background can't be shown: a new tab in
+        // its folder, in the terminal new conversations start in, lists the sessions in the background with their
+        // ids, to attach to it. Only for a row that still can't be shown, and only that one command, whatever the
+        // message says.
+        @"findInBackground": ^(NSDictionary *msg) {
+            NSString *sid = AsText(msg[@"sessionId"]);
+            Row *row = sid ? weakSelf.core.rows.byId[sid] : nil;
+            if (!row || !WhyNotShowInBackground(row.pid, row.sessionId)) return;
+            [weakSelf.core.focus run:FindInBackgroundCommand() inNewTabFor:row named:@"Sessions in the background"];
         },
         // One of a session's writings, for the reader.
         @"readWriting": ^(NSDictionary *msg) {
@@ -376,13 +401,24 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
     [self readSettingSoon:rows];
 }
 
-// When each session's conversation last moved, and what it wrote for you to read.
+// When each session's conversation last moved, and what it wrote for you to read; and for a session in the background
+// that its own process doesn't say who started, the session whose transcript started its job (StartedBy.h).
 - (void)workOf:(NSArray<Row *> *)rows {
+    NSMutableDictionary<NSString *, NSString *> *startersByJob = [NSMutableDictionary dictionary];
     for (Row *row in rows) {
         NSDictionary *transcript = [self.transcripts stateOf:row.sessionId];
         if (transcript[@"messageAt"]) row.messageAt = transcript[@"messageAt"];
         if ([transcript[@"writings"] count]) row.writings = RowWritings(transcript);
+        for (NSString *job in AsList(transcript[@"startedJobs"]))
+            if (row.sessionId) startersByJob[job] = row.sessionId;
     }
+    // The job is the registry's, as everywhere else (BackgroundJobOf): the registry files are read only when some
+    // transcript has started a job.
+    if (startersByJob.count)
+        for (Row *row in rows)
+            if (row.shownBy && !row.startedBy)
+                row.startedBy = StartedByOf(row.sessionId, nil, nil, BackgroundJobOf(row.pid, row.sessionId),
+                                            startersByJob);
 }
 
 // Each session's details, with a pick from the panel the session hasn't confirmed yet.
@@ -911,6 +947,21 @@ static NSString *ResumeCommand(NSString *sessionId, NSString *wordsFile) {
 - (NSString *)resumeCommand:(NSString *)sessionId wordsFile:(NSString *)wordsFile {
     return [sessionId isKindOfClass:NSString.class] && [[NSUUID alloc] initWithUUIDString:sessionId]
         ? ResumeCommand(sessionId, wordsFile) : nil;
+}
+
+- (NSString *)showCommand:(Row *)row {
+    return ShowCommand(BackgroundJobOf(row.pid, row.sessionId));
+}
+
+- (NSString *)whyNotShow:(Row *)row {
+    return WhyNotShowInBackground(row.pid, row.sessionId);
+}
+
+// The page's way for it is this module's (page/background.js), which sends findInBackground (messages).
+- (NSString *)wayPastNotShown:(Row *)row go:(NSString **)go {
+    if (!WhyNotShowInBackground(row.pid, row.sessionId)) return nil;
+    *go = @"findInBackground";
+    return kFindInBackgroundWay;
 }
 
 - (BOOL)folderTrusted:(NSString *)folder {

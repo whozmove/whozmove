@@ -1,0 +1,31 @@
+/* Main sessions and what they start (started-by-view.js): a helper a little in under its main session, the count at the
+   end of the main session's title line, and an ended helper as one muted line, in the panel's tokens.
+   Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* A helper, in by the indent a row under another has (as an area's sessions are), with a quiet line from below its
+   main session's dot (a row's own room and half a dot in) down and across to its own dot: from the gap above the row
+   to the middle of its dot. */
+.row.sb-helper { padding-left: var(--helper-indent); }
+.row.sb-helper::before { content: ''; position: absolute; left: 12px; top: -3px; width: 6px; height: 17px;
+                         border-left: 1px solid var(--edge); border-bottom: 1px solid var(--edge);
+                         border-bottom-left-radius: var(--radius-tag); pointer-events: none; }
+
+/* The count: quiet, brighter pointed at, the part that asks you in a request's colour; its chevron down while the
+   helpers show, as a group's is, and pointing at them while they're folded. */
+.sb-count { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--muted);
+            font-size: var(--size-small); white-space: nowrap; }
+.sb-count.is-hover { color: var(--text); }
+.sb-chev { display: grid; place-items: center; color: var(--dim); }
+.sb-count.shut .sb-chev svg { transform: rotate(-90deg); }
+.sb-part::before { content: '·'; margin: 0 4px 0 1px; color: var(--faint); }
+.sb-asks { color: var(--needs-text); }
+
+/* An ended helper: one line, its name and last reply muted, closer to the rows beside it, its dot the hollow grey of a
+   stopped session's (the row part's `dot-stopped`) while nothing of it waits on you. The reply takes only
+   the room the name and what follows it leave. */
+.row.brief.sb-ended { padding-top: 3px; padding-bottom: 3px; }
+.row.brief.sb-ended::before { height: 13px; }
+.row.sb-ended > .main > .line1 > .name { color: var(--muted); font-weight: 400; }
+.sb-said { flex: 1 1 0; min-width: 0; color: var(--muted); font-size: var(--size-small); white-space: nowrap;
+           overflow: hidden; text-overflow: ellipsis; }
+.row > .main > .step-note.sb-quiet { display: none; }

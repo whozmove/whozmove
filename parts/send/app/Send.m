@@ -13,13 +13,15 @@
 
 NSString *const kStillChanging = @"A change from the panel is still going in: finish that first";
 
-// Why no words can be typed into the session's tab: it has ended, there's no terminal the panel can type into, it's
+// Why no words can be typed into the session's tab: it has ended, it has no tab of its own (its agent's words), there's
+// no terminal the panel can type into, it's
 // paused in its terminal, a change from the panel is still going in, its tab isn't found (the terminal's reason, when it knows one), another tab fits as well, or
 // the terminal has a reason of its own. A paused session (Ctrl+Z) has left its terminal's foreground, where a terminal
 // that finds a session by its terminal device (iTerm2) finds no tab for it, so the pause is said first. `here` and
 // `there` end the sentences ("can be changed here", "change it there").
 NSString *WhyNoTab(id<Reach> reach, NSString *here, NSString *there) {
     if (reach.ended) return @"It isn't running: press its row to open it again";
+    if (reach.whyNotType.kind == ReasonNoTabOfItsOwn) return reach.whyNotType.onCard;
     if (!reach.terminal)
         return [NSString stringWithFormat:@"Only sessions running in %@ can be %@", reach.terminals, here];
     if (reach.whyNotType && reach.whyNotType.kind == ReasonPaused) return reach.whyNotType.onCard;

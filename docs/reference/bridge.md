@@ -7,7 +7,9 @@ fit](../how-it-works/architecture.md) describes them.
 Bridge, page → native (`type`): `height` (`{value, under}`: the height the panel asks for, and how tall the lines under the header are, which it always keeps room for), `open` (with `carryOn` on a row's own press, when a module's words for a conversation opened again go in; never on Take me there or another press only to look), `pick`, `compact`, `wayPast` (the button past a terminal's reason, on
 the Compact card or a step's note, `{sessionId}`: `Send` asks the session's host to take it), `switchAnswer`,
 `accessibilitySettings` (`{}`, Accessibility's pane in System Settings, by your press on a pick's note when Claude
-Desktop needs Whozmove allowed there),
+Desktop needs Whozmove allowed there), `terminalAutomationSettings` (`{}`, Automation's pane in System Settings, by
+your press on a row's note once you've refused Whozmove leave to control macOS's Terminal), and
+`iterm2AutomationSettings` (the same, for iTerm2),
 `answerAsk`, `approveShownPlan` (`{sessionId, id, digest}`: your press on Approve under a plan beside the list, for
 the request and the digest of the text drawn with it, never the request as it is at the press; the app checks it
 again, and the rows say how it went: the ask's `approval`, or the row's `answeredFor`, yours), `typePlanNotes`
@@ -52,7 +54,10 @@ chats, each part `[x, y, width, height]` from the glass's middle, which takes cl
 writings, `{sessionId, id}`), `prototype` (the reader's prototype, shown from
 its file over its space: `{action: show, sessionId, id, at, rect}`, `{action: place, rect}`, `{action: hide}` or
 `{action: outside, sessionId, id}`, Open in Browser), `closeCopy` (from "open twice"'s details: the conversation's other
-copies in terminals closed, `{sessionId}`), `readChanges` (one of the changes view's tabs, `{sessionId, scope}`, asked
+copies in terminals closed, and an old copy left when it moved to the background, `{sessionId}`), `findInBackground`
+(Find Its Id in a New Tab, under why a session in the background can't be shown: a new tab in its folder running
+`claude agents`, `{sessionId}`), `readChanges` (one of
+the changes view's tabs, `{sessionId, scope}`, asked
 for ahead as the row's numbers or its numbers are pointed at, so the view opens at once, `scope` being `unstaged`,
 `staged` or `outgoing`, the commits not on GitHub yet), `openFile` (one of them in your editor, `{sessionId, path,
 line}`, with `editor` when it was just chosen), `getEditor` (with no editor on this Mac, the picker's Get button:
@@ -84,7 +89,9 @@ Now, `notNow`, on a row's "Keep this as how acme-web works?", taken only for the
 drafted), the waits module's `waitSay` (`{sessionId}`: Resume on a row whose conversation runs again and hasn't asked,
 which has the app type Resume's words in, by your press), `startMenu` (the card's small menus,
 `{kind}`: `app`, `places` with `repo`, or `choose`), `startWay` (the card's way past having nowhere to start it,
-`{kind}`: `track`, Claude Desktop's sessions tracked again, or `getDesktop`, its download page), `spotify` (the now-playing strip's presses, `{action}`:
+`{kind}`: `track`, Claude Desktop's sessions tracked again, or `getDesktop`, its download page), `tabAnswer` (`{sessionId, at, act}`: Open, `open`, Trust Folder and Open, `trust`, or Not Now, `notNow`, on a row's
+"Open a tab:", a new tab the session asked for, taken only for the ask that card showed, by when it was asked, and only
+for the button it showed; Try Again sends its button's own act), `spotify` (the now-playing strip's presses, `{action}`:
 `playpause`, `next`, `previous`, `seek` with its `fraction`, `open` or `settings`; `folded` once it has folded away;
 `collapsed` `{on}`; and `lyrics` `{on}`, your answer about lyrics), `install` (the setup line's button, `{action}`:
 `tools`, which has macOS show its own installer for Apple's developer tools, `addBack`, `turnOn`, `retry`, or
@@ -148,7 +155,7 @@ screen's edge: open from pointing, it's kept open) (in `peek.js`); `readerOpened
 stays on, and the reader's width) and `readerClosed` (in `reader.js`); `readerSide(side)` (the side the reader would
 open to now, as the panel moves, where a row's bar at its far edge is) (in `rows.js`); and each feature's, in its own
 script:
-`compactNote` (why a compaction didn't go in, and the button past it, `(sid, text, way)`) (`commands.js`),
+`compactNote` (why a compaction didn't go in, and the button past it, `(sid, text, way, go)`) (`commands.js`),
 `setDeploys`, `openDeploySetup`, `deployChecked` (what that command really runs,
 `{command, production, runs, cut, files, unsure, others}`) and `deployInstallChecked` (what Install First's install
 runs in a folder, `(folder, {words, lockfile, makesLockfile, runs, cut, files, unsure, others, hash}, again)`, `again`

@@ -45,3 +45,13 @@ void ActivateClaudeDesktop(void) {
     [[NSRunningApplication runningApplicationsWithBundleIdentifier:kClaudeDesktopAppId].firstObject
         activateWithOptions:0];
 }
+
+NSString *ClaudeDesktopStartedFrom(NSDictionary *conversation) {
+    if (![conversation isKindOfClass:NSDictionary.class]) return nil;
+    NSDictionary *spawned = conversation[@"spawnedFrom"], *chain = conversation[@"startChain"];
+    id from = [spawned isKindOfClass:NSDictionary.class] ? spawned[@"sessionId"] : nil;
+    if (![from isKindOfClass:NSString.class] && [chain isKindOfClass:NSDictionary.class])
+        from = chain[@"firstSessionId"];
+    return [from isKindOfClass:NSString.class] && [from hasPrefix:kClaudeDesktopConversationPrefix]
+               && ![from isEqual:conversation[@"sessionId"]] ? from : nil;
+}

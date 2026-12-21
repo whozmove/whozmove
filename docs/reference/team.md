@@ -3,13 +3,14 @@
 A session leading a team of other sessions for you (handing out work to the others, each in a worktree of its own) can
 tell Whozmove who's on its team by keeping this file. Usually it's the one you talk to; when you talk to another session
 that passes your words on to it, the file can name that one too (`front`). With it, while one of its team's sessions
-is listed, the list has the team's groups above its projects, in the same short rows as every other:
-- the chief on top, marked Chief: the session you talk to;
-- the session leading the team, the chief itself unless the file names another you talk to, in which case it's right
-  under that one, unmarked, or in the group the file gives it, with how many jobs wait on you and how many are at
-  work, and a second line, when it names one, with the next thing for you to look at;
-- then the file's groups and its team, each folding to its header, which then says how many wait on you, newest
-  first inside each, nothing lifted; your own sessions stay under their projects;
+is listed, the list shows the team in the same short rows as every other:
+- the session you talk to, when the file names one, on top above the projects, marked Chief;
+- the session leading the team, the chief itself unless the file names another you talk to, under its project as your
+  own sessions are, with how many jobs wait on you and how many are at work, and a second line, when it names one,
+  with the next thing for you to look at;
+- its members right under it, as every session another session started is, its count at the end of its line folding
+  them ("› 3 helpers · 1 at work"), newest first, nothing lifted; a member in one of its project's areas in that
+  area's row; the team has no groups of its own;
 - each row with its name, what it looks after and the job it's on as a short track of its steps;
 - and a second line: what its job wants of you in a few words, in the session's own words, with Deploy when the row
   has it;
@@ -85,8 +86,8 @@ whole and move it into place, so it's never read half-written. Anything else in 
 - **`version`**: 1 for this layout.
 - **`projects`**: each project, by its folder, with its team.
 - **`front`**: the session you talk to, when another session runs the team behind it, if any. Its row is on top,
-  marked Chief, with Up next at its end, and the session leading the team comes right under it, unmarked, or in its
-  `group`; all the rest stays with the one leading the team. It takes nothing else of the lead's: not its counts, its
+  marked Chief, with Up next at its end, and the session leading the team is under its project, unmarked; all the
+  rest stays with the one leading the team. It takes nothing else of the lead's: not its counts, its
   next or its queue, nor the sessions it leads. Left out when it names the lead's own session, or when the file names
   no `lead`.
   - `session` and `worktree`: as the lead's.
@@ -96,9 +97,8 @@ whole and move it into place, so it's never read half-written. Anything else in 
   - `session`: its id, as Claude Code names it.
   - `worktree`: the folder it runs in, or its checkout's top folder.
   - `name`: what the list calls it.
-  - `group` and `tag`: while `front` names another session you talk to, a group it's shown in and a tag shown after
-    its name, as a member's below; without a group, it's right under the session you talk to. As the chief, it stays
-    on top, marked Chief, whatever these say.
+  - `tag`: while `front` names another session you talk to, a tag shown after its name, as a member's below. As the
+    chief, it's marked Chief, whatever this says. A `group` on it, as on a member, is read and ignored.
   - `next`: the one thing it says is next for you to look at, if any.
     - `short`: two to four words, verb first ("Pick a name"), on its row's second line. The row's Deploy, when it has
       one, sits at the end of that line, as at the end of an ask's line on any row (a line saying where a job stands
@@ -121,12 +121,12 @@ whole and move it into place, so it's never read half-written. Anything else in 
 - **`members`**: the team, by name.
   - `session` and `worktree`: its session's id, and the folder it works in.
   - `part`: a word or two for what it looks after, shown beside its name.
-  - `group`: a group of your own naming it's shown in ("Reviewers"), 40 characters at most. Each group gets a header
-    of its own, after the chief and before Team. Without one, a member is under Team. A name with a character that
-    can't be seen, or Team, the group the rest of the team is in, is no group.
+  - `group`: a group of your own naming it ("Reviewers"): read and ignored, so a file that still has it works. The
+    list has no groups of the team's own, every member is under the session leading it, and its row carries nothing
+    of it ([rows.md](rows.md)'s `team`).
   - `tag`: a few words of your own shown after its name in place of its part, in the look of the Chief mark
     ("Design"), 3 words and 30 characters at most (a longer one, or one that hides what it says, is no tag). It's
-    only a mark: the member stays in its group, or in Team.
+    only a mark: it moves no row.
   - `shown`: the name its row shows ("Juniper"), 40 characters at most, so a name the team keeps without spaces
     can show as you'd write it. Without one, its row shows its name in the team.
   - `status` and `doing`: what it's busy with apart from its jobs, if anything ("Wren's search box"), and the word for
@@ -145,8 +145,7 @@ whole and move it into place, so it's never read half-written. Anything else in 
   ```json
   "Moss": {"session": "…", "part": "fonts", "area": "checkout"}
   ```
-- **`groups`**: the order the groups go in, by name. Any not listed follow, A to Z. Naming `Team` among them puts the
-  rest of the team there (`["Reviewers", "Team", "Writers"]`); without it, Team comes after every group.
+- **`groups`**: the order the members' groups go in, by name: read and ignored, as `group` is.
 - **`goals`**: what the team's jobs are for, in the order to show them, 50 at most, each `{id, name, due, work}`: an id
   as a pick's is (letters, digits, `.`, `_` or `-`), a name of 40 characters at most, and, if it has one, when it's
   due, in a few words of the file's own ("Fri"). `work: true` makes it a heading for jobs about how the team works

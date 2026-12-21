@@ -74,6 +74,26 @@ extern NSString *const kTerminalTakeMeThere;
 NSString *TerminalWayPast(NSString *why);
 NSString *TerminalWayPastNote(NSString *why);
 
+// Why no tab is found or brought forward while macOS says Whozmove may not control Terminal, and where to allow it.
+extern NSString *const kTerminalNotAllowed;
+// The note on a session's row after a press made before Whozmove may control Terminal, by macOS's answer to whether it
+// may (AutomationPermission, asked for that press), or nil: none while you're asked, as macOS's own question is on the
+// screen, nor once you've allowed it, as the tab comes forward then; refused, where to allow it; and with no answer
+// (Terminal quitting meanwhile), to try again. Its tab is there whatever the answer, so the press stays Terminal's and
+// nothing else is opened for it (a new tab, for a session in the background).
+NSString *TerminalPressNote(OSStatus answer);
+// The button on that note, or nil: once you've refused, Open Automation Settings, which opens the pane where you allow
+// it (the page's way for it is this module's, page/terminal.js); none for the rest, which need nothing from you there.
+extern NSString *const kTerminalOpenAutomationSettings;
+NSString *TerminalPressWay(OSStatus answer);
+
+// The file of commands (.command) a new window runs, named `title` in Terminal's title bar: it takes its own folder
+// `dir` away as it starts, goes to `folder` and runs `command` there, then hands the window to your login shell, so
+// what the command showed stays and you go on typing there, as a new tab in iTerm2 or Ghostty does; Terminal ends the
+// window when that shell ends. It runs in sh (its first line), where SHELL is always set, by the login that started
+// the window.
+NSString *TerminalCommandFile(NSString *title, NSString *dir, NSString *folder, NSString *command);
+
 // A key as it's posted to Terminal: macOS's code for it, the only modifier it's pressed with, and the character it
 // makes, set on the event itself, so neither the keyboard layout nor a key you're holding changes what goes in.
 typedef struct {

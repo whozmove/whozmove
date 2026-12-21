@@ -272,8 +272,13 @@
   --side: 1254px;
   --column: 340px;
   /* The room above a group in the list: over a project's name, or over rows a module groups with no header (the session
-     leading a team, above its team), so the list never starts right against the header in either. */
+     you talk to, above the projects), so the list never starts right against the header in either. */
   --group-top: 12px;
+  /* How far in a row under another starts, its dot past the other's (a row's own room is 8px): a session under the
+     session that started it (modules/started-by), and a team's area's sessions under its row (modules/team). */
+  --helper-indent: 22px;
+  /* The room before a mark after a button's words: Take Me There's, for what takes you out of the panel. */
+  --mark-gap: 5px;
   /* And room above the list, laid out always too (kAboveRoom in PanelWindow+Private.h), which the folded cat's chats
      come up into while it's low on the screen (chats.js): the list starts this far down. */
   --above: 800px;

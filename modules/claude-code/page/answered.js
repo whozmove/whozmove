@@ -61,14 +61,14 @@ core.agent.answeredLine = answeredLine;
 // the chats after it closing up twice, so answering takes the card away, Claude's line saying what you answered in its
 // place (answeredLine), and the chat goes straight to its height without it. Late, the line says it there instead.
 core.rowCards.push({
-  name: 'answered', order: 11,
+  name: 'answered', order: 11, tells: true,
   wants: (row) => !!row.s.ask && !!state.answering[row.s.ask.id] && (!row.chat || receiptLate(row.s.ask)),
   html: (row) => receiptHTML(row.s.ask, row.s.sessionId),
 });
 // What a session you allow answered shows under the chat while no request waits on the row, after every card that asks
 // something of you (Switch model?, Compact, Deploy's set-up), so it never keeps one of them from showing.
 core.rowCards.push({
-  name: 'answeredFor', order: 90,
+  name: 'answeredFor', order: 90, tells: true,
   wants: (row) => !row.s.ask && !!answeredForWords(row.s.answeredFor),
   html: (row) => answeredForHTML(row.s, row.now),
 });

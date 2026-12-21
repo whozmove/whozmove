@@ -26,8 +26,8 @@
 .area-more.asks { color: var(--needs-text); }
 .area-more.is-hover { color: var(--text); }
 /* An open area's sessions: the list's own rows, a little in from the area's row (the row's own room on the left, and
-   the indent), so the pointer resting there is still on the row. */
-.row.tsub { padding-left: 22px; }
+   the indent a row under another has), so the pointer resting there is still on the row. */
+.row.tsub { padding-left: var(--helper-indent); }
 /* An area with nobody in it now: its name, quiet, and nothing to fold or press. */
 .area-empty { display: flex; align-items: center; gap: 6px; padding: 6px 8px 4px 25px; color: var(--faint);
               font-size: var(--size-small); }

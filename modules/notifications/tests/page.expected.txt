@@ -59,24 +59,32 @@ five come to need you at once: the first three to come out, in that order, the o
 …a sixth comes: it joins the end of the line, and comes out only after those waiting before it: [{"out":["a 45s","b 45s","c 45s"],"queue":["d","e","f"],"came":[],"went":[]},{"out":["b 45s","c 45s","d 45s"],"queue":["e","f"],"came":["d"],"went":[]}]
 …with room for two only, the last out goes back in, to wait at the head of the line: {"out":["a 45s","b 45s"],"queue":["c","d","e"],"came":[],"went":["c"]}
 sent back in for now (the cat moved): still new, so it comes out again: {"out":["b 45s","c 45s"],"queue":[],"came":["c"],"went":[]}
-pressed, its tab in front: it stays, held, though its reply has been read there: {"out":["b 45s","c 45s"],"queue":[],"came":[],"went":[]}
-…and goes once you've left the tab: {"out":["c 45s"],"queue":[],"came":[],"went":["b"]}
+its tab in front, you there: its chat goes back, and the reply it showed counts as seen there: [{"out":["c 45s"],"queue":[],"came":[],"went":["b"]},"reply:5"]
+…its tab in front but not seen there (the keys untouched): it goes back all the same, and isn't marked: [{"out":["c 45s"],"queue":[],"came":[],"went":["b"]},null]
+…and comes out again once you've left the tab, as it wasn't seen: {"out":["c 45s","b 45s"],"queue":[],"came":["b"],"went":[]}
+one with nothing new, its tab not in front, goes: {"out":["c 45s"],"queue":[],"came":[],"went":["b"]}
 one answered elsewhere goes: {"out":["b 45s"],"queue":[],"came":[],"went":["c"]}
 a reply that comes in the tab you're in is read there, and doesn't come out: {"out":["b 45s","c 45s"],"queue":[],"came":[],"went":[]}
-a request that comes in the tab you're in comes out all the same: {"out":["f 45s"],"queue":[],"came":["f"],"went":[]}
-…and stays out while it waits there: {"out":["f 45s"],"queue":[],"came":[],"went":[]}
-…answered, in its tab or on its card, it goes though you're still there: {"out":[],"queue":[],"came":[],"went":["f"]}
-…and the reply after it, read there, doesn't bring it out again: {"out":[],"queue":[],"came":[],"went":[]}
-…but another request in its place keeps it out, its time starting again: {"out":["f 45s"],"queue":[],"came":[],"went":[]}
-a wait without a request that comes in the tab you're in doesn't come out either: {"out":[],"queue":[],"came":[],"went":[]}
-a request out in the tab you're in whose time runs out goes back, and doesn't come out again for it: {"out":[],"queue":[],"came":[],"went":[]}
+…one seen without its tab in front (opened from here, before the app has seen you there) is marked all the same: [{"out":[],"queue":[],"came":[],"went":[]},"reply:11"]
+a reply that comes in the tab in front, not seen there: it doesn't come out and isn't marked: [{"out":[],"queue":[],"came":[],"went":[]},{},[]]
+…left unseen, it comes out as you leave the tab: {"out":["f 45s"],"queue":[],"came":["f"],"went":[]}
+…seen there, it never comes out: marked, though you leave: [{"out":[],"queue":[],"came":[],"went":[]},{"out":[],"queue":[],"came":[],"went":[]}]
+a request that comes in the tab you're in doesn't come out, and is marked seen there: [{"out":[],"queue":[],"came":[],"went":[]},"ask:11"]
+a request in the tab in front, not seen there: it waits, and comes out once you leave while it's unanswered: [{"out":[],"queue":[],"came":[],"went":[]},{"out":["f 45s"],"queue":[],"came":["f"],"went":[]}]
+…answered while you're there, it never comes out: {"out":[],"queue":[],"came":[],"went":[]}
+a request already out goes back when its tab comes in front, though you haven't been seen there: [{"out":["f 45s"],"queue":[],"came":["f"],"went":[]},{"out":[],"queue":[],"came":[],"went":["f"]}]
+…and, left unanswered, comes out again as you leave: {"out":["f 45s"],"queue":[],"came":["f"],"went":[]}
+…seen there too, it goes back as seen, and doesn't come out as you leave: ["ask:11",{"out":[],"queue":[],"came":[],"went":[]}]
+…but one you opened from here, its tab not yet in front: it stays out, as it still has news you haven't seen: {"out":["f 45s"],"queue":[],"came":[],"went":[]}
+a wait that comes in the tab you're in doesn't come out either: {"out":[],"queue":[],"came":[],"went":[]}
+a request out whose time runs out goes back, and doesn't come out again for it: {"out":[],"queue":[],"came":[],"went":[]}
 its chat pressed to go to its tab: it holds them all: {"sid":"f","at":1}
 …while you stay there: {"sid":"f","at":1}
 …until you leave the tab: {"sid":null,"at":1}
 …and coming back to it without the panel doesn't hold again: {"sid":null,"at":1}
 …or until its chat goes: {"sid":null,"at":1}
 a row pressed with no chat out for it holds nothing: {"sid":null,"at":2}
-…nor a request that comes out later in that tab, while you work there: {"sid":null,"at":2}
+…nor a chat that comes out later in that tab, while you work there: {"sid":null,"at":2}
 nothing opened from the panel: nothing held: {"sid":null,"at":null}
 pinned, the reply stays out; of two newer requests, the first to come takes the room left, and the other waits: {"out":["b 45s pinned","c 45s","e 45s"],"queue":["g"],"came":["e"],"went":[]}
 while the cat is moved, or its list is out, nothing more comes out: {"out":["b 45s","c 45s"],"queue":["e"],"came":[],"went":[]}
@@ -97,7 +105,7 @@ a request answered on its chat goes, though a side reply already shown stands be
 …and a wait that came out and went doesn't make the reply new again: [{"s":"side:40 wait:7"},{"out":[],"queue":[],"came":[],"went":[]}]
 a chat out for a module's word carries its line and time: [{"line":"In your side chat: Yes.","at":40}]
 …and drops them once the row's own news takes over: [{"news":"ask:q9"}]
-…and once its word has gone, kept out only by its tab, the row as it is: [{"sid":"s"}]
+…and once its word has gone, it goes: nothing keeps one out but news you haven't seen: []
 
 == What the page's own senders say
 listed after the app's, with its sender's name and a ×: ["sample/waits urgent ×: A task from shop waits: Passkeys"]
@@ -121,7 +129,7 @@ one away for a day, put away: told to the app with its time: ["noticeAwayHere sa
 …away, as it's said the same way: []
 …back once the day has passed: ["sample/waits urgent ×: A task from shop waits: Passkeys"]
 away as the app keeps it: by what made it new, or that and a time: [true,false,true,false,false]
-one naming a session goes beside the folded panel, of two as urgent and as new the first, as its row (an id with '_' too, a since with a space being none), but not one that doesn't say how long it's out; the line has only the rest: {"beside":[{"id":"sample/f1","sid":"f1","news":"ask:9","level":"urgent","at":40,"on":true,"evenSeen":true,"outFor":45,"openedAt":7},{"id":"sample/f2","sid":"local_f2","news":null,"level":"urgent","line":"A line.","on":false,"evenSeen":false,"outFor":45}],"line":["sample/plain"]}
+one naming a session goes beside the folded panel, of two as urgent and as new the first, as its row (an id with '_' too, a since with a space being none), but not one that doesn't say how long it's out; the line has only the rest: {"beside":[{"id":"sample/f1","sid":"f1","news":"ask:9","level":"urgent","at":40,"on":true,"held":true,"outFor":45,"openedAt":7},{"id":"sample/f2","sid":"local_f2","news":null,"level":"urgent","line":"A line.","on":false,"held":false,"outFor":45}],"line":["sample/plain"]}
 two naming one session: the more urgent says it, in the senders' order while the place gives none: ["sample/k2","sample/m1","sample/z1"]
 …in the place's own order once it gives one, each session once, leaving out a session it can't show: ["sample/m1","sample/k2"]
 …of two as urgent, the first listed while their sinces came together, then the one whose since came last: [["sample/n1"],["sample/n2"]]

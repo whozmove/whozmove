@@ -32,16 +32,18 @@ pid_t StartedWalkStopsAt(BOOL printing);
 - (void)forget;
 @end
 
-// The rule alone, from what the system says. `folder` is the one the switches are kept for (nil: it can't be read);
-// `working` where the session's process works (nil: it can't be read); `program` what it runs, and `programWhy` why
-// that isn't Claude Code's own build (ClaudeProgramCause, at a sentence's start); `followsCopy` whether Claude Code's
-// registry has other copies of its conversation; `copies` those that run Claude Code; `startedInside` the Claude Code
-// session it was started inside and `otherHere` another Claude Code session working in that folder, each {name,
-// session} (both only when it's listed), or nil for none. Its process must work in the folder; a row following a copy
+// The rule alone, from what the system says. `background` is whether the session runs in the background, with no tab
+// of its own (its row's shownBy); `folder` the one the switches are kept for (nil: it can't be read); `working` where
+// the session's process works (nil: it can't be read); `program` what it runs, and `programWhy` why that isn't Claude
+// Code's own build (ClaudeProgramCause, at a sentence's start); `followsCopy` whether Claude Code's registry has other
+// copies of its conversation; `copies` those that run Claude Code; `startedInside` the Claude Code session it was
+// started inside and `otherHere` another Claude Code session working in that folder, each {name, session} (both only
+// when it's listed), or nil for none. A session in the background never holds them: Claude Code's own processes start
+// it, so it would always seem started inside another. Then its process must work in the folder; a row following a copy
 // that isn't Claude Code's own has another copy to close; then it must be Claude Code's own build, open in one place,
 // started inside no other session, and the only session there. Each reason is the cause alone, starting with a plain
-// word, as where it's said adds what to do next; `kind` says which (folder, copy, npm, program, started, other), for the
-// way past it.
-NSDictionary *WhyNotHold(NSString *folder, NSString *working, ClaudeProgram program, NSString *programWhy,
-                         BOOL followsCopy, NSArray<NSNumber *> *copies, NSDictionary *startedInside,
-                         NSDictionary *otherHere);
+// word, as where it's said adds what to do next; `kind` says which (background, folder, copy, npm, program, started,
+// other), for the way past it.
+NSDictionary *WhyNotHold(BOOL background, NSString *folder, NSString *working, ClaudeProgram program,
+                         NSString *programWhy, BOOL followsCopy, NSArray<NSNumber *> *copies,
+                         NSDictionary *startedInside, NSDictionary *otherHere);

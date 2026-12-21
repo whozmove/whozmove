@@ -1,0 +1,11 @@
+started from a conversation with a session: from local_main, under s-main
+started from one with no session yet: from local_new, under local_new
+started from a helper: the one it came from, not the chain's first: from local_helper, under s-helper
+only its chain names it: from local_main, under s-main
+started by nothing: from none, under none
+names itself: from none, under none
+its own session is the starter's: from local_main, under none
+names one Claude Desktop doesn't keep: from local_gone, under none
+names a session's id, not a conversation's: from none, under none
+its spawnedFrom isn't a record: from none, under none
+its id isn't text: from none, under none

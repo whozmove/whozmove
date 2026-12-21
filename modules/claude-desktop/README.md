@@ -28,8 +28,11 @@ there you say whether Claude Desktop's sessions are tracked at all.
   Code's id for each, read from its conversation files with a reader of its own, for Sessions on the panel's back
   (whatever Track Claude Desktop app sessions says), where each of them is greyed, "Delete it in Claude Desktop", with
   Open in Claude Desktop. `fullName` is "Claude Desktop", where "Claude" alone could be taken for something else.
-- `app/DesktopConversations.m`: its conversation files, each parsed only when it changes. `app/DesktopLog.m`: its log,
-  which says at once when it shows another conversation, and which conversations it starts.
+- `app/DesktopConversations.m`: its conversation files, each parsed only when it changes, and which conversation each
+  was started from (`DesktopStartedBy`): one Claude Desktop starts from another (its Start session) names it in its own
+  file (ClaudeDesktopFacts' `ClaudeDesktopStartedFrom`), and its row, running or closed, takes that one's session id as
+  its `startedBy` where Claude Code's records prove none, so it sits under it. `app/DesktopLog.m`: its log, which says
+  at once when it shows another conversation, and which conversations it starts.
 - `app/DesktopMessageBox.m`: a conversation's message box: a command written there through the Accessibility API
   (app/shared/Accessibility.h) and sent with its Submit button, and the caret put in it when a row opens its
   conversation.
@@ -49,7 +52,9 @@ there you say whether Claude Desktop's sessions are tracked at all.
 
 tests/rows.sh checks its rows in a sample home (`--print-rows`), and the starts module's tests the links it starts
 conversations with (`--print-starts`). Its own tests (`tests/test.sh`) check how panel.log says what's written in a
-conversation's message box and what Claude's window shows round it, never their words (`--print-desktop-logs`).
+conversation's message box and what Claude's window shows round it, never their words (`--print-desktop-logs`), and
+which conversation each made-up conversation file says it was started from, and the row it goes under
+(`--print-desktop-started-by`).
 
 ## Between the page and the app
 

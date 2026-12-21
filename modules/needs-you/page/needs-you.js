@@ -1,7 +1,8 @@
 // What needs you in each session, as notices for beside the folded panel: one for each session as the chats place has
 // it (chatsPlaced, in its order), naming the session, saying what's new in it (a request, a wait, a reply you haven't
-// read, or what a module says is new in it: core.sessionNews), how much it needs you, and whether you're in its tab
-// now. Notifications brings each out once for what's new, and Whozmove beside the panel at its edge counts them.
+// read, or what a module says is new in it: core.sessionNews), how much it needs you, whether its tab is in front now
+// (`heldNow`, which holds its chat back) and whether you're in it (`seenNow`, which marks it seen). Notifications
+// brings each out once for what's new, and Whozmove beside the panel at its edge counts them.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 
 moduleState({
@@ -52,10 +53,6 @@ function rowNews(s, kind, more = []) {
   return null;
 }
 
-// Whether a session's news is a request waiting for your answer (a question, a permission request or a plan): one that
-// comes out even while you're in its session's tab, as its session can't go on until you answer it.
-const sessionAsks = (news) => /^ask:/.test(news || '');
-
 // Whether you're in a session's tab now: it's the one you're on, and the app has just seen you there (`seenAt`, as of
 // the rows' time `now`), or you opened it from here a moment ago (`opened`, { sid, ago }), before the app could have.
 function sessionLookedAt(s, now, opened) {
@@ -66,15 +63,17 @@ function sessionLookedAt(s, now, opened) {
 // The notices for the sessions as placed (`placed`, each { s, kind }, in the chats place's order, newest first), as of
 // the rows' time `now`, with the session last opened from the panel (`opened`, { sid, at }, or null) as of `clock`, and
 // what modules say is new in each (`more`, core.sessionNews). One for every session, so what's been seen of it is kept
-// while it's listed: its since is what's new in it, empty for nothing; its words, a module's line; seenNow while you're
-// in its tab, though a request comes out even then (evenWhenSeen); and its chat out for `outFor` seconds at most.
+// while it's listed: its since is what's new in it, empty for nothing; its words, a module's line; heldNow while its
+// tab is in front, a request included, so nothing comes out for it there and a chat already out goes back; seenNow
+// while you're in it, which marks what's new in it seen. What wasn't seen there comes out as you leave. And its chat
+// out for `outFor` seconds at most.
 function needsYouNotices(placed, now, opened, more, clock, outFor) {
   const ago = opened && { sid: opened.sid, ago: clock - opened.at };
   return placed.map(({ s, kind }) => {
     const said = rowNews(s, kind, more), sid = s.sessionId;
     return { key: sid, session: sid, level: said?.level || 'know', text: said?.line || '', since: said?.news || '',
              ...(said?.at !== undefined ? { at: said.at } : {}), seenNow: sessionLookedAt(s, now, ago),
-             evenWhenSeen: sessionAsks(said?.news), outFor, closes: false,
+             heldNow: !!s.inFront, outFor, closes: false,
              ...(opened?.sid === sid ? { openedAt: opened.at } : {}) };
   });
 }

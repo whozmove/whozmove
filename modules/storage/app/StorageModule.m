@@ -36,6 +36,8 @@ static const NSTimeInterval kKeysInMessageWithin = 2;
 // How often the disk is looked at, in seconds; how old the map may be before it's measured again as the map opens or
 // Storage is turned on; and as the app starts, when nobody's asked: a day, as measuring reads the whole disk.
 static const NSTimeInterval kLookEvery = 60, kMeasureAfter = 3600, kMeasureAtLaunch = 24 * 3600;
+// How soon Apple's developer tools are looked at again while macOS can't yet be asked (watchToolsWhileNotKnown).
+static const NSTimeInterval kToolsLookSoon = 5;
 // How long Keys' last look stands before the next, in seconds, and how long after launch its first look waits for the
 // rows (the checkouts it looks in).
 static const NSTimeInterval kKeysLookAfter = 24 * 3600, kKeysFirstLook = 30;
@@ -242,6 +244,8 @@ static int PrintKeysSentAnyway(Core *core, NSArray<NSString *> *arguments) {
 @property (assign) double busyAt;                              // when the folders agents are at work in last changed,
                                                                // or Apple's developer tools came in
 @property (assign) BOOL toolsMissing;                          // whether they weren't there at the last look
+@property (assign) ToolsAnswer toolsWas;                       // how they stood at the last look
+@property (assign) BOOL toolsWatched;                          // a look again soon is on its way
 // A measure you're waiting for (you turned Storage on, opened the map or pressed Measure Again), and, once it's done,
 // that its map is ready and you haven't opened it since.
 @property (assign) BOOL waiting, ready;
@@ -312,6 +316,7 @@ static int PrintKeysSentAnyway(Core *core, NSArray<NSString *> *arguments) {
         [me tellStorage];
     };
     [self.disk look];
+    [self watchToolsWhileNotKnown];
     self.looking = [NSTimer scheduledTimerWithTimeInterval:kLookEvery repeats:YES block:^(NSTimer *timer) {
         [weakSelf.disk look];
         [weakSelf noticeAccess];
@@ -443,8 +448,10 @@ static NSArray *HeldFor(NSArray *found, NSString *text) {
 }
 
 // What Keys tells, as it's shown: while it looks, the keys as they're found and how far it has got (its `soFar`), and
-// a key's conversation opened from it only while that session is listed (every one, for `listed` nil).
-static NSDictionary *KeysShown(NSDictionary *found, NSSet<NSString *> *listed) {
+// a key's conversation opened from it only while that session is listed (every one, for `listed` nil); and projects
+// waiting on Apple's developer tools (`tools`) only once macOS says they aren't there, never while it can't be asked
+// yet, as a Mac that has them would be told to install them. Keys itself keeps the wait, to look again when they come.
+static NSDictionary *KeysShown(NSDictionary *found, NSSet<NSString *> *listed, ToolsAnswer tools) {
     if (!found) return nil;
     NSMutableArray *keys = [NSMutableArray array];
     for (NSDictionary *key in AsList(found[@"keys"])) {
@@ -478,12 +485,16 @@ static NSDictionary *KeysShown(NSDictionary *found, NSSet<NSString *> *listed) {
     }
     NSMutableDictionary *shown = [found mutableCopy];
     shown[@"keys"] = keys;
+    if ([found[@"tools"] boolValue] && tools != ToolsAnswerNone) shown[@"tools"] = @NO;
     return shown;
 }
 
-// What the page is shown of Keys, tellKeys's and the print run's alike: what Keys tells now, as it's shown.
+// What the page is shown of Keys, tellKeys's and the print run's alike: what Keys tells now, as it's shown. How the
+// tools stand is asked only when projects waited for them, as Keys asked then already, so it never holds the main
+// thread while macOS is first asked.
 static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
-    return KeysShown([keys told], listed);
+    NSDictionary *told = [keys told];
+    return KeysShown(told, listed, [told[@"tools"] boolValue] ? DeveloperToolsState() : ToolsAnswerFound);
 }
 
 - (NSDictionary *)keysShown {
@@ -578,6 +589,36 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
         [self tellStorage];
     }
     self.toolsMissing = !ready;
+    // macOS saying at last that they aren't there, after a look that couldn't ask: the map and Clean up, which the page
+    // asks again for when busyAt moves, and Keys now have the Install notice to show, which they left out while it
+    // couldn't be known.
+    ToolsAnswer state = DeveloperToolsState();
+    if (self.toolsWas != ToolsAnswerNone && state == ToolsAnswerNone) {
+        self.busyAt = NSDate.date.timeIntervalSince1970 * 1000;
+        [self tellStorage];
+        [self tellKeys];
+    }
+    self.toolsWas = state;
+    if (state == ToolsAnswerNotAsked) [self watchToolsWhileNotKnown];
+}
+
+// While macOS can't yet be asked whether Apple's developer tools are in, as in a new Mac's first seconds, how they stand
+// is looked at again every few seconds rather than each minute, so git is asked and the map's "Git hasn't said yet"
+// goes as soon as macOS answers, and a Clean Up pressed "in a moment" finds them. Once it has answered, only the
+// minute's look goes on, so nothing more runs at rest. They're asked off the main thread first, as an ask under way is
+// waited for there, and noticeTools then hears the answer at once.
+- (void)watchToolsWhileNotKnown {
+    if (self.toolsWatched) return;
+    self.toolsWatched = YES;
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kToolsLookSoon * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        DeveloperToolsState();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            weakSelf.toolsWatched = NO;
+            [weakSelf noticeTools];
+        });
+    });
 }
 
 - (void)noticeAccess {
@@ -856,13 +897,22 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
     return @[storage];
 }
 
-// `Whozmove --print-map [<busy.json>]`: the folder in $HOME measured as the map measures your home folder, each part
-// with what keeps it from going, given the folders agents are at work in ({folder: who}), as JSON. Nothing is moved.
-// `Whozmove --print-cleanup [<busy.json> [<checkout>…]]`: Clean up's list for it, given the checkouts the sessions are
-// in too; no tool is asked anything, and nothing is cleaned. `--print-cleanup-usual [<busy.json>]`: the list from the
-// first pass alone, before the first map: the usual places only. `--print-cleanup-clean <stand-in Trash> <busy.json>
-// [--stale] [--linked <folder>] <id>…`: what cleaning those does, step by step, moving into the stand-in folder, never
-// the Trash, and running no tool, `--linked` a folder put behind a link once the map is measured; it moves files in
+// A leading `--tools-not-known` on the two print runs below says macOS can't yet be asked whether Apple's developer
+// tools are in, as in a new Mac's first seconds; the arguments are given back without it.
+static NSArray<NSString *> *WithoutToolsNotKnown(NSArray<NSString *> *arguments, BOOL *notKnown) {
+    *notKnown = arguments.count && [arguments[0] isEqualToString:@"--tools-not-known"];
+    return *notKnown ? [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)] : arguments;
+}
+
+// `Whozmove --print-map [--tools-not-known] [<busy.json>]`: the folder in $HOME measured as the map measures your home
+// folder, each part with what keeps it from going, given the folders agents are at work in ({folder: who}), as JSON.
+// Nothing is moved. `Whozmove --print-cleanup [--tools-not-known] [<busy.json> [<checkout>…]]`: Clean up's list for it,
+// given the checkouts the sessions are in too; no tool is asked anything, and nothing is cleaned. `--tools-not-known`
+// on either is as if macOS couldn't yet be asked whether Apple's developer tools are in. `--print-cleanup-usual
+// [<busy.json>]`: the list from the first pass alone, before the first map: the usual places only.
+// `--print-cleanup-clean <stand-in Trash> <busy.json> [--stale] [--linked <folder>] [--tools-not-known] <id>…`: what
+// cleaning those does, step by step, moving into the stand-in folder, never the Trash, and running no tool, `--linked`
+// a folder put behind a link once the map is measured, `--tools-not-known` as for the two above; it moves files in
 // $HOME, so it refuses your own.
 + (NSDictionary<NSString *, PrintMode> *)printModes {
     return @{
@@ -941,19 +991,24 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
             return PrintJSON(waits);
         },
         @"--print-map": ^int(Core *core, NSArray<NSString *> *arguments) {
+            BOOL notKnown = NO;
+            arguments = WithoutToolsNotKnown(arguments, &notKnown);
             NSDictionary *busy = arguments.count ? AsRecord(ReadJSON(arguments[0])) : @{};
-            return PrintJSON(MapOfHome(busy) ?: NSNull.null);
+            return PrintJSON(MapOfHome(busy, notKnown) ?: NSNull.null);
         },
         @"--print-cleanup": ^int(Core *core, NSArray<NSString *> *arguments) {
+            BOOL notKnown = NO;
+            arguments = WithoutToolsNotKnown(arguments, &notKnown);
             NSDictionary *busy = arguments.count ? AsRecord(ReadJSON(arguments[0])) : @{};
             NSArray *checkouts = arguments.count > 1 ? [arguments subarrayWithRange:NSMakeRange(1, arguments.count - 1)]
                                                      : @[];
-            return PrintJSON(CleanUpOfHome(busy, checkouts) ?: NSNull.null);
+            return PrintJSON(CleanUpOfHome(busy, checkouts, notKnown) ?: NSNull.null);
         },
         @"--print-cleanup-clean": ^int(Core *core, NSArray<NSString *> *arguments) {
             NSMutableArray *rest = [arguments mutableCopy];
-            BOOL stale = [rest containsObject:@"--stale"];
+            BOOL stale = [rest containsObject:@"--stale"], notKnown = [rest containsObject:@"--tools-not-known"];
             [rest removeObject:@"--stale"];
+            [rest removeObject:@"--tools-not-known"];
             NSString *linked = nil;
             NSUInteger at = [rest indexOfObject:@"--linked"];
             if (at != NSNotFound && at + 1 < rest.count) {
@@ -962,12 +1017,27 @@ static NSDictionary *KeysForPage(KeyScan *keys, NSSet<NSString *> *listed) {
             }
             if (HomeIsYourOwn() || rest.count < 2) {
                 fprintf(stderr, "usage, in a throwaway home: --print-cleanup-clean <stand-in Trash> <busy.json> "
-                                "[--stale] [--linked <folder>] <id>…\n");
+                                "[--stale] [--linked <folder>] [--tools-not-known] <id>…\n");
                 return 2;
             }
             NSDictionary *busy = AsRecord(ReadJSON(rest[1])) ?: @{};
             return PrintJSON(CleanOfHome(rest[0], busy, [rest subarrayWithRange:NSMakeRange(2, rest.count - 2)],
-                                         stale, linked) ?: NSNull.null);
+                                         stale, linked, notKnown) ?: NSNull.null);
+        },
+        // `Whozmove --print-keys-tools`: whether Keys' page is told its projects wait for Apple's developer tools
+        // (`tools`), by KeysShown, for a look whose projects waited for them and one whose didn't, as macOS says they
+        // stand: not known yet, none, or found.
+        @"--print-keys-tools": ^int(Core *core, NSArray<NSString *> *arguments) {
+            NSMutableArray *told = [NSMutableArray array];
+            NSDictionary *stands = @{@"not known yet": @(ToolsAnswerNotAsked), @"none": @(ToolsAnswerNone),
+                                     @"found": @(ToolsAnswerFound)};
+            for (NSNumber *waited in @[@YES, @NO])
+                for (NSString *stand in @[@"not known yet", @"none", @"found"]) {
+                    NSDictionary *found = @{@"keys": @[], @"tools": waited};
+                    NSDictionary *shown = KeysShown(found, nil, (ToolsAnswer)[stands[stand] integerValue]);
+                    [told addObject:@{@"waited": waited, @"tools": stand, @"told": shown[@"tools"] ?: @NO}];
+                }
+            return PrintJSON(told);
         },
         @"--print-cleanup-usual": ^int(Core *core, NSArray<NSString *> *arguments) {
             NSDictionary *busy = arguments.count ? AsRecord(ReadJSON(arguments[0])) : @{};

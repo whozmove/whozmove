@@ -29,15 +29,15 @@ shows a dash for the percent and "no reading" where the time to the reset goes, 
 
 ## Your gear
 
-Under that line is your gear: `Gear 8`, then a seat for each gear from 1 to 30, one lit for each session working now.
-The seats up to your gear sit in a faint box, each lit for a session working in it and dim where there's room; past
-the box are dots you can press. A session counts as working while it's busy and not asking you, compacting, or has
-agents at work in the background; one waiting on you doesn't, as it changes nothing until you answer. With more
-working than your gear, the line over the seats says so, `2 over the gear`, those sessions are lit just past the box,
-and nothing is stopped. Each session working beyond your gear, the ones whose turn began last, says **Over the gear**
-at the end of its title line in the list, outlined in grey. The gear holds back only queued jobs
-waiting to start: a session already working carries on, a session you open yourself is never held, and one waiting on
-you holds no seat.
+Once Usage Gear is on in Settings, under that line is your gear: `Gear 8`, then a seat for each gear from 1 to 30, one
+lit for each session working now. The seats up to your gear sit in a faint box, each lit for a session working in it
+and dim where there's room; past the box are dots you can press. A session counts as working while it's busy and not
+asking you, compacting, or has agents at work in the background; one waiting on you doesn't, as it changes nothing
+until you answer. With more working than your gear, the line over the seats says so, `2 over the gear`, those sessions
+are lit just past the box, and nothing is stopped. Each session working beyond your gear, the ones whose turn began
+last, says **Over the gear** at the end of its title line in the list, outlined in grey. The gear holds back only
+queued jobs waiting to start: a session already working carries on, a session you open yourself is never held, and one
+waiting on you holds no seat.
 
 Press a seat and your gear is that many: the number turns, the box grows or shrinks to it, then the line under the rows
 says where the week ends at your gear: "At gear 8 the week ends near 94%.", or when it runs out, "At gear 12 the week
@@ -70,7 +70,7 @@ working changes, at most once a minute, and at once when you press. While Usage 
 no gear in it: `{"off": true, "updatedAt": 1700000030000}`. A chief takes `"off": true` as no limit, a gear as that many
 working at once, and anything else, no file among them, as none: a file not written yet never lets everything in.
 
-**Usage Gear**, in Settings on the panel's back, is on until you turn it off. Off, queued jobs start without a limit:
+**Usage Gear**, in Settings on the panel's back, is off until you turn it on. Off, queued jobs start without a limit:
 the card shows only your usage, as the gear's line and its seats go and the line under the rows is today's pace again;
 no row says Over the gear; and Up next lets every queued job in, saying "Usage Gear is off in Settings, so there's no
 limit on what starts." where the gear's line was. The gear you set is forgotten, and so is what it measured:

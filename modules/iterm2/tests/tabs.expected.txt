@@ -1,7 +1,7 @@
 == A new conversation, through zsh
 -- its file of commands
 rm -f -- '/private/var/folders/ab/cdef0123_gh/T/whozmove-iterm2/0B6F6B9E-3C0F-4F53-8E2A-6E1F0D8B2C11.sh'
-cd -- '/work/app' && claude --session-id 0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11 "$(cat '/Users/you/Library/Application Support/Whozmove/starts/0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11.txt')"
+cd -- '/work/app' && claude --session-id 0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11 -- "$(cat '/Users/you/Library/Application Support/Whozmove/starts/0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11.txt')"
 while jobs %% >/dev/null 2>&1; do fg %% >/dev/null 2>&1 || break; done
 exec '/bin/zsh' -l
 -- what iTerm2 is told

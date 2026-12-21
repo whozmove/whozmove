@@ -306,17 +306,6 @@ static NSDictionary *JobFactsOf(NSString *jobId, NSDictionary *job, NSDictionary
     return facts;
 }
 
-// The group a member is in, in the words of the one keeping the file, or nil for none: a name of its own, trimmed and
-// clipped, never one that hides what it says, nor Team, the name of the group the rest of the team is in, so a name
-// never stands for two groups.
-static NSString *const TeamGroup = @"Team";
-static NSString *GroupOf(NSDictionary *member) {
-    NSString *group = WordsOf(member[@"group"], 40);
-    if (!group) return nil;
-    if ([group caseInsensitiveCompare:TeamGroup] == NSOrderedSame) return nil;
-    return group;
-}
-
 // A member's tag, shown after its name, in the words of the one keeping the file ("Product"): at most 3 words and 30
 // characters, else none, rather than one cut short; never one that hides what it says.
 static NSString *TagOf(NSDictionary *member) {
@@ -335,31 +324,6 @@ static NSDictionary *BusyWith(NSDictionary *member) {
     NSString *words = WordsOf(member[@"status"], 60), *doing = WordsOf(member[@"doing"], 24);
     if (!words) return nil;
     return doing ? @{@"stage": @"work", @"words": words, @"doing": doing} : @{@"stage": @"work", @"words": words};
-}
-
-// The groups the team's members and its lead are in (`placed`, each one's record in the file), in order: as the
-// file's `groups` lists them, then any it doesn't, A to Z (a JSON object's keys come in no order). The list may name
-// Team too, to put the rest of the team among the groups rather than after them; it's in the order then, by that
-// name.
-static NSArray<NSString *> *GroupsOf(NSDictionary *team, NSArray<NSDictionary *> *placed) {
-    NSMutableSet<NSString *> *named = [NSMutableSet set];
-    for (NSDictionary *record in placed) {
-        NSString *group = GroupOf(record);
-        if (group) [named addObject:group];
-    }
-    NSMutableArray<NSString *> *order = [NSMutableArray array];
-    for (id listed in AsList(team[@"groups"])) {
-        NSString *words = WordsOf(listed, 40);
-        if (words && [words caseInsensitiveCompare:TeamGroup] == NSOrderedSame) {
-            if (![order containsObject:TeamGroup]) [order addObject:TeamGroup];
-            continue;
-        }
-        NSString *group = GroupOf(@{@"group": AsText(listed) ?: @""});
-        if (group && [named containsObject:group] && ![order containsObject:group]) [order addObject:group];
-    }
-    for (NSString *group in [named.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)])
-        if (![order containsObject:group]) [order addObject:group];
-    return order;
 }
 
 // How long a seat's holder may be missing from the list while its process still runs before another takes its seat:
@@ -678,10 +642,9 @@ int PrintSeats(NSArray<NSString *> *arguments) {
             lead = [@{@"role": @"lead", @"name": AsText(leading[@"name"]) ?: @"",
                       @"counts": @{@"waiting": waiting, @"working": @(working)}} mutableCopy];
             if (!front) lead[@"chief"] = @YES;
-            // Behind the session you talk to, the lead is one of the team, so it takes the group and the tag the file
-            // gives it, as a member does; as the chief, it keeps its place on top, marked Chief.
-            NSString *group = front ? GroupOf(leading) : nil, *tag = front ? TagOf(leading) : nil;
-            if (group) lead[@"group"] = group;
+            // Behind the session you talk to, the lead is one of the team, so it takes the tag the file gives it, as a
+            // member does; with no one in front, it is the chief, marked so, and sits in its project like any session.
+            NSString *tag = front ? TagOf(leading) : nil;
             if (tag) lead[@"tag"] = tag;
             NSDictionary *next = NextOf(AsRecord(leading[@"next"]), team);
             if (next) lead[@"next"] = next;
@@ -694,8 +657,8 @@ int PrintSeats(NSArray<NSString *> *arguments) {
         NSMutableArray<NSString *> *leads = [NSMutableArray array];
         NSDictionary *teamMembers = AsRecord(team[@"members"]);
         // The project's areas, by id, and its folder as the page finds a project's group (a checkout's real path). A
-        // member in one is shown there, in its project, so the file's group for it isn't used, nor counted among the
-        // groups. Each lead carries its own project's areas, so the page knows those nobody is in now.
+        // member in one is shown there, in its project. Each lead carries its own project's areas, so the page knows
+        // those nobody is in now.
         NSArray<NSDictionary *> *areas = AreasOf(team[@"areas"]);
         NSMutableDictionary<NSString *, NSDictionary *> *areaById = [NSMutableDictionary dictionary];
         for (NSDictionary *area in areas) areaById[area[@"id"]] = area;
@@ -710,16 +673,6 @@ int PrintSeats(NSArray<NSString *> *arguments) {
             NSString *areaId = AsText(member[@"area"]);
             return areaId ? areaById[areaId] : nil;
         };
-        NSMutableArray<NSDictionary *> *grouped = [NSMutableArray array];
-        for (NSString *name in teamMembers) {
-            NSDictionary *member = AsRecord(teamMembers[name]) ?: @{};
-            if (!areaOf(member)) [grouped addObject:member];
-        }
-        if (lead[@"group"]) [grouped addObject:@{@"group": lead[@"group"]}];
-        NSArray<NSString *> *groups = GroupsOf(team, grouped);
-        if (lead[@"group"]) lead[@"groupAt"] = @([groups indexOfObject:lead[@"group"]]);
-        // Where the file puts the rest of the team among its groups, when its list names Team: on each member in none.
-        NSUInteger teamAt = [groups indexOfObject:TeamGroup];
         for (NSString *name in teamMembers) {
             NSDictionary *s = AsRecord(teamMembers[name]);
             NSMutableDictionary *place = [@{@"role": @"member", @"name": name} mutableCopy];
@@ -728,15 +681,9 @@ int PrintSeats(NSArray<NSString *> *arguments) {
             if (tag) place[@"tag"] = tag;
             if (shown) place[@"shown"] = shown;
             NSDictionary *area = areaOf(s);
-            NSString *group = area ? nil : GroupOf(s);
             if (area) {
                 place[@"area"] = area;
                 place[@"project"] = projectFolder;
-            } else if (group) {
-                place[@"group"] = group;
-                place[@"groupAt"] = @([groups indexOfObject:group]);
-            } else if (teamAt != NSNotFound) {
-                place[@"groupAt"] = @(teamAt);
             }
             NSArray *speaks = standing[[@"member/" stringByAppendingString:name]];
             if (speaks.count > 2) place[@"job"] = speaks[2];

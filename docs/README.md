@@ -35,7 +35,7 @@ version, and how to send a change is in [CONTRIBUTING](../CONTRIBUTING.md).
 - [Tests](reference/tests.md): each test on its own, and what it checks.
 - [A task's shape](reference/task.md): what a session sends to hand you a task, and what it hears back.
 - [The team file](reference/team.md): the file a session leading a team of sessions can keep, and how the list reads
-  it for the team's groups.
+  it for the team's rows.
 - [Tokens](reference/tokens.md): the panel's colours, text sizes and corners by name, and the checks that keep styles
   to them.
 
@@ -52,6 +52,7 @@ between the page and the app, and its rules.
 | [iterm2](../modules/iterm2/README.md) | sessions in iTerm2: a session's window, tab and pane, which tab it shows, typing into a session through its Python API, or alone in its window, and new tabs |
 | [terminal-app](../modules/terminal-app/README.md) | sessions in macOS's Terminal: a session's tab, which tab it shows, typing into it, and new windows |
 | [git](../modules/git/README.md) | each row's checkout, its next steps and Create PR, and the PRs |
+| [started-by](../modules/started-by/README.md) | main sessions and what they start: each session another started (a teammate, one in the background, a tab it opened, a lead's members) right under it, and the count that folds them |
 | [deploy](../modules/deploy/README.md) | Deploy: each project's command, run on this Mac when you press it |
 | [changes](../modules/changes/README.md) | what a session changed, line by line: a row's numbers and the changes view |
 | [reader](../modules/reader/README.md) | what a session wrote for you to read: its plans, prototypes and notes |

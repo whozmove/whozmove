@@ -36,7 +36,7 @@
 
 @implementation UsageModule
 
-// Settings' Usage Gear: the gear is on until you turn it off there. The key keeps its name.
+// Settings' Usage Gear: the gear is off until you turn it on there. The key keeps its name.
 static NSString *const kGearShown = @"usageGear";
 
 static BOOL GearShown(void) {
@@ -50,7 +50,7 @@ static BOOL GearShown(void) {
 - (instancetype)initWithCore:(Core *)core {
     if (!(self = [super init])) return nil;
     self.core = core;
-    [NSUserDefaults.standardUserDefaults registerDefaults:@{kGearShown: @YES}];
+    [NSUserDefaults.standardUserDefaults registerDefaults:@{kGearShown: @NO}];
     return self;
 }
 
@@ -255,7 +255,7 @@ static BOOL GearShown(void) {
     else open();
 }
 
-// Its switch in Settings, on a card of its own: Usage Gear, on until you turn it off.
+// Its switch in Settings, on a card of its own: Usage Gear, off until you turn it on.
 - (NSArray<SettingEntry *> *)settingEntries {
     __weak typeof(self) weakSelf = self;
     SettingEntry *entry = [SettingEntry switchWithKey:kGearShown title:@"Usage Gear" glyph:@"gauge"

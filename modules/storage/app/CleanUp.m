@@ -254,7 +254,8 @@ static NSMutableDictionary *Item(NSString *itemId, NSString *name, NSString *whe
     NSMutableDictionary *item = Item(itemId, name, where, size, on);
     item[@"parts"] = parts;
     NSDictionary *lock = [self lockOfParts:parts];
-    if (lock) item[@"lock"] = @{@"says": lock[@"says"], @"kind": lock[@"kind"]};
+    if (lock) item[@"lock"] = lock[@"wait"] ? @{@"says": lock[@"says"], @"kind": lock[@"kind"], @"wait": lock[@"wait"]}
+                                            : @{@"says": lock[@"says"], @"kind": lock[@"kind"]};
     // Kept for want of Full Disk Access: the row has the map's way to allow it, as the map's row has.
     for (MapNode *n in lock ? parts : @[])
         if ([self allows:n]) {
@@ -451,8 +452,9 @@ static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools
 
 - (void)cleanUp:(void (^)(NSDictionary *list))done {
     [self cleanUpAskingTools:YES then:^(NSDictionary *list) {
-        // Whether worktrees wait for Apple's developer tools: git isn't run before they're there.
-        BOOL tools = self.sessionCheckouts.count && !DeveloperToolsReady();
+        // Whether worktrees wait for Apple's developer tools, which git isn't run before: told only once macOS says
+        // they aren't there, never while it can't be asked yet, as a Mac that has them would be told to install them.
+        BOOL tools = self.sessionCheckouts.count && [self toolsState] == ToolsAnswerNone;
         NSDictionary *shown = list ? ForThePage(list, self.scannedAt, tools, !self.disk) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{ done(shown); });
     }];
@@ -461,14 +463,18 @@ static NSDictionary *ForThePage(NSDictionary *list, double scannedAt, BOOL tools
 #pragma mark Cleaning
 
 // What to do about something that stayed, said after why, so every "stayed" says how to get it to go: by what kept it
-// (a lock's kind), or what went wrong as it went. Nil where why says it already, or there's nothing to do.
-NSString *CleanUpThen(NSString *kind, NSString *why) {
+// (a lock's kind, and what it waits for, `wait`), or what went wrong as it went. Nil where why says it already, or
+// there's nothing to do.
+NSString *CleanUpThen(NSString *kind, NSString *wait, NSString *why) {
     if ([kind isEqualToString:@"agent"]) return @"Clean Up again once it's done";
     if ([kind isEqualToString:@"measuring"]) return @"Clean Up again once your disk is measured";
     if ([kind isEqualToString:@"access"]) return @"Allow Full Disk Access, then Clean Up again";
-    if ([kind isEqualToString:@"repo"])
-        return [why containsString:@"developer tools"] ? @"Install them, then Clean Up again"
-                                                       : @"Commit and push it, then Clean Up again";
+    if ([kind isEqualToString:@"repo"]) {
+        if ([wait isEqualToString:@"tools"]) return @"Install them, then Clean Up again";
+        // Git not having said yet is only a wait: nothing is wrong with the checkout, nor is anything to install.
+        if ([wait isEqualToString:@"toolsNotKnown"]) return @"Clean Up again in a moment";
+        return @"Commit and push it, then Clean Up again";
+    }
     if ([kind isEqualToString:@"unread"]) return @"Allow Full Disk Access, then Clean Up again";
     if ([why hasPrefix:@"macOS didn't move it"]) return @"Move it to the Trash yourself, in Finder";
     if ([why hasSuffix:@" isn't there"]) return @"Install it, or untick it";
@@ -512,13 +518,13 @@ NSString *CleanUpThen(NSString *kind, NSString *why) {
                 continue;
             }
             NSString *why = since ? @"The map was measured again since: look at the list again" : item[@"lock"][@"says"];
-            NSString *kind = since ? nil : item[@"lock"][@"kind"];
+            NSString *kind = since ? nil : item[@"lock"][@"kind"], *wait = since ? nil : item[@"lock"][@"wait"];
             NSDictionary *tree = item[@"worktree"];
             if (!why && tree && !DoneWith(tree[@"path"], GitSays(tree[@"path"], @[@"rev-parse", @"HEAD"], NULL),
                                           tree[@"main"], tree[@"base"], listed, NSDate.date.timeIntervalSince1970))
                 why = @"It's changed since: look again";
             if (why) {
-                stayed(itemId, item[@"name"], why, CleanUpThen(kind, why));
+                stayed(itemId, item[@"name"], why, CleanUpThen(kind, wait, why));
                 continue;
             }
             if (item[@"run"]) {
@@ -540,10 +546,10 @@ NSString *CleanUpThen(NSString *kind, NSString *why) {
             // What went, and what of it stayed, if anything: it says why, and what to do.
             for (NSDictionary *each in refused)
                 [failed addObject:@{@"id": itemId, @"name": each[@"name"], @"why": each[@"why"],
-                                    @"then": CleanUpThen(nil, each[@"why"]) ?: NSNull.null}];
+                                    @"then": CleanUpThen(nil, nil, each[@"why"]) ?: NSNull.null}];
             NSString *first = [refused.firstObject objectForKey:@"why"];
-            if (freed > before) tell(itemId, @"trashed", first, first ? CleanUpThen(nil, first) : nil);
-            else tell(itemId, @"stayed", first ?: @"Nothing of it went", first ? CleanUpThen(nil, first) : nil);
+            if (freed > before) tell(itemId, @"trashed", first, first ? CleanUpThen(nil, nil, first) : nil);
+            else tell(itemId, @"stayed", first ?: @"Nothing of it went", first ? CleanUpThen(nil, nil, first) : nil);
         }
         dispatch_async(self.cleaning, ^{
             for (NSString *main in forget) GitSays(main, @[@"worktree", @"prune"], NULL);
@@ -563,7 +569,7 @@ NSString *CleanUpThen(NSString *kind, NSString *why) {
                     }
                     if (why) break;
                 }
-                if (why) stayed(item[@"id"], item[@"name"], why, CleanUpThen(@"tool", why));
+                if (why) stayed(item[@"id"], item[@"name"], why, CleanUpThen(@"tool", nil, why));
                 else {
                     [cleaned addObject:item[@"name"]];
                     byTools += [item[@"size"] longLongValue];
@@ -600,9 +606,10 @@ NSDictionary *UsualCleanUpOfHome(NSDictionary<NSString *, NSString *> *busy) {
 }
 
 NSDictionary *CleanOfHome(NSString *standIn, NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *ids,
-                          BOOL stale, NSString *linked) {
+                          BOOL stale, NSString *linked, BOOL toolsNotKnown) {
     Scanner *scanner = ScannerOfHome(busy);
     if (!scanner) return nil;
+    if (toolsNotKnown) scanner.toolsSay = ^ToolsAnswer { return ToolsAnswerNotAsked; };
     // What the map found, reached through a link by the time it's cleaned: the same folder, somewhere else now.
     if (linked && Within(linked, Home()) && ![linked isEqualToString:Home()]) {
         NSString *aside = [linked stringByAppendingString:@" elsewhere"];
@@ -623,16 +630,19 @@ NSDictionary *CleanOfHome(NSString *standIn, NSDictionary<NSString *, NSString *
     return @{@"steps": steps, @"result": result ?: NSNull.null};
 }
 
-NSDictionary *CleanUpOfHome(NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *checkouts) {
+NSDictionary *CleanUpOfHome(NSDictionary<NSString *, NSString *> *busy, NSArray<NSString *> *checkouts,
+                            BOOL toolsNotKnown) {
     Scanner *scanner = ScannerOfHome(busy);
     if (!scanner) return nil;
+    if (toolsNotKnown) scanner.toolsSay = ^ToolsAnswer { return ToolsAnswerNotAsked; };
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
     NSInteger skipped = 0;
     NSMutableDictionary *list = [[scanner cleanUpWith:@{} worktrees:DoneWorktrees(checkouts, now,
                                                                                   scanner.fullDiskAccess, &skipped)
                                                   now:now] mutableCopy];
     list[@"waiting"] = @(skipped);
-    NSMutableDictionary *shown = [ForThePage(list, 0, checkouts.count && !DeveloperToolsReady(), NO) mutableCopy];
+    BOOL tools = checkouts.count && [scanner toolsState] == ToolsAnswerNone;
+    NSMutableDictionary *shown = [ForThePage(list, 0, tools, NO) mutableCopy];
     [shown removeObjectForKey:@"scannedAt"];
     return shown;
 }

@@ -233,7 +233,9 @@ function openTimes(s) {
 // only its mode can't be changed, as the copies share one record of it. One paused in its terminal (Ctrl+Z), maybe in
 // the very tab the row's copy runs in, takes nothing, but brought back it would carry on from where it stopped. The
 // other copies in terminals can be closed from the card, the one the row follows staying, but not while one works (the
-// app checks again, and that none asks anything); one paused, or in Claude Desktop, is closed where it is.
+// app checks again, and that none asks anything); one paused, or in Claude Desktop, is closed where it is. An old copy
+// left from before the session moved to the background (`movedOn`) is another conversation now, under the same name,
+// so the card says that instead, and how to close one paused in its terminal, which is closed only once it's back.
 function twiceCardHTML(s) {
   const own = hostOf(s), running = s.alsoOpen.filter((copy) => !copy.paused);
   const apps = [...new Set(running.map(hostOf).filter((host) => host !== TERMINAL_HOST).map((host) => host.name))];
@@ -245,7 +247,12 @@ function twiceCardHTML(s) {
   const where = [apps.length && `open in ${apps.join(' and ')}`,
                  paused && `paused in ${paused > 1 ? `${paused} terminals` : 'a terminal'}`].filter(Boolean);
   const knows = 'Each copy knows only what was said in it since the second one opened';
-  const help = !running.length
+  const moved = s.alsoOpen.find((copy) => copy.movedOn);
+  const help = moved
+    ? 'An old copy from before it moved to the background is still open, under the same name: messages to that '
+      + 'name may go to it.' + (moved.paused ? ' It\'s paused in its terminal: bring it back with fg, then close it '
+      + 'here.' : '')
+    : !running.length
     ? "Brought back with fg, it would carry on without what's been said here since: close it when you can."
     : other && tabs ? `${knows}. The panel types nothing into it while another copy runs in a terminal.`
     : other ? `${knows}, so its mode can't be told here: change it in the terminal.`
@@ -377,6 +384,16 @@ function rowCard(row) {
     } else card.away?.(row);
   }
   return html;
+}
+
+// Whether some card waiting for your answer wants to show on a session's row now, drawn or not (a helper folded away,
+// say, whose card waits for you all the same), leaving out a card that only tells you something (its `tells`): each card's own `wants`, asked of the row as rowHTML makes it (baseRow) but for what the modules'
+// looks add as it's drawn, which a row never drawn has no use for: they mark what has been shown (justShown), so a look
+// taken for a row nobody sees would count a card as seen before it was. It names no card and no module's field, and
+// changes nothing. A card that goes by what a look found (Deploy's) isn't counted until its row is drawn.
+function cardWantsRow(s, kind) {
+  const row = baseRow(s, kind, state.last?.now);
+  return core.rowCards.some((card) => !card.tells && card.wants(row));
 }
 
 // A card opening on a row closes the cards that would hide it, the more pressing ones that can be closed (Compact, for
@@ -528,6 +545,17 @@ function briefLine(row, card = '') {
   return row.kind === 'needs' ? !card : row.kind === 'turn';
 }
 
+// The row each module's part is given, before the modules' looks add to it: the session, what it is now, the time the
+// rows were sent, whether it speaks for its checkout, the page's clock, whether it's drawn as a chat, whether it's
+// shown briefly (every row in the list but one still starting from the panel; a chat is drawn whole), the session it
+// speaks for, and whether it keeps its tools (the row you're on).
+function baseRow(s, kind, now, chat = false, speaksFor = '') {
+  const row = { s, kind, now, owner: state.switches.nextSteps && state.owners.has(s.sessionId),
+                clock: Date.now(), chat, brief: !chat && !s.pending, for: speaksFor || '' };
+  row.tools = row.brief && !!s.focused;
+  return row;
+}
+
 // A session's row. `row` is what each module's part is given: the session, what it is now (kind: classify), the time
 // the rows were sent (now), whether it speaks for its checkout while Show Next Steps is on (owner), the page's own
 // clock, which Deploy's press and animations are timed by, whether it's drawn as a chat beside the folded panel (chat:
@@ -546,9 +574,7 @@ function rowHTML(s, kind, now, { chat = false, said = null, speaksFor = '', was 
   // parted by spaces, as an id may have a space in it), so the list's motion moves one into the other rather than one
   // leaving as the other comes. A row may also say which of its lines moves to another row as the list is drawn again
   // (`carry`: 'card', 'ask' or 'reply', below).
-  const row = { s, kind, now, owner: state.switches.nextSteps && state.owners.has(s.sessionId),
-                clock: Date.now(), chat, brief: !chat && !s.pending, for: speaksFor || '' };
-  row.tools = row.brief && !!s.focused;
+  const row = baseRow(s, kind, now, chat, speaksFor);
   // Beside the folded panel, a request you've answered there shows the answer going in until the app's next rows say
   // it has gone, up to a second on: its card goes, Claude's line says what you answered, written over what it asked
   // (the agent's answeredLine), and its dot is the working one, so the chat shrinks once and never reads as still

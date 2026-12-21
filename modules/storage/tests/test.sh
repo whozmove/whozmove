@@ -3,7 +3,8 @@
 # disk.expected.txt); the map of a sample home folder, without Full Disk Access and with it (--print-map,
 # map.expected.txt and map-with-access.expected.txt); Clean up's list for a sample
 # developer's home folder (--print-cleanup, and from the first pass alone, --print-cleanup-usual, cleanup.expected.txt);
-# the map and Clean up again without Apple's developer tools, then
+# the map and Clean up again while macOS can't yet say whether Apple's developer tools are in, then without them (what
+# cleaning a checkout's built files says to do next, and whether Keys' page is told its projects wait, each way), then
 # with a stand-in for them (tools.expected.txt); the page's plain functions (page-cases.js, run
 # with macOS's jsc in UTC, compared with page.expected.txt); and Keys (keys.sh, keys.expected.txt and
 # again.expected.txt).
@@ -406,16 +407,57 @@ checkouts() { python3 -I -c '
 import json, sys
 for path, part in sorted(json.load(sys.stdin).items()):
     if part.get("checkout"): print("  %s: %s" % (path, (part.get("lock") or "nothing keeps it").split(": ", 1)[-1]))'; }
-out=$(
-echo "== Without Apple's developer tools: the map's checkouts, and Clean up's worktrees"
-DEVELOPER_DIR="$T/no-tools" HOME="$H" "$APP" --print-map "$T/busy.json" | checkouts
 worktrees() { python3 -I -c '
 import json, sys
 list = json.load(sys.stdin)
 offered = any(g["id"] == "worktrees" for g in list["groups"])
 print("  Clean up: %s%s" % ("a worktree offered" if offered else "no worktree offered",
                            ", and it says they wait for the tools" if list.get("tools") else ""))'; }
+asked() { [ -s "$T/git.log" ] && sed -E 's/.* -C [^ ]+ ([a-z-]+).*/\1/' "$T/git.log" | sort -u | tr '\n' ' ' ||
+  echo nothing; }
+# Each step of a clean-up, with why it stayed and what to do next.
+then_steps() { python3 -I -c '
+import json, sys
+for step in json.load(sys.stdin)["steps"]:
+    print("  %s: %s%s%s" % (step["id"].replace(sys.argv[1], "~"), step["state"], " · " + step.get("why", ""),
+                           " · " + step["then"] if "then" in step else ""))' "$1"; }
+out=$(
+# While macOS can't yet be asked (a new Mac's first seconds), the checkouts wait the same, but nothing says to install
+# the tools: they may be there, and git is run for none of it.
+echo "== Not known yet whether Apple's developer tools are in: the same wait, with no word of installing them"
+rm -f "$T/git.log"
+DEVELOPER_DIR="$T/no-tools" HOME="$H" "$APP" --print-map --tools-not-known "$T/busy.json" | checkouts
+# A folder holding checkouts says what's in them the same way.
+holders() { python3 -I -c '
+import json, sys
+for path, part in sorted(json.load(sys.stdin).items()):
+    lock = part.get("lock") or ""
+    if not part.get("checkout") and "Holds" in lock and "git" in lock: print("  %s: %s" % (path, lock.split(": ", 1)[-1]))'; }
+DEVELOPER_DIR="$T/no-tools" HOME="$H" "$APP" --print-map --tools-not-known "$T/busy.json" | holders
+DEVELOPER_DIR="$T/no-tools" HOME="$D" "$APP" --print-cleanup --tools-not-known "$T/dev-busy.json" "$D/code/proj" |
+  worktrees
+echo "  git was asked: $(asked)"
+echo "== Without Apple's developer tools: the map's checkouts, and Clean up's worktrees"
+DEVELOPER_DIR="$T/no-tools" HOME="$H" "$APP" --print-map "$T/busy.json" | checkouts
+DEVELOPER_DIR="$T/no-tools" HOME="$H" "$APP" --print-map "$T/busy.json" | holders
 DEVELOPER_DIR="$T/no-tools" HOME="$D" "$APP" --print-cleanup "$T/dev-busy.json" "$D/code/proj" | worktrees
+# Cleaning a project's built files, in a checkout git can't be asked about: what Clean up says to do next follows what
+# it waits for, as the map's lock says it (its `wait`), never its words: a moment while macOS can't be asked yet, and
+# Install once it says there are none.
+cp -R "$D" "$T/dtools"
+C="$T/dtools"
+echo "== Cleaning a checkout's built files while it's not known yet, then without the tools"
+DEVELOPER_DIR="$T/no-tools" HOME="$C" "$APP" --print-cleanup-clean "$T/trash" "$T/no-busy.json" \
+  --tools-not-known "built:$C/code/old-app" | then_steps "$C"
+DEVELOPER_DIR="$T/no-tools" HOME="$C" "$APP" --print-cleanup-clean "$T/trash" "$T/no-busy.json" \
+  "built:$C/code/old-app" | then_steps "$C"
+# Keys' page is told its projects wait for the tools only once macOS says there are none.
+echo "== Keys' page told its projects wait for the tools"
+"$APP" --print-keys-tools | python3 -I -c '
+import json, sys
+for each in json.load(sys.stdin):
+    print("  %s, the tools %s: %s" % ("projects waited" if each["waited"] else "none waited", each["tools"],
+                                     "told" if each["told"] else "not told"))'
 echo "== With them: every git the map and Clean up ran was theirs (the stand-in's), never /usr/bin/git"
 rm -f "$T/git.log"
 DEVELOPER_DIR="$T/tools" HOME="$H" "$APP" --print-map "$T/busy.json" | checkouts
@@ -438,8 +480,6 @@ for path, part in sorted(json.load(sys.stdin).items()):
     lock = part.get("lock") or "nothing keeps it"
     if "Git" in lock or "git looks" in lock or part.get("allow"):
         print("  %s: %s%s" % (path, lock.split(": ", 1)[-1], ", with Allow Access" if part.get("allow") else ""))'; }
-asked() { [ -s "$T/git.log" ] && sed -E 's/.* -C [^ ]+ ([a-z-]+).*/\1/' "$T/git.log" | sort -u | tr '\n' ' ' ||
-  echo nothing; }
 echo "== A home folder that is a checkout, without Full Disk Access"
 rm -f "$T/git.log"
 DEVELOPER_DIR="$T/tools" HOME="$HC" "$APP" --print-map "$T/nobody.json" | waiting

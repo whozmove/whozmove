@@ -82,10 +82,15 @@ document.body.classList.contains = bodyContains;
 state.turned = false;
 
 section('Sessions beside the folded panel');
-// A notice naming a session, as the decider's row: a request ('ask:…') urgent and out even where you look, a reply
-// soon, a wait urgent; out for 45 seconds.
-const chatRow = (sid, news, on = false, level = news && (/^reply:/.test(news) ? 'soon' : 'urgent')) => ({ sid, news,
-  level, on, evenSeen: /^ask:/.test(news || ''), outFor: 45 });
+// A notice naming a session, as the decider's row: a request ('ask:…') urgent, a reply soon, a wait urgent; out for 45
+// seconds. `on` is its sender saying you're looking at what it's about (seenNow), `held` that now isn't the time to
+// bring it out (heldNow).
+const chatRow = (sid, news, on = false, level = news && (/^reply:/.test(news) ? 'soon' : 'urgent'), held = false) => ({
+  sid, news, level, on, held, outFor: 45 });
+// A session whose tab is in front and you're there: held back, and seen.
+const inTabRow = (sid, news) => chatRow(sid, news, true, undefined, true);
+// Its tab in front, but you haven't been there a moment, or haven't touched the keys: held back, not seen.
+const frontRow = (sid, news) => chatRow(sid, news, false, undefined, true);
 const chatsAt = (chats) => ({ out: chats.out.map((c) => `${c.sid} ${Math.round(c.left / 1000)}s${c.kept ? ' pinned' : ''}`),
                               queue: chats.queue.map((q) => q.sid), came: chats.came, went: chats.went });
 const foldedRule = { loaded: true, open: false, quiet: false, holding: false, most: 3 };
@@ -153,35 +158,70 @@ show('…with room for two only, the last out goes back in, to wait at the head 
      chatsAt(besideStep(full, newest, { ...foldedRule, most: 2 })));
 show('sent back in for now (the cat moved): still new, so it comes out again',
      chatsAt(besideStep({ ...chats, out: chats.out.filter((c) => c.sid !== 'c') }, asking, foldedRule)));
-show('pressed, its tab in front: it stays, held, though its reply has been read there', chatsAt(besideStep(chats,
-  [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), chatRow('b', null, true), chatRow('a', 'ask:1')], foldedRule)));
-show('…and goes once you\'ve left the tab', chatsAt(besideStep(chats,
+show('its tab in front, you there: its chat goes back, and the reply it showed counts as seen there',
+     [chatsAt(besideStep(chats, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), inTabRow('b', 'reply:5'),
+                                 chatRow('a', 'ask:1')], foldedRule)),
+      besideStep(chats, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), inTabRow('b', 'reply:5'),
+                         chatRow('a', 'ask:1')], foldedRule).done.b]);
+show('…its tab in front but not seen there (the keys untouched): it goes back all the same, and isn\'t marked',
+     [chatsAt(besideStep(chats, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), frontRow('b', 'reply:5'),
+                                 chatRow('a', 'ask:1')], foldedRule)),
+      besideStep(chats, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), frontRow('b', 'reply:5'),
+                         chatRow('a', 'ask:1')], foldedRule).done.b ?? null]);
+const wentBack = besideStep(chats, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), frontRow('b', 'reply:5'),
+                                    chatRow('a', 'ask:1')], foldedRule);
+show('…and comes out again once you\'ve left the tab, as it wasn\'t seen',
+     chatsAt(besideStep(wentBack, [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), chatRow('b', 'reply:5'),
+                                   chatRow('a', 'ask:1')], foldedRule)));
+show('one with nothing new, its tab not in front, goes', chatsAt(besideStep(chats,
   [chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), chatRow('b', null), chatRow('a', 'ask:1')], foldedRule)));
 show('one answered elsewhere goes', chatsAt(besideStep(chats,
   [chatRow('d', 'ask:3'), chatRow('c', null), chatRow('b', 'reply:5'), chatRow('a', 'ask:1')], foldedRule)));
 show('a reply that comes in the tab you\'re in is read there, and doesn\'t come out', chatsAt(besideStep(chats,
-  [chatRow('f', 'reply:11', true), chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), chatRow('b', 'reply:5')],
+  [inTabRow('f', 'reply:11'), chatRow('d', 'ask:3'), chatRow('c', 'ask:2'), chatRow('b', 'reply:5')],
   foldedRule)));
-// A request comes out even in the tab you're in, as its session waits on your answer: a question, a permission request
-// or a plan alike, as the decider sees only that one waits.
-const inTab = besideStep(empty, [chatRow('f', 'ask:11', true)], foldedRule);
-show('a request that comes in the tab you\'re in comes out all the same', chatsAt(inTab));
-show('…and stays out while it waits there', chatsAt(besideStep(inTab, [chatRow('f', 'ask:11', true)], foldedRule)));
-const answeredInTab = besideStep(inTab, [chatRow('f', null, true)], foldedRule);
-show('…answered, in its tab or on its card, it goes though you\'re still there', chatsAt(answeredInTab));
-show('…and the reply after it, read there, doesn\'t bring it out again',
-     chatsAt(besideStep(besideStep(inTab, [chatRow('f', 'reply:12', true)], foldedRule), [chatRow('f', 'reply:12')],
+show('…one seen without its tab in front (opened from here, before the app has seen you there) is marked all the same',
+     [chatsAt(besideStep(empty, [chatRow('f', 'reply:11', true)], foldedRule)),
+      besideStep(empty, [chatRow('f', 'reply:11', true)], foldedRule).done.f]);
+// A reply that comes while the tab is in front but isn't seen there (a moment under 2 seconds, or the keys untouched)
+// doesn't come out, isn't marked, and comes out as you leave.
+const heldReply = besideStep(empty, [frontRow('f', 'reply:11')], foldedRule);
+show('a reply that comes in the tab in front, not seen there: it doesn\'t come out and isn\'t marked',
+     [chatsAt(heldReply), heldReply.done, heldReply.queue]);
+show('…left unseen, it comes out as you leave the tab',
+     chatsAt(besideStep(heldReply, [chatRow('f', 'reply:11')], foldedRule)));
+show('…seen there, it never comes out: marked, though you leave',
+     [chatsAt(besideStep(heldReply, [inTabRow('f', 'reply:11')], foldedRule)),
+      chatsAt(besideStep(besideStep(heldReply, [inTabRow('f', 'reply:11')], foldedRule), [chatRow('f', 'reply:11')],
+                         foldedRule))]);
+// A request is held back like anything else in the tab in front: its session waits on you, but you're looking at it.
+const heldAsk = besideStep(empty, [inTabRow('f', 'ask:11')], foldedRule);
+show('a request that comes in the tab you\'re in doesn\'t come out, and is marked seen there',
+     [chatsAt(heldAsk), heldAsk.done.f]);
+const askFront = besideStep(empty, [frontRow('f', 'ask:11')], foldedRule);
+show('a request in the tab in front, not seen there: it waits, and comes out once you leave while it\'s unanswered',
+     [chatsAt(askFront), chatsAt(besideStep(askFront, [chatRow('f', 'ask:11')], foldedRule))]);
+show('…answered while you\'re there, it never comes out',
+     chatsAt(besideStep(besideStep(askFront, [frontRow('f', null)], foldedRule), [chatRow('f', null)], foldedRule)));
+const askOut = besideStep(empty, [chatRow('f', 'ask:11')], foldedRule);
+show('a request already out goes back when its tab comes in front, though you haven\'t been seen there',
+     [chatsAt(askOut), chatsAt(besideStep(askOut, [frontRow('f', 'ask:11')], foldedRule))]);
+show('…and, left unanswered, comes out again as you leave',
+     chatsAt(besideStep(besideStep(askOut, [frontRow('f', 'ask:11')], foldedRule), [chatRow('f', 'ask:11')],
                         foldedRule)));
-show('…but another request in its place keeps it out, its time starting again',
-     chatsAt(besideStep({ ...inTab, out: inTab.out.map((c) => ({ ...c, left: 10000 })) },
-                        [chatRow('f', 'ask:13', true)], foldedRule)));
-show('a wait without a request that comes in the tab you\'re in doesn\'t come out either',
-     chatsAt(besideStep(empty, [chatRow('w', 'wait:11', true)], foldedRule)));
-const ranOut = chatsTick(inTab.out, CHAT_MS, () => false);
-show('a request out in the tab you\'re in whose time runs out goes back, and doesn\'t come out again for it',
-     chatsAt(besideStep(besideBack({ ...inTab, out: ranOut.expired }, 'f'), [chatRow('f', 'ask:11', true)], foldedRule)));
+show('…seen there too, it goes back as seen, and doesn\'t come out as you leave',
+     [besideStep(askOut, [inTabRow('f', 'ask:11')], foldedRule).done.f,
+      chatsAt(besideStep(besideStep(askOut, [inTabRow('f', 'ask:11')], foldedRule), [chatRow('f', 'ask:11')],
+                         foldedRule))]);
+show('…but one you opened from here, its tab not yet in front: it stays out, as it still has news you haven\'t seen',
+     chatsAt(besideStep(askOut, [chatRow('f', 'ask:11', true)], foldedRule)));
+show('a wait that comes in the tab you\'re in doesn\'t come out either',
+     chatsAt(besideStep(empty, [inTabRow('w', 'wait:11')], foldedRule)));
+const ranOut = chatsTick(askOut.out, CHAT_MS, () => false);
+show('a request out whose time runs out goes back, and doesn\'t come out again for it',
+     chatsAt(besideStep(besideBack({ ...askOut, out: ranOut.expired }, 'f'), [chatRow('f', 'ask:11')], foldedRule)));
 // Which chat your being in its tab holds: the one you pressed, or whose row you pressed, while it was out.
-const outF = [{ sid: 'f', news: 'ask:11', left: CHAT_MS, kept: false, evenSeen: true }], inF = [chatRow('f', 'ask:11', true)];
+const outF = [{ sid: 'f', news: 'ask:11', left: CHAT_MS, kept: false }], inF = [chatRow('f', 'ask:11', true)];
 const pressedF = besideHold(null, { sid: 'f', at: 1 }, outF, inF);
 show('its chat pressed to go to its tab: it holds them all', pressedF);
 show('…while you stay there', besideHold(pressedF, { sid: 'f', at: 1 }, outF, inF));
@@ -191,7 +231,7 @@ show('…and coming back to it without the panel doesn\'t hold again', besideHol
 show('…or until its chat goes', besideHold(pressedF, { sid: 'f', at: 1 }, [], inF));
 const rowOnly = besideHold(null, { sid: 'f', at: 2 }, [], [chatRow('f', null, true)]);
 show('a row pressed with no chat out for it holds nothing', rowOnly);
-show('…nor a request that comes out later in that tab, while you work there',
+show('…nor a chat that comes out later in that tab, while you work there',
      besideHold(rowOnly, { sid: 'f', at: 2 }, outF, inF));
 show('nothing opened from the panel: nothing held', besideHold(null, null, outF, inF));
 const pinned = { ...chats, out: chats.out.map((c) => (c.sid === 'b' ? { ...c, kept: true } : c)) };
@@ -235,7 +275,7 @@ show('what\'s been seen is kept by where each word came from, the part before it
       newsSeen('reply:9 side:40', 'side:4')]);
 // A side chat's reply came out and its time ran out; then a request came out, and was answered on its chat beside the
 // folded panel, not in its tab: the reply already shown doesn't keep the chat out.
-const sideSeen = { out: [{ sid: 's', news: 'ask:q', left: CHAT_MS, kept: false, evenSeen: true }], queue: [],
+const sideSeen = { out: [{ sid: 's', news: 'ask:q', left: CHAT_MS, kept: false }], queue: [],
                    done: { s: 'side:40' }, seeded: true };
 show('a request answered on its chat goes, though a side reply already shown stands behind it',
      chatsAt(besideStep(sideSeen, [sideRow()], foldedRule)));
@@ -248,7 +288,7 @@ const linedOut = besideStep({ out: [], queue: [], done: {}, seeded: true }, [lin
 show('a chat out for a module\'s word carries its line and time', linedOut.out.map(({ line, at }) => ({ line, at })));
 show('…and drops them once the row\'s own news takes over',
      besideStep(linedOut, [chatRow('s', 'ask:q9')], foldedRule).out.map(({ news, line, at }) => ({ news, line, at })));
-show('…and once its word has gone, kept out only by its tab, the row as it is',
+show('…and once its word has gone, it goes: nothing keeps one out but news you haven\'t seen',
      besideStep(linedOut, [chatRow('s', null, true)], foldedRule).out.map(({ sid, line, at }) => ({ sid, line, at })));
 
 section('What the page\'s own senders say');
@@ -327,7 +367,7 @@ show('away as the app keeps it: by what made it new, or that and a time',
       noticeAwayStill({ since: 'a#1', at: NOW - 1000, awayFor: 60 }, 'a#1', NOW),
       noticeAwayStill({ since: 'a#1', at: NOW - 61000, awayFor: 60 }, 'a#1', NOW),
       noticeAwayStill(undefined, '', NOW)]);
-sayingHere = [fromHere({ key: 'f1', session: 'f1', since: 'ask:9', text: '', seenNow: true, evenWhenSeen: true,
+sayingHere = [fromHere({ key: 'f1', session: 'f1', since: 'ask:9', text: '', seenNow: true, heldNow: true,
                          outFor: 45, at: 40, openedAt: 7 }),
               fromHere({ key: 'f2', session: 'local_f2', since: 'two words', text: 'A line.', outFor: 45 }),
               fromHere({ key: 'f1-again', session: 'f1', since: 'reply:1', outFor: 45 }),

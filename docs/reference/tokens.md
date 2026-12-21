@@ -44,7 +44,8 @@ The file is grouped, and says beside each token what it's for:
   `--radius-bar` to `--radius-pill`; **a track's sizes**, `--track-length` (its one length whatever its steps' count),
   `--track-dot` (the step it's on, never thinner) and `--track-height`, with `--track` the colour of its empty part and `--track-done` of what's done.
 - **The layout**, `--header`, `--side` and `--above` (the room for the reader beside the list, and for what comes up
-  from the folded cat above it), `--column`, and a spring for motion, `--spring`.
+  from the folded cat above it), `--column`, `--helper-indent` (how far in a row under another starts: a session under
+  the one that started it, an area's sessions under its row), and a spring for motion, `--spring`.
 
 ## Using them
 

@@ -108,8 +108,9 @@ function turnSince(s, kind) {
   return kind === 'needs' ? s.ask?.at || s.statusUpdatedAt || 0 : s.lastReplyAt || 0;
 }
 
-// The list's one view, for everyone: the groups the modules put on top (core.topGroups: a team's chief, its groups and
-// its team), each module given what the one before left, then every project, A to Z, with the rows left for them.
+// The list's one view, for everyone: the groups the modules put on top, and the order they give what they leave
+// (core.topGroups: the session you talk to on top, a team's areas, each main session with its helpers), each module
+// given what the one before left, then every project, A to Z, with the rows left for them.
 // Inside each group the rows keep the order they were placed in (placeRows), newest message first: nothing is lifted,
 // as what waits on you says so on its row (a module's row that stands for several sessions puts the one that needs you
 // most first under it while it's open, as its row showed that one's ask). A row a module leaves in neither of its lists

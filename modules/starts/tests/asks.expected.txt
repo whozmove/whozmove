@@ -1,0 +1,28 @@
+== Shown, in its own folder
+   asked: {"ask": "open-tab"}, its words: "Fix the login loop on PAY-142,\nthen run npm test."
+shown on your row for the user's Open: a new tab in Ghostty, in acme-web, with your words as its first message.
+exit=0
+== Shown, in a folder it names, as its real path
+   asked: {"ask": "open-tab", "folder": "T/asks/acme-web/src"}, its words: "Write the release notes."
+shown on your row for the user's Open: a new tab in Ghostty, in src.
+exit=0
+== Refused by the panel
+   asked: {"ask": "open-tab"}, its words: "Write the release notes."
+refused: there's no terminal on this Mac that Whozmove opens tabs in
+exit=1
+== Turned away before it asks: no words, a folder that isn't there, or with a quote, a flag it doesn't take,
+   --folder with nothing after it, and words longer than one ask carries
+Give the new session's first message on stdin
+exit=2
+There's no folder at T/asks/not-here
+exit=2
+Whozmove can't open a tab in a folder whose path has quotes, backslashes, tabs or line breaks in it
+exit=2
+Only --folder <dir> may follow open-tab
+exit=2
+Name the folder after --folder, and nothing after it
+exit=2
+Name the folder after --folder, and nothing after it
+exit=2
+A tab's first message may be 12 KB at most: put the rest in a file and name the file in the message
+exit=2

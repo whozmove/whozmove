@@ -1,5 +1,5 @@
-// The team module's part of the page, run outside the app by test.sh: the team's groups above the projects, the counts,
-// the second line and the tracks it shows, and a row as it draws it (team.js). Every name here is made up.
+// The team module's part of the page, run outside the app by test.sh: the session you talk to above the projects, the
+// counts, the second line and the tracks it shows, and a row as it draws it (team.js). Every name here is made up.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 
 load('tests/page-harness.js');  // the stand-ins, the page's scripts and the helpers below use
@@ -14,7 +14,7 @@ const job = (at, fields = {}) => ({ id: 'j1', title: 'Search box', steps: STEPS,
 
 const lead = session({ sessionId: 'lead', name: 'Atlas', lastReply: 'A long reply about everything at once',
                         lastReplyAt: min(2), statusUpdatedAt: min(2),
-                        team: { role: 'lead', name: 'Atlas', chief: true,
+                        team: { role: 'lead', name: 'Atlas', chief: true, leads: ['bea', 'moss', 'wren'],
                                 counts: { waiting: { critical: 1, p0: 1, p1: 2, p2: 3 }, working: 4 } } });
 const wren = session({ sessionId: 'wren', name: 'search-box-tab', lastPrompt: 'Make the search box',
                        lastPromptAt: min(6), lastReply: 'The search box is ready to try', lastReplyAt: min(5),
@@ -34,7 +34,8 @@ const visitor = session({ sessionId: 'visitor', name: 'look around', team: { inF
 const plain = session({ sessionId: 'plain', name: 'tidy photos', lastReply: 'Sorted', lastReplyAt: min(20) });
 const everyone = [lead, wren, bea, moss, dark, visitor, plain];
 const placeAll = (sessions) => placeRows(sessions.map((s) => ({ s, kind: classify(s, NOW, view()) })), {}, () => false);
-// The team's groups, then what it leaves for the projects (`rest`), each as its rows' ids; null with no team listed.
+// What the team puts on top, then what it leaves for the projects (`rest`), each as its rows' ids; null with no team
+// listed.
 const teamShown = (placed) => {
   const top = teamGroups(placed);
   return top && [...top.groups, { key: 'rest', name: '(the projects)', rows: top.rest }];
@@ -42,11 +43,10 @@ const teamShown = (placed) => {
 const outline = (html) => [...html.matchAll(/<div class="project( collapsed)?" data-key="([^"]*)"|data-id="([^"]*)"/g)]
   .map(([, folded, key, id]) => (key ? `[${key}${folded ? ' ›' : ''}]` : id)).join(' ');
 
-section('The groups (teamGroups)');
+section('What goes on top (teamGroups)');
 show('no one of the team listed: none, so the list is its projects alone', teamShown(placeAll([dark, visitor, plain])));
-show('the lead on top, then the team, and yours left for the projects',
+show('no session you talk to: nothing on top, the lead and its team left for the projects with yours',
      teamShown(placeAll(everyone)).map((g) => `${g.name}: ${g.rows.map((p) => p.s.sessionId).join(', ')}`));
-show('a group with no rows is left out', teamShown(placeAll([wren, plain])).map((g) => g.name));
 const gone = { ...visitor, sessionId: 'gone', status: 'closed' };
 const goneOwn = { ...plain, sessionId: 'gone-own', status: 'closed' };
 show('an ended session in a member\'s folder isn\'t shown; one running there, and an ended one of yours, are',
@@ -93,68 +93,63 @@ show('…and once the ended one is resumed, its reply to you waits on you again'
 // it's left for its project.
 const ownInProject = { ...goneUnread, sessionId: 'own-in-project', team: { inFolderOf: 'Desk' } };
 show('an own conversation ended in the project\'s folder, where the session you talk to runs: whose move it is, '
-     + 'and its group', [whoseMove(ownInProject), teamShown(placeAll([wren, ownInProject]))
+     + 'and where it goes', [whoseMove(ownInProject), teamShown(placeAll([wren, ownInProject]))
        .map((g) => `${g.name}: ${g.rows.map((p) => `${p.s.sessionId} (${p.kind})`)}`)]);
 state.toRead = {};
-// Groups the file names for members: after the lead, before the team, in the file's order; one with no place in it
-// last; one of yours with a group stays yours.
+// A `group` or `groupAt` on a row, as an older app sent them from the file's groups and Team's place among them (the app
+// sends none now): the page reads none, so none moves a row, as the list has no groups of the team's own.
 const inGroup = (s, group, groupAt) => ({ ...s, team: { ...s.team, group, groupAt } });
 const named = [lead, inGroup(wren, 'Reviewers', 1), inGroup(moss, 'Reviewers', 1), inGroup(bea, 'Designers', 0),
                { ...plain, sessionId: 'later', team: { role: 'member', name: 'Lark', group: 'Archive' } },
                inGroup(dark, 'Reviewers', 1)];
-show('groups the file names, in its order, after the lead, before the team',
+show('groups the file names: every row left for the projects, each as placed',
      teamShown(placeAll(named)).map((g) => `${g.name} (${g.key}): ${g.rows.map((p) => p.s.sessionId).join(', ')}`));
-// A group's name is the file's words: drawn as text, whatever they are, and whole however long (the app clips them).
-const fifty = 'A group whose name runs on to fifty characters, ok';
-const oddNames = [lead, inGroup(wren, '<b>x</b>', 0), inGroup(bea, fifty, 1)];
+// A group's name is the file's words, drawn nowhere: the list's only headers are its projects'.
+const oddNames = [lead, inGroup(wren, '<b>x</b>', 0), inGroup(bea, 'Designers', 1)];
 const headers = /data-key="([^"]*)"[\s\S]*?<span class="pname">([^<]*)</g;
-show('a group\'s name in markup, and a long one, drawn as text in its header',
-     [...groupsHTML(teamShown(placeAll(oddNames)), NOW).matchAll(headers)].map(([, key, name]) => `${key} | ${name}`));
-// Members the file gives a tag: a tag is only a mark, so each stays in its group, or in Team.
+show('no header for a group the file names, in markup or not: only the project\'s',
+     [...groupsHTML(listGroups(placeAll(oddNames)), NOW).matchAll(headers)].map(([, key, name]) => `${key} | ${name}`));
+// Members the file gives a tag: a tag is only a mark, so each stays where it was.
 const tagged = (s, tag, shown) => ({ ...s, team: { ...s.team, tag, ...(shown ? { shown } : {}) } });
 const withTags = [lead, tagged(wren, 'Product', 'Zed'), tagged(inGroup(bea, 'Designers', 0), 'Design'),
                   tagged(moss, 'Fonts lead', 'Ash'), dark, plain];
-show('tagged members stay where they\'d be untagged: in their group, or in Team',
+show('tagged members are left for the projects, as untagged ones are',
      teamShown(placeAll(withTags)).map((g) => `${g.name}: ${g.rows.map((p) => p.s.sessionId).join(', ')}`));
 // The session you talk to, when the file names one apart from the one running the team (`front`): the chief, which the
-// app marks, on top, then the one running the team, whatever needs you.
+// app marks, alone on top, the one running the team left for its project, whatever needs you.
 const front = session({ sessionId: 'front', name: 'desk-tab', statusUpdatedAt: min(40),
                         team: { role: 'front', name: 'Desk', shown: 'The desk', chief: true } });
 const behind = { ...lead, team: { ...lead.team, chief: false } };
 const groupsOf = (sessions) => teamShown(placeAll(sessions))
   .map((g) => `${g.name}: ${g.rows.map((p) => p.s.sessionId).join(', ')}`);
-show('the session you talk to on top, then the one running the team, and a tagged member in Team',
+show('the session you talk to alone on top; the one running the team and a tagged member left for the projects',
      groupsOf([tagged(wren, 'Product', 'Zed'), behind, front, plain]));
-show('…the session you talk to not listed: the one running the team on top',
+show('…the session you talk to not listed: nothing on top',
      groupsOf([tagged(wren, 'Product'), behind, plain]));
 const otherFront = { ...front, sessionId: 'front-2', team: { ...front.team, name: 'Post', shown: undefined } };
-show('two teams, each with a session you talk to: both on top, then each one running a team',
+show('two teams, each with a session you talk to: both on top, each one running a team left for its project',
      groupsOf([behind, { ...behind, sessionId: 'lead-2' }, otherFront, front, plain]));
-// Behind the session you talk to, the one running the team in the group the file gives it, as a member is, and
-// nothing on top but the session you talk to. A file that places Team among its groups (its members' `groupAt`) puts
-// it there; without, it comes after them.
+// Behind the session you talk to, a group on the one running the team, or a member, or Team's place among them (its
+// members' `groupAt`), as an older app sent them, moves no row.
 const ledFrom = (group, groupAt) => ({ ...behind, team: { ...behind.team, group, groupAt } });
 const inTeam = (s, groupAt) => ({ ...s, team: { ...s.team, groupAt } });
-show('the one running the team in its group, the session you talk to alone on top',
+show('a group for the one running the team and its members: the session you talk to alone on top, the rest left',
      groupsOf([front, inGroup(wren, 'Reviewers', 0), ledFrom('Reviewers', 0), inGroup(moss, 'Writers', 2),
                inTeam(bea, 1), plain]));
-show('…Team after the groups when the file doesn\'t place it',
-     groupsOf([front, inGroup(wren, 'Reviewers', 0), ledFrom('Reviewers', 0), inGroup(moss, 'Writers', 1), bea]));
 
 section('The list with a team (listGroups)');
-state.closedProjects['team:team'] = true;
+// The list as drawn: each project (› folded), and each row's id, a member under its lead a little in.
+const familyOf = (html) => [...html.matchAll(/<div class="project( collapsed)?" data-key="([^"]*)"|<div class="row ([^"]*)" data-id="([^"]*)"/g)]
+  .map(([, folded, key, cls, id]) => (key ? `[${key}${folded ? ' ›' : ''}]`
+    : `${cls.split(' ').includes('sb-helper') ? '› ' : ''}${id}`)).join(' ');
 const drawn = groupsHTML(listGroups(placeAll(everyone)), NOW);
-show('drawn: the lead with no header, the team folded, hiding all it has, then the projects',
-     outline(drawn).replace(/<div class="pinned">/g, ''));
-show('…nothing pinned below them, not even a job waiting on you', /class="pinned"/.test(drawn));
-show('…each folded header says how many wait on you',
-     [...drawn.matchAll(/<div class="project[^"]*" data-key="([^"]*)"[^>]*>([\s\S]*?)<\/div>/g)]
-       .map(([, key, head]) => [key, head.match(/<span class="(pneeds[^"]*)">([^<]*)<\/span>/)])
-       .map(([key, m]) => `${key}: ${m ? `${m[2]} (${m[1]})` : '-'}`));
-show('…and as VoiceOver reads it', [...drawn.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1])
-  .filter((said) => said.includes('folded')));
+show('drawn: no Team group; each member under the lead that leads it, in its project with yours', familyOf(drawn));
+show('…the lead\'s line ends with how many it leads, which a press folds', drawn.match(/aria-label="((?:Show|Hide)[^"]*)"/)[1]);
+state.helpersShut = { lead: true };
+show('…folded: only the member whose job waits on you stays', familyOf(groupsHTML(listGroups(placeAll(everyone)), NOW)));
+state.helpersShut = {};
 {
-  // A project folds as the team's groups do: an idle row whose job waits on you is hidden too, its header counting it.
+  // A project folds as every group does: an idle row whose job waits on you is hidden too, its header counting it.
   state.closedProjects['/work/fold'] = true;
   const foldedProject = groupsHTML([{ key: '/work/fold', name: 'fold', project: true,
     rows: [{ s: moss, kind: 'idle', waits: true }, { s: plain, kind: 'idle' }] }], NOW);
@@ -162,11 +157,12 @@ show('…and as VoiceOver reads it', [...drawn.matchAll(/aria-label="([^"]*)"/g)
   show('a project\'s folded group hides an idle row whose job waits on you too, its header counting it',
        [/class="pinned"/.test(foldedProject), foldedProject.match(/class="pneeds[^"]*">([^<]*)/)?.[1]]);
 }
-show('…the lead keeps a group header\'s room above it', /<div class="prows bare">/.test(drawn));
+const withFront = groupsHTML(listGroups(placeAll([front, behind, wren, bea, moss, plain])), NOW);
+show('the session you talk to alone on top, keeping a group header\'s room above it; the lead with its members in its '
+     + 'project', [familyOf(withFront), /<div class="prows bare">/.test(withFront)]);
 show('…no header says how many it has, a project\'s ending in its ＋ slot', /pcount/.test(drawn));
-delete state.closedProjects['team:team'];
 
-section('In each group, the order the list placed them');
+section('The order the list placed them');
 const DAY = 24 * 60;
 const oldAsk = session({ sessionId: 'old-ask', name: 'old ask', lastReplyAt: min(4 * DAY), seenAt: min(4 * DAY - 5),
                          team: { role: 'followed', name: 'old ask',
@@ -177,15 +173,15 @@ const unread = session({ sessionId: 'unread', name: 'unread', lastReplyAt: min(9
 const askingNow = session({ sessionId: 'asking', name: 'asking', status: 'waiting', statusUpdatedAt: min(120),
                         lastReplyAt: min(120) });
 const yours = [readToday, idleOne, oldAsk, unread, askingNow];
-const restOf = (placed) => teamGroups([...placeAll([wren]), ...placed]).rest
+const restOf = (placed) => teamGroups([...placeAll([wren]), ...placed]).rest.filter((p) => p.s.sessionId !== 'wren')
   .map((p) => `${p.s.sessionId} (${p.kind}${p.waits ? ', waits' : ''})`);
 show('as the list places them: newest message first, the idle ones last', placeAll(yours).map((p) => p.s.sessionId));
 show('left for the projects in that order: nothing lifted, a job waiting on you marked so its folded project keeps it',
      restOf(placeAll(yours)));
 const memberRows = [{ ...wren, sessionId: 'wren-old', lastReplyAt: min(300), statusUpdatedAt: min(300) },
                     { ...bea, status: 'idle', lastReplyAt: min(1), statusUpdatedAt: min(1) }];
-show('the team in that order too, a job waiting on you included',
-     teamGroups(placeAll(memberRows)).groups.map((g) => `${g.name}: ${g.rows.map((p) => p.s.sessionId)}`));
+show('the team in that order too, a job waiting on you marked',
+     teamGroups(placeAll(memberRows)).rest.map((p) => `${p.s.sessionId}${p.waits ? ' (waits)' : ''}`));
 
 section('What the lead says (teamCountsHTML)');
 const counted = (c) => teamCountsHTML(c).replace(/<i class="tmini (\w+)"><\/i>/g, '($1)')
@@ -504,7 +500,7 @@ const bothAsk = teamNote({ ...wren.team, alsoAsks: busyWren.team.alsoAsks }, 'wr
 show('…its own job waiting on you too: its own job\'s ask', [bothAsk.cls, bubble(bothAsk),
   bothAsk.html.match(/ask-line-words">([^<]*)/)[1], bothAsk.act.want]);
 const tidyMoss = { ...moss, status: 'busy', statusUpdatedAt: min(0), lastPromptAt: min(0) };
-show('…newest first among the team all the same, nothing lifted',
+show('…its family placed by its newest message all the same, nothing lifted',
      outline(groupsHTML(listGroups(placeAll([lead, tidyMoss, busyWren])), NOW)));
 show('…as without it', outline(groupsHTML(listGroups(placeAll([lead, tidyMoss,
   { ...busyWren, team: { ...busyWren.team, alsoAsks: undefined } }])), NOW)));
@@ -592,7 +588,7 @@ show('…its line, a class of its own, quiet, with no Deploy', JSON.stringify(du
 core.rowNotes.push((row) => (row.s.sessionId === 'twin' ? { text: 'Deploying: building' } : null));
 show('…another module\'s note on the row comes first', stepLine({ s: twin, kind: kindNow(twin), brief: true }).text);
 core.rowNotes.pop();
-show('…grouped: left for its project', teamShown(placeAll([wren, twin, twinFirst]))
+show('…left for its project, as its member is', teamShown(placeAll([wren, twin, twinFirst]))
   .map((g) => `${g.name}: ${g.rows.map((p) => p.s.sessionId)}`));
 // A chat beside the folded panel: the row whole, as without the team, saying what's new.
 const asChat = (s) => rowHTML(s, kindNow(s), NOW, { chat: true });
@@ -688,9 +684,9 @@ const shopAll = [shopLead, arGift, arCoupon, arSaved, arFilters, inGroup(wren, '
 const arListed = (sessions) => listGroups(placeAll(sessions));
 const arGroupIds = (groups) => groups.map((g) => `${g.name ?? '(top)'}: ${g.rows.map((p) => p.s.sessionId).join(', ')}`);
 state.areaOpen = null;
-show('members in an area are left for their project, in one row per area; a member in none keeps its group',
+show('members in an area are left for their project, in one row per area; a member in none under its lead',
      arGroupIds(arListed(shopAll)));
-show('…without any area, the team is as it was', arGroupIds(arListed([lead, wren, bea, plain])));
+show('…without any area, each member under its lead', arGroupIds(arListed([lead, wren, bea, plain])));
 const areaRowOf = (sessions, key = `area|${SHOP}|checkout`) => arListed(sessions).flatMap((g) => g.rows)
   .find((p) => p.s.sessionId === key);
 const ck = areaRowOf(shopAll);

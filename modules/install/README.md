@@ -23,10 +23,13 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
   app/shared/Helper.h), off the main thread, rather than as the first program starts, and while the copy can't be
   used (`HelperProblem`) it lists one notice (contracts/Notice.h), below.
 - `app/Install.h/.m`: the check, in this order, on a queue of its own, one at a time, your presses included:
-  1. How Apple's developer tools stand, wherever it runs from, for Git's page: in, missing, or installing while
-     macOS's installer for them is open. Install has macOS open it (unless it's open, or they're in) and waits a
-     moment for it to show. While it's open, and at the look after it closes, macOS is asked again at each look
-     (`DeveloperToolsLookNow`), rather than at most every 5 minutes (`DeveloperToolsReady`).
+  1. How Apple's developer tools stand, wherever it runs from, for Git's page: in, missing, installing while
+     macOS's installer for them is open, or checking while macOS couldn't be asked yet (`DeveloperToolsState`).
+     Install has macOS open it (unless it's open, or they're in) and waits a moment for it to show. While it's open,
+     and at the look after it closes, macOS is asked again at each look (`DeveloperToolsLookNow`), rather than at
+     most every 5 minutes. A look that couldn't ask macOS at all (it didn't answer in time) asks again within
+     seconds, then less often, rather than holding its silence as "none installed" for 5 minutes; until one answers,
+     the line shows nothing and both cards say Checking…, offering no Install, as the tools may well be there.
   2. Only from an Applications folder (`InApplications`: /Applications or ~/Applications, at any depth). A copy
      opened where it was downloaded, from a disk image, from a build's folder, or from the copy macOS runs one of
      those from (App Translocation) sets nothing up.
@@ -36,7 +39,7 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
   4. Nothing more until the agent is on this Mac (`onThisMac`, found without running anything): Whozmove works
      without it, and the developer tools are only needed for its sessions.
   5. Nothing more until Apple's developer tools are in: the agent may run git, which until then offers to install
-     them each time it runs.
+     them each time it runs. While macOS couldn't be asked yet, it waits as `checking`, which asks you for nothing.
   6. A build an agent made (build.json's `agent`, `BuiltByAgent` in parts/builds) leaves the hooks as they are.
   7. The agent puts the hooks in, or brings them up to date (`connect:before:from:`), from the copy this app carries
      (`Contents/Resources/plugin`), with your press on the line when it's the agent's (Add Back, Turn On, Try Again).
@@ -162,9 +165,9 @@ brew reinstall --cask whozmove/tap/whozmove to put it in Applications.", with **
 never hides an installed line.
 
 `added` has a green tick before its words, and puts itself away 4 seconds after it shows, folding as it does for its
-×. `ready`, `updated` and `agentBuild` show no line of their own (but a new version's). A × keeps that state away, as
-the time it began, so the line comes back only once things have changed (its record keeps that time across launches);
-a new version's, as its version, kept in `updates.json`.
+×. `ready`, `updated`, `checking` and `agentBuild` show no line of their own (but a new version's). A × keeps that
+state away, as the time it began, so the line comes back only once things have changed (its record keeps that time
+across launches); a new version's, as its version, kept in `updates.json`.
 
 Whozmove Helper's notice, apart from the line above, through the notifications module: while its copy can't be used,
 every program Whozmove starts runs as its own with no permissions at all, so git and your Deploy command are refused
@@ -218,7 +221,9 @@ box names the program that sends the request, most often the shell or `osascript
   nothing of it runs the agent before they're in. Their line has no ×, as your sessions can't be followed without
   them; it stays until they're in. Its Install (and Git's page's on the panel's back) has macOS show its own installer
   (`xcode-select --install`), and while that's open, xcode-select is asked again at every look, every 10 seconds
-  (`DeveloperToolsLookNow`), rather than every 5 minutes.
+  (`DeveloperToolsLookNow`), rather than every 5 minutes. A look that couldn't ask xcode-select at all, as when
+  Whozmove Helper hadn't answered in time on a new Mac, asks again within seconds, then at doubling waits up to 5
+  minutes (`DeveloperToolsAskAgainAfter`), so installed tools aren't hidden for 5 minutes by one failed run.
 - Presses go one at a time, on the check's queue, and only one that still fits how things stand, and its button waits
   until it's done (Copy Command and a new version's × act at once: they change nothing of setting up).
 - `--print-install` writes in Whozmove's folder and the login item's in `$HOME`, so it never runs in your own home

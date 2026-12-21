@@ -1,38 +1,35 @@
 
-== The groups (teamGroups)
+== What goes on top (teamGroups)
 no one of the team listed: none, so the list is its projects alone: null
-the lead on top, then the team, and yours left for the projects: ["null: lead","Team: bea, wren, moss","(the projects): plain, dark, visitor"]
-a group with no rows is left out: ["Team","(the projects)"]
-an ended session in a member's folder isn't shown; one running there, and an ended one of yours, are: ["Team: wren","(the projects): gone-own,visitor"]
-…nor is one with a reply you haven't read, as that reply isn't yours to read; one that asks you something is: ["Team: wren (turn)","(the projects): gone-asks (needs)"]
-…and so is one you've pressed, held where it was, or are on: ["Team: wren","(the projects): gone,gone-focused"]
-…and so is one that speaks for its checkout, with its next steps and Deploy, with no dot for its reply: ["Team: wren (turn)","(the projects): gone-unread (seen),gone (idle)"]
+no session you talk to: nothing on top, the lead and its team left for the projects with yours: ["(the projects): bea, lead, wren, plain, dark, moss, visitor"]
+an ended session in a member's folder isn't shown; one running there, and an ended one of yours, are: ["(the projects): wren,gone-own,visitor"]
+…nor is one with a reply you haven't read, as that reply isn't yours to read; one that asks you something is: ["(the projects): gone-asks (needs),wren (turn)"]
+…and so is one you've pressed, held where it was, or are on: ["(the projects): wren,gone,gone-focused"]
+…and so is one that speaks for its checkout, with its next steps and Deploy, with no dot for its reply: ["(the projects): gone-unread (seen),wren (turn),gone (idle)"]
 a reply you haven't read, as whose move it is: ended in a member's folder, running there, ended of yours, and ended where no team file says whose folder it is: ["gone-unread seen","here-unread turn","own-unread turn","no-file turn"]
 a reply kept to read, under a later one to another session: whose move it is, and whether it's still kept: ["kept-gone seen kept","kept-here turn kept","kept-no-file turn kept"]
 …and once the ended one is resumed, its reply to you waits on you again: turn
-an own conversation ended in the project's folder, where the session you talk to runs: whose move it is, and its group: ["turn",["Team: wren (turn)","(the projects): own-in-project (turn)"]]
-groups the file names, in its order, after the lead, before the team: ["null (team:lead): lead","Designers (team:group:Designers): bea","Reviewers (team:group:Reviewers): wren, moss","Archive (team:group:Archive): later","(the projects) (rest): dark"]
-a group's name in markup, and a long one, drawn as text in its header: ["team:group:&lt;b&gt;x&lt;/b&gt; | &lt;b&gt;x&lt;/b&gt;","team:group:A group whose name runs on to fifty characters, ok | A group whose name runs on to fifty characters, ok","rest | (the projects)"]
-tagged members stay where they'd be untagged: in their group, or in Team: ["null: lead","Designers: bea","Team: wren, moss","(the projects): plain, dark"]
-the session you talk to on top, then the one running the team, and a tagged member in Team: ["null: front, lead","Team: wren","(the projects): plain"]
-…the session you talk to not listed: the one running the team on top: ["null: lead","Team: wren","(the projects): plain"]
-two teams, each with a session you talk to: both on top, then each one running a team: ["null: front, front-2, lead, lead-2","(the projects): plain"]
-the one running the team in its group, the session you talk to alone on top: ["null: front","Reviewers: lead, wren","Team: bea","Writers: moss","(the projects): plain"]
-…Team after the groups when the file doesn't place it: ["null: front","Reviewers: lead, wren","Writers: moss","Team: bea","(the projects): "]
+an own conversation ended in the project's folder, where the session you talk to runs: whose move it is, and where it goes: ["turn",["(the projects): own-in-project (turn),wren (turn)"]]
+groups the file names: every row left for the projects, each as placed: ["(the projects) (rest): bea, lead, wren, later, dark, moss"]
+no header for a group the file names, in markup or not: only the project's: ["/work/app | app"]
+tagged members are left for the projects, as untagged ones are: ["(the projects): bea, lead, wren, plain, dark, moss"]
+the session you talk to alone on top; the one running the team and a tagged member left for the projects: ["null: front","(the projects): lead, wren, plain"]
+…the session you talk to not listed: nothing on top: ["(the projects): lead, wren, plain"]
+two teams, each with a session you talk to: both on top, each one running a team left for its project: ["null: front, front-2","(the projects): lead, lead-2, plain"]
+a group for the one running the team and its members: the session you talk to alone on top, the rest left: ["null: front","(the projects): bea, lead, wren, plain, moss"]
 
 == The list with a team (listGroups)
-drawn: the lead with no header, the team folded, hiding all it has, then the projects: lead [team:team ›] bea wren moss [/work/app] plain dark visitor
-…nothing pinned below them, not even a job waiting on you: false
-…each folded header says how many wait on you: ["team:team: 1 waits on you (pneeds)","/work/app: -"]
-…and as VoiceOver reads it: ["Team, folded, 1 waits on you, 3 sessions"]
+drawn: no Team group; each member under the lead that leads it, in its project with yours: [/work/app] lead › bea › wren › moss plain dark visitor
+…the lead's line ends with how many it leads, which a press folds: Hide 3 helpers, 1 at work, 1 asks you
+…folded: only the member whose job waits on you stays: [/work/app] lead › wren plain dark visitor
 a project's folded group hides an idle row whose job waits on you too, its header counting it: [false,"1 waits on you"]
-…the lead keeps a group header's room above it: true
+the session you talk to alone on top, keeping a group header's room above it; the lead with its members in its project: ["front [/work/app] lead › bea › wren › moss plain",true]
 …no header says how many it has, a project's ending in its ＋ slot: false
 
-== In each group, the order the list placed them
+== The order the list placed them
 as the list places them: newest message first, the idle ones last: ["read-today","unread","asking","idle-one","old-ask"]
 left for the projects in that order: nothing lifted, a job waiting on you marked so its folded project keeps it: ["read-today (seen)","unread (turn)","asking (needs)","idle-one (idle)","old-ask (idle, waits)"]
-the team in that order too, a job waiting on you included: ["Team: bea,wren-old"]
+the team in that order too, a job waiting on you marked: ["bea","wren-old (waits)"]
 
 == What the lead says (teamCountsHTML)
 some of each: (urgent)7 need you (busy)4 moving
@@ -169,8 +166,8 @@ a member at work with another job waiting on your try: its ask's bubble: row bus
 …its turn ended, its agents at work in the background, its newest plan sent back: [kind, nothing to read here]: ["background",true]
 …a step with no kind: ↗ to its session: [{"html":"<span class=\"play ask-act\" role=\"button\" title=\"Take Me There: Wren\" aria-label=\"Take Me There: Wren\" data-team-go=\"busy-wren\">[icon]</span>"},true]
 …its own job waiting on you too: its own job's ask: ["ask-note task","normal: P1","Try the search box","try"]
-…newest first among the team all the same, nothing lifted: lead [team:team] moss busy-wren
-…as without it: lead [team:team] moss busy-wren
+…its family placed by its newest message all the same, nothing lifted: [/work/app] lead moss busy-wren
+…as without it: [/work/app] lead moss busy-wren
 …a try with no words: where its job stands: {"html":"<span class=\"tstatus-words\">Build</span>","cls":"tstatus","quiet":true,"end":false}
 …while the session asks you something itself: its ask still, as its own job's would be: ask-note talso
 …another note on the row comes first: Deploying: building
@@ -198,7 +195,7 @@ a duplicate in a member's workspace: under yours, its mark and its line: row idl
 …the session on the member's row not known by name: title="Another session is on Wren&#39;s row, opened before this one: close that one, and one of the others carries on as Wren"
 …its line, a class of its own, quiet, with no Deploy: {"html":"<span class=\"tdup-words\">Close the previous session</span>","cls":"tdup","quiet":true,"end":false}
 …another module's note on the row comes first: Deploying: building
-…grouped: left for its project: ["Team: wren","(the projects): twin,twin-first"]
+…left for its project, as its member is: ["(the projects): wren,twin,twin-first"]
 a chat: the lead, its reply, not its counts: row turn | line1 | name | time | claude reply | where
 a chat: one of yours with a reply, the reply: row turn | line1 | name | time | claude reply | where
 a chat: a member, under its name in the team, with no track or ask line: row turn | line1 | name | time | you | claude reply | where
@@ -215,8 +212,8 @@ a session the team follows, and one in a member's folder: short rows, with what 
 a session of no team: a short row too, nothing of the team on it: row turn brief | line1 | name | time | claude reply
 
 == A team's areas (areaGroups)
-members in an area are left for their project, in one row per area; a member in none keeps its group: ["(top): lead","Reviewers: wren","app: plain","shop: area|/work/shop|checkout, search-filters"]
-…without any area, the team is as it was: ["(top): lead","Team: bea, wren","app: plain"]
+members in an area are left for their project, in one row per area; a member in none under its lead: ["app: lead, wren, plain","shop: area|/work/shop|checkout, search-filters"]
+…without any area, each member under its lead: ["app: lead, bea, wren, plain"]
 the area's row: its name, kind, how many sessions, how many wait, the one it speaks for, and the rows it was: ["Checkout","needs",3,2,"coupon-rules",["coupon-rules","gift-cards","saved-carts"],1,true,"ask-coupon","idle"]
 …its fill, the mean share of steps done (build 1/6, build 1/6, try 3/6): 28
 …what needs you most, first: a request, then a job's step on you by priority, then a reply to read, then one at work: [3,1.2,0,2,1.1]
@@ -238,7 +235,7 @@ a job's step lent: its ask's line, its action taking you to the session: ["row s
 …[seen while it stays; just shown once its step changes]: [true,true]
 a long name: cut by the row's style, whole in what's drawn: Payments, refunds and invoices for business
 the count's words: ["3 sessions: show them","5 sessions, 2 more wait on you: show them","3 sessions, 1 more waits on you: hide them"]
-the project's group: its rows, the area with nobody in it now at its foot: lead [team:group:Reviewers] wren [/work/app] plain [/work/shop] area|/work/shop|checkout search-filters | Help pages: Nobody now
+the project's group: its rows, the area with nobody in it now at its foot: [/work/app] lead wren plain [/work/shop] area|/work/shop|checkout search-filters | Help pages: Nobody now
 folded, its header counts each session waiting (the request, the try, the plan), and each session in VoiceOver: shop, folded, 3 wait on you, 4 sessions
 
 == A session's card in an area

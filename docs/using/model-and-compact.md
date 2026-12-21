@@ -76,7 +76,9 @@ it is ("98% · Compact"), filled the same way, and where the session runs makes 
 how much is left before auto-compact ("427k left") and three ways to compact: **Compact**, **Keep details** and **Keep
 essentials** (the last two are `/compact` with instructions for what the summary keeps), or your own focus. It goes in
 like a model pick, while the session is idle. While the row asks you something on a line of its own (a task, a team
-member's job), the ring steps aside until it's answered, so the ask has one button.
+member's job), the ring steps aside until it's answered, so the ask has one button. A compaction into a Claude
+Desktop conversation needs Whozmove allowed in Accessibility; until then the card says so, and offers **Open
+Accessibility Settings**, which opens that pane in System Settings.
 
 Claude's line says "Compacting the conversation" until it's done. Whenever a conversation compacts, by itself or asked
 for, the ring becomes a short arc going round, and once it's done it fills to the new size.

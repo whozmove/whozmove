@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 #import "Scanner.h"
 #import "Reach.h"
+#import "Processes.h"
 
 @interface MapNode : NSObject
 @property (copy) NSString *name, *path;
@@ -63,6 +64,10 @@
 @property (strong) NSMutableDictionary<NSString *, NSDictionary *> *repos;
 // Whether a checkout in the folder last shown waited for Apple's developer tools, so git wasn't asked about it.
 @property (assign) BOOL toolsWanted;
+// How Apple's developer tools stand, asked each time it's shown so an answer that comes later is picked up: nil asks
+// the Mac (DeveloperToolsState). A print run sets it to say "not known yet", which a Mac can only be in for its first
+// seconds. Only a real none (ToolsAnswerNone) tells you to install them, never a Mac that couldn't be asked yet.
+@property (copy) ToolsAnswer (^toolsSay)(void);
 // The id the next map's parts are numbered from, so no id names a part of two maps.
 @property (assign) NSInteger idsFrom;
 // Clean up's (CleanUp.m): the queue tools are asked and run on, so the map isn't held up while they work; and the
@@ -90,6 +95,8 @@
 - (NSDictionary *)repoState:(NSString *)root;
 - (NSSet<NSString *> *)ignoredAmong:(NSArray<MapNode *> *)parts;
 - (NSDictionary *)lockOf:(MapNode *)n ignored:(NSSet<NSString *> *)ignored;
+// How Apple's developer tools stand now, for what the page is told: toolsSay, or the Mac's own answer.
+- (ToolsAnswer)toolsState;
 // Whether a part has the map's way to allow Full Disk Access (one kept for want of it), which Clean up's row has too.
 - (BOOL)allows:(MapNode *)n;
 - (NSString *)whyNot:(MapNode *)n;

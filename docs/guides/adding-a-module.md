@@ -15,14 +15,15 @@ macOS's hardened runtime holds back that Whozmove doesn't ask for yet, its entit
   records say of each, the requests waiting on them, and the title of each; and whichever of its small protocols it can:
   `AgentWork` (what a session did: its PRs and its edits), `AgentCommands` (the words of a slash command and what its
   result says), `AgentPrompt` (typing into a session's prompt, and when that's safe), `AgentUsage` (your plan's usage),
-  `AgentStarts` (a new session's command, an ended one's to carry it on, `resumeCommand:wordsFile:`, and folder trust),
-  `AgentInstall` (what lets the panel follow its sessions, its hooks for one, put in as Whozmove opens), `AgentVoice`
-  (whether a process recording from the microphone is one of its sessions taking your voice), `AgentRecords` (where it
-  keeps what its sessions were told and read, for Keys to look through, and the command that clears a project's) and
-  `AgentConversations` (every conversation it keeps, the files each is made of, and ending an open one, for Sessions);
-  and which session a process of its is (`sessionOfProcess:`), why that process can't ask in the session's name, when it
-  doesn't run the agent's own program (`whyNotAsker:`), and why a session's process can't ask for something that only
-  shows you something now (`whyNot:speakFrom:`), for what a session asks the panel.
+  `AgentStarts` (a new session's command, an ended one's to carry it on, `resumeCommand:wordsFile:`, the one that shows
+  a session with no tab of its own, `showCommand:`, and why one can't be, `whyNotShow:`, with its button,
+  `wayPastNotShown:go:`, and folder trust), `AgentInstall` (what lets the panel follow its sessions, its hooks for one,
+  put in as Whozmove opens), `AgentVoice` (whether a process recording from the microphone is one of its sessions taking
+  your voice), `AgentRecords` (where it keeps what its sessions were told and read, for Keys to look through, and the
+  command that clears a project's) and `AgentConversations` (every conversation it keeps, the files each is made of, and
+  ending an open one, for Sessions); and which session a process of its is (`sessionOfProcess:`), why that process can't
+  ask in the session's name, when it doesn't run the agent's own program (`whyNotAsker:`), and why a session's process
+  can't ask for something that only shows you something now (`whyNot:speakFrom:`), for what a session asks the panel.
 - **A host** is an app sessions run in (Ghostty, iTerm2, Claude Desktop). It fills in `app/contracts/Host.h`: `Host`,
   and `TypingHost` if keys can go into a session there (with the terminal's own reason when they can't,
   `whyNotTypeIn:`, as iTerm2's says when other sessions share the window, and a button past it the panel can take for

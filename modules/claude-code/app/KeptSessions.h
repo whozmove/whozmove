@@ -15,7 +15,8 @@ extern const NSTimeInterval kKeptFor;
 extern const NSTimeInterval kKeptWaitingFor;
 
 // What's kept of a running session, {sessionId, cwd, name, terminal, pid, procStart, transcript, activeAt}, or nil for
-// one that isn't kept: one not started in a terminal, not running, or with no transcript yet (nothing to carry on).
+// one that isn't kept: one not started in a terminal, not running, with no transcript yet (nothing to carry on), or
+// running in the background (it ran in no terminal, and leaves the list once it's stopped).
 // `terminal` is the app id of the terminal it runs in ("" when that isn't known), and `activeAt` when its conversation
 // last moved, as the page counts it (lastActive in whose-move.js), since a session merely started moves its status.
 // No prompt or reply goes in: those stay in its hooks' record. KeptSessions adds `waits` while its row waits on someone
@@ -23,8 +24,9 @@ extern const NSTimeInterval kKeptWaitingFor;
 NSDictionary *KeptRecord(Row *row, NSString *transcript, NSString *terminal);
 // A kept record with its note that it waits as `waits` says: added, kept or taken away.
 NSDictionary *KeptNoting(NSDictionary *record, BOOL waits);
-// The kept sessions whose process runs another conversation of the rows' now: one cleared (/clear), or one another was
-// carried on in (/resume), which you left there.
+// The kept sessions whose process runs another conversation of the rows' now: one cleared (/clear), one another was
+// carried on in (/resume), which you left there, one showing a session in the background, or one left behind when its
+// conversation moved there (a row's shownBy and alsoOpen's movedOn).
 NSArray<NSString *> *LeftBehind(NSDictionary<NSString *, NSDictionary *> *kept, NSArray<Row *> *rows);
 // The kept sessions that have gone, at `now` (seconds since 1970): their conversation last moved longer ago than
 // kKeptFor (kKeptWaitingFor for one whose record says it waits), or their transcript has gone (Claude Code clears old

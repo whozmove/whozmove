@@ -19,7 +19,7 @@ at the session limit, and its Sign in.
   to N", as the preferences keep only the latest); both pages told at once
   (`setGear`); `gear.json` for a lead session of yours; `GearFacts` (contracts/Module.h) for the rest of the app,
   with whether Usage Gear is on and the card shown for a press elsewhere; and
-  Usage Gear, its switch in Settings (`usageGear` in the preferences, on until you turn it off), which turned off
+  Usage Gear, its switch in Settings (`usageGear` in the preferences, off until you turn it on), which turned off
   counts nothing, forgets your gear and its files, and tells both pages it's off.
 - `app/Gear.m`: the gear's plain functions: who counts as working (Work's `SessionWorking`), what the reads add up, the
   samples kept, how much of the week a working session-hour took lately, the recommendation and why there's none yet,

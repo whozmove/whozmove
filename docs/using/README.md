@@ -3,7 +3,7 @@
 Everything the panel does, a page for each part of it.
 
 - [The list](the-list.md): every session, by project, newest first in each, whose move it is in each, the row you're
-  on, and a team's groups on top when a session leads a team of other sessions for you.
+  on, and under each session the sessions it started, a team's members under its lead among them.
 - [Team Board](team-board.md): Up next, every session working now and what waits, by goal; and a team's work: what's
   moving, who's on what, its goals and what's done this week.
 - [Messages](messages.md): every message your sessions send each other, beside the list, and the inbox a team's lead

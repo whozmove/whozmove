@@ -1,0 +1,77 @@
+
+== Who started a session (starterOf, leadsOf)
+Claude Code's tie; a tab Whozmove opened; a member, by its lead; a member no lead names; one that names itself; none: ["checkout","checkout","maple",null,null,null]
+a lead never leads itself: false
+
+== Each session's main session (mainsOf)
+a helper's helper goes under the same main session: one level: b→a c→a
+a helper whose starter isn't listed is a row of its own; so is one that names itself: (none)
+a chain that comes back on itself: each in the loop its own, one leading into it under the first it reaches: z→x
+a member in its team's area, and an area's own row, stay where the areas put them: out→lead
+
+== The list's families (helperGroups)
+as placed: newest message first: ["changelog","tests","reviewer","checkout","onboard","garden"]
+…each family together where its first-placed row is, the main session first: ["checkout [3 helpers · 2 at work]","  changelog <checkout>","  tests <checkout>","  reviewer <checkout>","onboard","garden"]
+no helper listed: nothing to do, the list as it was: null
+a family whose newest message is older than the garden's goes under it: ["garden","checkout [2 helpers]","  tests <checkout>","  reviewer <checkout>"]
+a helper's request lifts its family above the garden, whose message is newer than the main session's: ["checkout [2 helpers · 1 asks you]","  reviewer <checkout>","  tests <checkout>","garden"]
+a helper in another project goes under its main session's project: ["checkout: (its own)","reviewer: /work/shop"]
+a helper whose starter isn't listed is a row of its own: ["tests","checkout [1 helper · 1 at work]","  reviewer <checkout>"]
+a row that names itself is a main session: null
+
+== Where a family goes while a row of it is held (helperGroups)
+as placed: the held row at the bottom, below the rest: ["changelog","tests","checkout","onboard","garden","reviewer*"]
+its family goes where it is, not where its first-placed row is: ["onboard","garden","checkout [3 helpers · 2 at work]","  changelog <checkout>","  tests <checkout>","  reviewer <checkout>"]
+nothing held: where its first-placed row is, as before: ["checkout [3 helpers · 2 at work]","  changelog <checkout>","  tests <checkout>","  reviewer <checkout>","onboard","garden"]
+
+== Folded (helpersShut)
+open: ["checkout [3 helpers · 1 at work · 1 asks you]","  reviewer <checkout>","  changelog <checkout>","  tests <checkout>"]
+folded: the helper that asks you stays, the count says them all: ["checkout [3 helpers · 1 at work · 1 asks you, folded]","  reviewer <checkout>"]
+…so does one you're on: ["checkout [2 helpers · 2 at work, folded]","  tests <checkout>"]
+…and one whose reply you haven't read: ["checkout [2 helpers · 1 at work, folded]","  changelog <checkout>"]
+…and one whose row has a card waiting for a press (a tab a session asks for): the row part says, naming no card: ["checkout [2 helpers · 2 at work · 1 asks you, folded]","  tests <checkout>"]
+…none without one: ["checkout [2 helpers · 2 at work, folded]"]
+…and one whose job waits on you (the team's `waits`): ["checkout [2 helpers · 2 at work · 1 asks you, folded]","  tests <checkout>"]
+
+== The count's words (helperWords)
+one; at work and asking; two asking; all ended; folded: [{"count":"1 helper","work":"","asks":"","said":"Hide 1 helper"},{"count":"3 helpers","work":"1 at work","asks":"1 asks you","said":"Hide 3 helpers"},{"count":"4 helpers","work":"2 at work","asks":"2 ask you","said":"Hide 4 helpers"},{"count":"2 helpers, done","work":"","asks":"","said":"Hide 2 helpers"},{"count":"3 helpers","work":"","asks":"","said":"Show 3 helpers"}]
+what it counts: at work in the background too, asking by a request, a job's step on you or a card for a press, done only when all have ended: [{"count":5,"atWork":3,"asks":3,"done":false},{"count":2,"atWork":0,"asks":0,"done":true}]
+
+== An ended teammate (its own kept row)
+ended after your last message to its lead: one grey line under it: ["maple [1 helper, done]","  wren <maple ended>"]
+…gone at your next message to its lead: ["maple"]
+…unless its reply waits on you: ["maple [1 helper, done]","  wren <maple ended>"]
+…by when the page saw it end, where it did: here after your message, so it stays: ["maple [1 helper, done]","  wren <maple ended>"]
+a lead with every helper ended, one tied by the team file alone: done: ["maple [2 helpers, done]","  birch <maple ended>","  wren <maple ended>"]
+
+== An ended helper with no row of its own (rememberHelpers, madeHelpers)
+seen running: remembered, with its starter: ["bg by checkout, running"]
+gone from the list: ended as the page saw it go, what its row showed kept: [["bg by checkout, ended 1m ago"],"Tests pass"]
+a row made for it: closed, no process, its own id: [["bg","Run the cart tests until they pass","closed",0,null,{"by":"checkout","endedAt":1999999940000}]]
+…nothing in it is yours to read: seen
+…under its main session, grey, made: ["checkout [1 helper, done]","  bg <checkout ended made>","garden"]
+…none while it's listed again: 0
+your next message to its main session: forgotten, and no row made: [[],0]
+a helper the page never saw running isn't remembered: its own kept row says all there is: []
+one whose main session isn't listed any more is forgotten: []
+a helper's helper, ended, is kept under the same main session: ["bg by checkout, running","deep by bg, ended 1m ago"]
+a made row whose main session is on top in a group of its own isn't shown: ["garden"]
+
+== Drawn
+each family under its project, each helper marked: [/work/garden] garden [/work/shop] checkout changelog.sb-helper tests.sb-helper reviewer.sb-helper onboard
+the count at the end of the main session's title line, with what a press does: ["Hide 3 helpers, 2 at work","true","|›|3 helpers|2 at work|"]
+…inside the title line's end, after its words: true
+folded: the chevron turned, what a press does, and the part that asks you in a request's colour: ["[/work/shop] checkout reviewer.sb-helper","sb-count shut","Show 3 helpers, 1 at work, 1 asks you",true]
+a helper says aloud who started it: started by Fix the discount at checkout
+an ended teammate: one grey line, its reply after its name, said aloud as ended, nothing under it but its own empty note: ["[/work/shop] maple wren.sb-helper.sb-ended","The search box is in","started by Maple, ended",["<div class=\"step-note notice inline sb-quiet\""],false]
+…its helper says it was started by its lead as the team names it: true
+…with Show Conversation Text off, no reply: false
+…a reply still to read: Claude's line says it, so not again after the name: [false,true]
+…the one you're on keeps its tools, so no empty note covers its work line: false
+a made row: grey, marked made, its tip says it has stopped: ["[/work/garden] garden [/work/shop] checkout bg.sb-helper.sb-ended.sb-made","Stopped"]
+names and replies with markup drawn as text: [false,["<span class=\"name\">&lt;b&gt;Fix&lt;/b&gt; &amp; &quot;ship&quot;</span>","<span class=\"name\">&lt;img src=x onerror=alert(1)&gt;</span>"],"&lt;i&gt;ok&lt;/i&gt;","started by &lt;b&gt;Fix&lt;/b&gt; &amp; &quot;ship&quot;, ended"]
+a row that names itself draws no count and no indent: [/work/garden] garden
+
+== Presses
+a press on the count folds the helpers, its row kept still; another opens them: [{"checkout":true},"checkout",{}]
+a press on a made row opens its main session, as a press on that row does; one with none listed, nothing: [["checkout",{"carryOn":true}]]

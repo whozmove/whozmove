@@ -22,6 +22,12 @@ extern NSString *const kClaudeDesktopSessionLine;       // then "<this><its id> 
 extern NSString *const kClaudeDesktopConversationPrefix; // its own conversation ids start with this
 // A conversation started with "No folder" gets a folder of its own, made in here.
 extern NSString *const kClaudeDesktopScratchFolders;
+// A conversation Claude Desktop starts from another (Start session, from a conversation) names the one it was started
+// from in its own file: `spawnedFrom`'s `sessionId`, that conversation's own id (local_…), whose file has its Claude
+// Code session's id (`cliSessionId`); `startChain`'s `firstSessionId` names the first of a chain of them, and stands
+// in when `spawnedFrom` names none. The starter's own id, as text, from a conversation's file; nil when it names none,
+// or names itself.
+NSString *ClaudeDesktopStartedFrom(NSDictionary *conversation);
 // Links Claude Desktop opens: a conversation (?session=<its id>), or a new one, which takes the first message too
 // (?q=<words>): Claude puts it in the new conversation's message box, and sends nothing until Send is pressed. It cuts
 // longer words short, so only so many go in this way. The new one's link takes a folder as well (&folder=<path>), but

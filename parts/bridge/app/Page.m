@@ -190,11 +190,6 @@ static NSString *JSONText(id value) {
     [self call:@"toggleCollapsed" arguments:nil];
 }
 
-- (void)compactNote:(NSString *)sid text:(NSString *)text way:(NSString *)way {
-    NSString *json = JSONText(@[sid ?: @"", text ?: @"", way ?: NSNull.null]);
-    if (json) [self call:@"compactNote" arguments:[@"..." stringByAppendingString:json]];
-}
-
 - (void)setRunningBuild:(NSDictionary *)running {
     NSString *json = running ? JSONText(running) : @"null";
     if (json) [self call:@"setRunningBuild" arguments:json];

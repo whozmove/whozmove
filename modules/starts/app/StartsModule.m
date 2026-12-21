@@ -1,6 +1,6 @@
 // StartsModule: new conversations' face for the core (Module): the card's messages, the starts still waiting matched to
-// the sessions they became, New Conversation in the pawn menu, ⌃⌥N's switch in Settings, and the print modes the tests
-// check.
+// the sessions they became, a session's ask for a new tab (`open-tab`, TabOpener) and your press on its card, New
+// Conversation in the pawn menu, ⌃⌥N's switch in Settings, and the print modes the tests check.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Cocoa/Cocoa.h>
 #import "Module.h"
@@ -13,6 +13,7 @@
 #import "Printing.h"
 #import "Starts.h"
 #import "Shortcut.h"
+#import "TabOpener.h"
 #import "Worktrees.h"
 
 // ⌃⌥N from any app, on until its switch in Settings is turned off.
@@ -68,6 +69,7 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
 @interface StartsModule : NSObject <Module, NewConversations>
 @property (weak) Core *core;
 @property (strong) Starts *starts;      // made as the app starts: it clears the words left from earlier starts
+@property (strong) TabOpener *opener;   // and the tabs sessions ask for, which open through it
 @property (strong) Shortcut *shortcut;
 @property BOOL toldDesktop;  // whether the card was last told Claude Desktop's sessions are tracked
 @end
@@ -86,12 +88,16 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
 }
 
 + (NSDictionary<NSString *, PrintMode> *)printModes {
-    return @{@"--print-starts": ^(Core *core, NSArray *a) { return PrintStarts(core); },
-             @"--print-worktrees": ^(Core *core, NSArray *a) { return PrintWorktrees(core, a); }};
+    NSMutableDictionary<NSString *, PrintMode> *modes = [TabOpenerPrintModes() mutableCopy];
+    modes[@"--print-starts"] = ^(Core *core, NSArray *a) { return PrintStarts(core); };
+    modes[@"--print-worktrees"] = ^(Core *core, NSArray *a) { return PrintWorktrees(core, a); };
+    return modes;
 }
 
 - (void)launch {
     self.starts = [[Starts alloc] initWithCore:self.core];
+    self.opener = [[TabOpener alloc] initWithCore:self.core starts:self.starts];
+    [self.opener keepIn:AppDir(@"opened")];
     // A conversation started in a terminal tab that comes forward is opened from here: an answer about the tab before
     // it, already on its way, isn't taken, and the new session is the one you're on once it's listed.
     __weak Core *core = self.core;
@@ -130,12 +136,30 @@ static int PrintWorktrees(Core *core, NSArray<NSString *> *arguments) {
         @"listBranches": ^(NSDictionary *msg) { [weakSelf.starts listBranches:msg]; },
         @"startMenu": ^(NSDictionary *msg) { [weakSelf.starts menu:msg]; },
         @"startWay": ^(NSDictionary *msg) { [weakSelf.starts way:msg]; },
+        // Open (or Trust Folder and Open) or Not Now on a session's ask for a tab, for the ask that card showed.
+        @"tabAnswer": ^(NSDictionary *msg) {
+            [weakSelf.opener answer:AsText(msg[@"act"]) for:AsText(msg[@"sessionId"]) at:AsNumber(msg[@"at"])];
+        },
     };
 }
 
-// Each session's work: the starts still waiting are matched to the sessions they became, or given up on.
+// A session's ask for a new tab, shown on its row for your Open: it opens nothing in the session's name, so it needs
+// no switch, at any level of session. It logs who asked and where itself, never a word of what it asked.
+- (NSDictionary<NSString *, SessionAsk *> *)sessionAsks {
+    __weak typeof(self) weakSelf = self;
+    SessionAsk *open = [SessionAsk askShowing:^NSString *(Row *row, pid_t process, NSDictionary *asked) {
+        TabOpener *opener = weakSelf.opener;
+        return opener ? [opener ask:asked from:row] : @"refused: Whozmove is starting up: ask again in a moment";
+    }];
+    open.logsItself = YES;
+    return @{@"open-tab": open};
+}
+
+// Each session's work: the starts still waiting are matched to the sessions they became, or given up on. Once the rows
+// are whole: each session's ask for a tab, on its row, and who asked for each tab that opened.
 - (void)rows:(NSArray<Row *> *)rows phase:(RowPhase)phase {
     if (phase == RowPhaseWork) [self.starts watch:rows];
+    if (phase == RowPhaseListed) [self.opener rows:rows];
 }
 
 #pragma mark New Conversation

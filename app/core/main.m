@@ -956,6 +956,71 @@ static int PrintReadDue(void) {
     return 0;
 }
 
+// `Whozmove --print-tools-asks`: what each sample result of asking xcode-select comes to (DeveloperToolsAnswerFrom):
+// couldn't ask, no developer tools, or a git found; how long to wait before asking again after 0 to 8 asks in a row
+// that couldn't ask (DeveloperToolsAskAgainAfter); and, on a made-up clock with no waiting, when the asks come as
+// DeveloperToolsGit decides them (DeveloperToolsAskDue, DeveloperToolsFailuresAfter): for a Mac whose first ask
+// couldn't run, one whose asks couldn't until macOS said none are installed, and a helper that never answers. The
+// sample folders are in $HOME, so it refuses to run in your own. tests/rows.sh compares it with a recorded copy.
+static int PrintToolsAsks(void) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-tools-asks writes files in $HOME: run it with a throwaway HOME, as tests/rows.sh "
+                        "does\n");
+        return 2;
+    }
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *bare = [Home() stringByAppendingPathComponent:@"tools-asks/bare"];
+    NSString *installed = [Home() stringByAppendingPathComponent:@"tools-asks/installed"];
+    NSString *git = [installed stringByAppendingPathComponent:@"usr/bin/git"];
+    [files createDirectoryAtPath:bare withIntermediateDirectories:YES attributes:nil error:nil];
+    [files createDirectoryAtPath:git.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil
+                           error:nil];
+    [@"#!/bin/sh\n" writeToFile:git atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    [files setAttributes:@{NSFilePosixPermissions: @0755} ofItemAtPath:git error:nil];
+    NSData *(^said)(NSString *) = ^NSData *(NSString *text) {
+        return [[text stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
+    };
+    struct { const char *what; NSDictionary *run; } samples[] = {
+        {"the run couldn't start", nil},
+        {"the run said nothing in time", @{@"status": @137, @"out": NSData.data, @"timedOut": @YES}},
+        {"it was stopped by a signal (status 137)", @{@"status": @137, @"out": NSData.data, @"timedOut": @NO}},
+        {"Whozmove Helper lost track of it (status 127)", @{@"status": @127, @"out": NSData.data, @"timedOut": @NO}},
+        {"it exited with status 2 and no output", @{@"status": @2, @"out": NSData.data, @"timedOut": @NO}},
+        {"it named a folder that isn't absolute", @{@"status": @0, @"out": said(@"Developer"), @"timedOut": @NO}},
+        {"it named a folder with no git", @{@"status": @0, @"out": said(bare), @"timedOut": @NO}},
+        {"it named a folder with a git", @{@"status": @0, @"out": said(installed), @"timedOut": @NO}},
+    };
+    static const char *const words[] = {"couldn't ask", "no developer tools", "found its git"};
+    for (size_t i = 0; i < sizeof samples / sizeof samples[0]; i++) {
+        ToolsAnswer answer = DeveloperToolsAnswerFrom(samples[i].run, NULL);
+        printf("%s: %s\n", samples[i].what, words[answer]);
+    }
+    for (NSInteger failures = 0; failures <= 8; failures++)
+        printf("asked again after %ld ask%s in a row that couldn't ask: %.0fs\n", (long)failures,
+               failures == 1 ? "" : "s", DeveloperToolsAskAgainAfter(failures));
+    // When the asks come, second by second, as DeveloperToolsGit decides them (DeveloperToolsAskDue, and
+    // DeveloperToolsFailuresAfter for the count), each coming to the next of `answers`, the last one repeating.
+    void (^asks)(const char *, NSArray<NSNumber *> *, NSInteger) = ^(const char *what, NSArray<NSNumber *> *answers,
+                                                                    NSInteger count) {
+        NSMutableArray<NSString *> *said = [NSMutableArray array];
+        NSTimeInterval start = 1000, askedAt = 0;  // the Mac's uptime, never 0 once it runs
+        NSInteger failures = 0;
+        for (NSTimeInterval now = start; said.count < (NSUInteger)count; now++) {
+            if (!DeveloperToolsAskDue(askedAt, now, failures)) continue;
+            askedAt = now;
+            ToolsAnswer answer = (ToolsAnswer)answers[MIN(said.count, answers.count - 1)].integerValue;
+            failures = DeveloperToolsFailuresAfter(failures, answer);
+            [said addObject:[NSString stringWithFormat:@"%.0fs %s", now - start, words[answer]]];
+        }
+        printf("%s: %s\n", what, [said componentsJoinedByString:@", "].UTF8String);
+    };
+    asks("a first ask that couldn't run, then the tools found", @[@(ToolsAnswerNotAsked), @(ToolsAnswerFound)], 2);
+    asks("three that couldn't, then none installed, which holds", @[@(ToolsAnswerNotAsked), @(ToolsAnswerNotAsked),
+                                                                     @(ToolsAnswerNotAsked), @(ToolsAnswerNone)], 6);
+    asks("a helper that never answers", @[@(ToolsAnswerNotAsked)], 8);
+    return 0;
+}
+
 // `Whozmove --print-press-reads FILE`: whether each press in FILE reads the rows at once, at the next second or not
 // at all, as with nothing at work they're otherwise read only every few seconds (RowsReadDue). FILE has a press a line,
 // as JSON: what it is (`what`), and the message's `type` and fields (`message`), as the page sends it; the test names
@@ -1114,6 +1179,7 @@ static NSDictionary<NSString *, PrintMode> *CorePrintModes(void) {
         @"--print-tool-limit": ^(Core *core, NSArray *a) { return PrintToolLimit(); },
         @"--print-git-folder-named": ^(Core *core, NSArray *a) { return PrintGitFolderNamed(a); },
         @"--print-read-due": ^(Core *core, NSArray *a) { return PrintReadDue(); },
+        @"--print-tools-asks": ^(Core *core, NSArray *a) { return PrintToolsAsks(); },
         @"--print-folder-watch": ^(Core *core, NSArray *a) { return PrintFolderWatch(); },
         @"--print-process-watch": ^(Core *core, NSArray *a) { return PrintProcessWatch(a); },
         @"--print-press-reads": ^(Core *core, NSArray *a) { return PrintPressReads(core, a); },

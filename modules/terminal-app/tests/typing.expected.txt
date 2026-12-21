@@ -39,6 +39,13 @@ Another Terminal window has the same title as its tab: Take Me There (Bringing i
 You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type: Take Me There (Bringing its tab forward: clear what went in there before you type)
 Terminal didn't take the keys: Take Me There (Bringing its tab forward: try again once it's there)
 
+== A press made before Whozmove may control Terminal: the note on its row, by macOS's answer, and its button
+   (the press is Terminal's whatever it is, so nothing else is opened for it)
+still asking you: none
+allowed: none
+refused: Whozmove isn't allowed to control Terminal: allow it in System Settings, Privacy & Security, Automation [Open Automation Settings]
+Terminal quit meanwhile: Terminal didn't answer: try again
+
 == What's left in a prompt when you came to Terminal while it was typing
 before it stopped: keys go in
 stopped, then a fresh look for its tab, nobody's press: You came to Terminal while it was typing: part of it may be in its tab, so clear it before you type
@@ -96,5 +103,14 @@ with timeout of 2 seconds
   end if
 end timeout
 return ""
+
+== A new window's file of commands, in a folder whose name needs quoting: the command as it's given, then
+   your shell, which stays
+#!/bin/sh
+# Opened by Whozmove: Sessions in the background.
+rm -rf -- '/private/tmp/whozmove-sample/terminal/A1'
+cd -- '/Volumes/Work/sample'\''s project' || exit
+claude agents
+exec "$SHELL" -l
 
 == A window named by something that isn't a plain number: not told

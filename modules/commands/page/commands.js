@@ -3,11 +3,13 @@
 // session.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 
-// The Compact card, per session: open, its note ({text, way}: why it didn't compact, and the words of a button past
-// that, or null), and the focus typed in it. The session whose context ring is pointed at. The sessions whose ring has
-// opened by itself to say now is a good time to compact (the row's compactTime), once it has. The sessions whose ring
-// was last drawn turning, as they compact, and those whose compaction has just ended ({at, angle}: when, and where its
-// arc was then), whose ring settles at its new size; and those whose size is still the one from before ({at, tokens}).
+// The Compact card, per session: open, its note ({text, way, go}: why it didn't compact, and the words of a button past
+// that, or null; `go`, set when that button does a module's own way on the page instead, core.noteWays, such as Open
+// Accessibility Settings), and the focus typed in it. The session whose context ring is pointed at. The sessions whose
+// ring has opened by itself to say now is a good time to compact (the row's compactTime), once it has. The sessions
+// whose ring was last drawn turning, as they compact, and those whose compaction has just ended ({at, angle}: when, and
+// where its arc was then), whose ring settles at its new size; and those whose size is still the one from before ({at,
+// tokens}).
 moduleState({ compactOpen: {}, compactNotes: {}, compactFocus: {}, hoverCtx: null, compactNowShown: {},
               ringTurning: {}, ringSettling: {}, sizeBefore: {} });
 
@@ -190,11 +192,14 @@ function compactHTML(s) {
     + '<input class="field q-type c-focus" placeholder="Or your own focus, then Return"'
     + ` value="${esc(state.compactFocus[s.sessionId] || '')}">`
     + (note ? `<div class="c-note notice inline warn">${esc(note.text)}</div>` : '')
-    + (note?.way ? `<div class="perm-actions"><button class="c-way">${esc(note.way)}</button></div>` : '') + '</div>';
+    + (note?.way ? `<div class="perm-actions"><button class="c-way">${esc(note.way)}`
+      + `${core.noteWays[note.go]?.out ? OUT_ICON : ''}</button></div>` : '') + '</div>';
 }
 
-// A choice sends /compact, once the card has been up long enough to be seen, as its button past a reason is taken; ×
-// closes it; a press in its box puts the caret there, as usual.
+// A choice sends /compact, once the card has been up long enough to be seen, as its button past a reason is taken (or,
+// for a note whose button does a module's own way on the page, `go`, that is done instead: Open Accessibility Settings,
+// which leaves the note and its button on the card, as the reason holds until Whozmove is allowed); × closes it; a press
+// in its box puts the caret there, as usual.
 function pressCompactCard(card, e) {
   const sid = card.dataset.compact, button = e.target.closest('button');
   if (!button) return;
@@ -202,6 +207,12 @@ function pressCompactCard(card, e) {
   if (button.classList.contains('q-close')) return toggleCompact(sid);
   if (justShown('compact:' + sid)) return;  // only just opened: not seen yet
   if (button.classList.contains('c-way')) {
+    const note = state.compactNotes[sid];
+    if (note?.go) {
+      const s = state.last.sessions.find((x) => x.sessionId === sid);
+      if (s) core.noteWays[note.go]?.(s);
+      return;
+    }
     if (state.compactNotes[sid]) state.compactNotes[sid].way = null;
     native({ type: 'wayPast', sessionId: sid });
     return render();
@@ -248,10 +259,11 @@ function pressGoingCard(card, e) {
 }
 
 // A /compact sent from the Compact card didn't go through: the card opens again, saying why, with a button past that
-// when its terminal has one (iTerm2's Python API, turned on).
-window.compactNote = (sid, text, way) => {
+// when its terminal has one (iTerm2's Python API, turned on), or, for a reason with no way past it in the terminal, one
+// that does a module's own way on the page instead (`go`, core.noteWays: Open Accessibility Settings).
+window.compactNote = (sid, text, way, go) => {
   state.compactOpen[sid] = true;
-  state.compactNotes[sid] = { text, way };
+  state.compactNotes[sid] = { text, way, go: go || null };
   state.shownAt['compact:' + sid] = Date.now();  // its button is new: it waits to be seen before it takes a press
   render();
 };
@@ -268,7 +280,7 @@ core.slots.placeEnd.unshift((row) => (row.brief && !row.tools ? contextRing(row.
 // A pick going in comes after a request waiting on the row, and before the Compact card. Away, what it showed is
 // forgotten, so a button that comes back waits again before it takes a press.
 core.rowCards.push({
-  name: 'going', order: 15,
+  name: 'going', order: 15, tells: true,
   wants: (row) => !!goingOf(row.s),
   html: (row) => goingHTML(row.s),
   away: (row) => {

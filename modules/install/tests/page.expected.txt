@@ -22,6 +22,10 @@ agentBuild: null
 something new: null
 nothing found yet: null
 
+== Apple's developer tools, before macOS could be asked
+macOS couldn't be asked yet: no line, so no Install: null
+…then macOS says there are none: Install: {"text":"Install Apple's developer tools to see what each session is doing, and answer its requests here.","button":"Install","action":"tools","close":false,"done":false,"busy":false,"key":"noTools","since":2000,"also":{}}
+
 == Put away
 a × keeps the state, as the time it began: {"turnedOff":1000}
 …so the line stays away while it stays so: null

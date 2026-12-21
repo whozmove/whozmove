@@ -1105,23 +1105,64 @@ NSString *LoginPath(void) {
     return [own stringByAppendingString:@":/opt/homebrew/bin:/usr/local/bin"];
 }
 
-// The git in the folder xcode-select names (Apple's command line developer tools, or Xcode), or nil without one there.
-// xcode-select isn't one of the stand-ins in /usr/bin that run a developer tool, so asking it never sets off macOS's
-// offer to install them. Every call waits for its first answer.
-static NSString *DeveloperGit(void) {
-    NSDictionary *run = RunBriefly(@"/usr/bin/xcode-select", @[@"-p"], nil, 5, 4096, NO);
-    if (!run || [run[@"status"] intValue] != 0) return nil;
+// What xcode-select's answer comes to: it couldn't be asked (the run never started, said nothing in time, as on a
+// busy Mac or the first time Whozmove Helper starts, or ended without answering: stopped by a signal, 128 and up, or
+// the helper's 127 when it lost track of it), it says there are no developer tools (its own exit, 2, or a folder with
+// no git), or it names a git. Telling the first from the second is what lets a look that couldn't ask try again soon
+// (DeveloperToolsAskAgainAfter) instead of taking its silence for "none installed".
+ToolsAnswer DeveloperToolsAnswerFrom(NSDictionary *run, NSString **git) {
+    if (git) *git = nil;
+    int status = [run[@"status"] intValue];
+    if (!run || [run[@"timedOut"] boolValue] || status == 127 || status >= 128) return ToolsAnswerNotAsked;
+    if (status != 0) return ToolsAnswerNone;
     NSString *folder = [[[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
                         stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    if (!folder.isAbsolutePath) return nil;
-    NSString *git = [folder stringByAppendingPathComponent:@"usr/bin/git"];
-    return [NSFileManager.defaultManager isExecutableFileAtPath:git] ? git : nil;
+    if (!folder.isAbsolutePath) return ToolsAnswerNone;
+    NSString *found = [folder stringByAppendingPathComponent:@"usr/bin/git"];
+    if (![NSFileManager.defaultManager isExecutableFileAtPath:found]) return ToolsAnswerNone;
+    if (git) *git = found;
+    return ToolsAnswerFound;
+}
+
+// How long an answer from xcode-select holds before it's asked again, and how soon to ask again after a look that
+// couldn't ask. One that couldn't is most likely a busy Mac or a helper starting up slowly, so asking again soon finds
+// tools that are there; doubling the wait for each one in a row keeps a helper that never answers from filling the log
+// every few seconds.
+static const NSTimeInterval kToolsAnswerHolds = 5 * 60;
+static const NSTimeInterval kToolsRetryFirst = 10;
+
+NSTimeInterval DeveloperToolsAskAgainAfter(NSInteger failures) {
+    if (failures <= 0) return kToolsAnswerHolds;
+    NSTimeInterval wait = kToolsRetryFirst;
+    for (NSInteger i = 1; i < failures && wait < kToolsAnswerHolds; i++) wait *= 2;
+    return MIN(wait, kToolsAnswerHolds);
+}
+
+// Whether xcode-select is asked again now: never asked (or asked to look now, `askedAt` 0), or its wait has passed.
+BOOL DeveloperToolsAskDue(NSTimeInterval askedAt, NSTimeInterval now, NSInteger failures) {
+    return !askedAt || now - askedAt >= DeveloperToolsAskAgainAfter(failures);
+}
+
+// How many asks in a row couldn't ask xcode-select, after one that came to `answer`: one more, or none once answered.
+NSInteger DeveloperToolsFailuresAfter(NSInteger failures, ToolsAnswer answer) {
+    return answer == ToolsAnswerNotAsked ? failures + 1 : 0;
+}
+
+// The git in the folder xcode-select names (Apple's command line developer tools, or Xcode), or how it came to none
+// (DeveloperToolsAnswerFrom). xcode-select isn't one of the stand-ins in /usr/bin that run a developer tool, so asking
+// it never sets off macOS's offer to install them.
+static ToolsAnswer DeveloperGit(NSString **git) {
+    return DeveloperToolsAnswerFrom(RunBriefly(@"/usr/bin/xcode-select", @[@"-p"], nil, 5, 4096, NO), git);
 }
 
 // What DeveloperToolsGit keeps: the git found, while it's there; when xcode-select was last asked, by the Mac's uptime
-// (0: never, or ask now); whether an ask is under way, and whether one has answered yet. Changed only under the guard.
+// (0: never, or ask now); how many asks in a row couldn't ask xcode-select, which says when to ask next
+// (DeveloperToolsAskAgainAfter); what the last ask came to (DeveloperToolsState); whether an ask is under way, and
+// whether one has finished yet, whatever it came to. Changed only under the guard.
 static NSString *toolsGit;
 static NSTimeInterval toolsAskedAt;
+static NSInteger toolsFailures;
+static ToolsAnswer toolsLast = ToolsAnswerNotAsked;
 static BOOL toolsAsking, toolsAnswered;
 static NSObject *toolsGuard;
 static dispatch_queue_t toolsQueue;
@@ -1139,10 +1180,11 @@ static void ToolsSetUp(void) {
 // its own before this names one: git itself runs from here (RunGit), never through the stand-in, and gh, which runs
 // git, a new worktree's git and the claude asked about your plan's usage, which may run it, wait for it too
 // (DeveloperToolsReady). The git found is checked on every call, which starts nothing, so tools taken away while
-// Whozmove runs are noticed at once. Until they're there, it asks xcode-select again at most every 5 minutes, timed by
-// the Mac's uptime, which is never set back, one ask at a time, on a queue of its own (DeveloperToolsLookNow asks
-// sooner). Every call waits for the first answer, wherever it's made; after that, a call off the main thread waits
-// for an ask under way, and one on it never waits.
+// Whozmove runs are noticed at once. Until they're there, it asks xcode-select again at most every 5 minutes, or
+// within seconds, then less often, after an ask that couldn't reach it (DeveloperToolsAskAgainAfter), timed by the
+// Mac's uptime, which is never set back, one ask at a time, on a queue of its own (DeveloperToolsLookNow asks
+// sooner). Every call waits for the first ask to finish, wherever it's made, and whatever it came to; after that, a
+// call off the main thread waits for an ask under way, and one on it never waits, so a retry never holds one up.
 NSString *DeveloperToolsGit(void) {
     ToolsSetUp();
     @synchronized (toolsGuard) {
@@ -1151,14 +1193,17 @@ NSString *DeveloperToolsGit(void) {
             toolsAskedAt = 0;
         }
         NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
-        if (!toolsGit && !toolsAsking && (!toolsAskedAt || now - toolsAskedAt >= 5 * 60)) {
+        if (!toolsGit && !toolsAsking && DeveloperToolsAskDue(toolsAskedAt, now, toolsFailures)) {
             toolsAskedAt = now;
             toolsAsking = YES;
             // Set going while the guard is held, so a call that waits for the answer is queued behind it.
             dispatch_async(toolsQueue, ^{
-                NSString *found = DeveloperGit();
+                NSString *found = nil;
+                ToolsAnswer answer = DeveloperGit(&found);
                 @synchronized (toolsGuard) {
                     toolsGit = found;
+                    toolsFailures = DeveloperToolsFailuresAfter(toolsFailures, answer);
+                    toolsLast = answer;
                     toolsAsking = NO;
                     toolsAnswered = YES;
                 }
@@ -1177,15 +1222,26 @@ BOOL DeveloperToolsReady(void) {
     return DeveloperToolsGit() != nil;
 }
 
-// The same, asked of xcode-select again now rather than once 5 minutes have passed, while macOS's installer puts them
-// in (the install module, every 10 seconds then); everything else hears the answer too. Off the main thread, as it
-// waits for it.
-BOOL DeveloperToolsLookNow(void) {
+// How they stand, for what says so to you: found; none, as xcode-select said; or not known yet, while no ask has
+// reached xcode-select since they were last found, which asks again within seconds (DeveloperToolsAskAgainAfter). So
+// a Mac that has them is never told to install them because macOS couldn't be asked.
+ToolsAnswer DeveloperToolsState(void) {
+    DeveloperToolsGit();
+    @synchronized (toolsGuard) {
+        if (toolsGit) return ToolsAnswerFound;
+        return toolsLast == ToolsAnswerNone ? ToolsAnswerNone : ToolsAnswerNotAsked;
+    }
+}
+
+// The same, asked of xcode-select again now rather than once its wait (DeveloperToolsAskAgainAfter) has passed, while
+// macOS's installer puts them in (the install module, every 10 seconds then); everything else hears the answer too.
+// Off the main thread, as it waits for it.
+ToolsAnswer DeveloperToolsLookNow(void) {
     ToolsSetUp();
     @synchronized (toolsGuard) {
         if (!toolsGit && !toolsAsking) toolsAskedAt = 0;
     }
-    return DeveloperToolsGit() != nil;
+    return DeveloperToolsState();
 }
 
 // Runs a command from a checkout: in your shell (LoginShell) with your terminal's PATH (LoginPath), but without your

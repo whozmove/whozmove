@@ -17,8 +17,15 @@
 // The conversation's other copies, when it's open more than once (resumed in a second tab while it still runs, or open
 // in Claude Desktop and a terminal): each {entrypoint, paused, busy, hostSessionId}, `paused` for one stopped in its
 // terminal (Ctrl+Z), `busy` for one at work, and Claude Desktop's id for one there. The row is the copy that needs you
-// most; these are the rest.
+// most; these are the rest. An old copy left running when the session moved on to run with no tab of its own is one
+// too, `movedOn`, with its own `sessionId`, `pid` and `procStart`: another conversation now, under the same name.
 @property (copy) NSArray<NSDictionary *> *alsoOpen;
+// For a session running with no tab of its own (in the background): the processes showing it in a terminal's tab,
+// each {pid, procStart, cwd}, newest first, as its agent finds them, and an empty list while nothing shows it; nil for
+// a session with a tab of its own. So whether it's nil says whether the session runs with no tab of its own. A press
+// brings the newest one's tab forward, handing its terminal a stand-in row for it (as Host.h says, on TypingHost's
+// tabFor:unique:). Not sent.
+@property (copy) NSArray<NSDictionary *> *shownBy;
 
 // What the app that keeps the conversation knows of it (Claude Desktop's own record): when it last did something and
 // was last looked at.
@@ -57,6 +64,20 @@
 // Claude's own box asks it there, or while a terminal session's hook waits for the answer.
 @property (copy) NSDictionary *switchAsk;
 @property (assign) BOOL focused;
+// The app in front shows this session right now (the session in a terminal's tab, or the conversation Claude Desktop
+// shows) while the screen is awake and unlocked, from the moment it's there, whether or not the keyboard or the mouse
+// was used lately. Unlike `focused`, which stays where it was while nothing says otherwise, and `seenAt`, which waits
+// for a moment's look at the Mac, it is only what's in front this second: it holds a chat back, and marks nothing seen.
+@property (assign) BOOL inFront;
+// The session that started this one by itself (a teammate it put in a pane of its own, a session it started in the
+// background, one run from its shell, a conversation Claude Desktop started from it), by its id, as the session's
+// agent, or the app it runs in, proves it from what it itself records; nil when nothing does. It only places the row:
+// nothing reads it to decide what a session may do.
+@property (copy) NSString *startedBy;
+// The session that asked Whozmove to open this one in a new tab (ask-panel.sh open-tab), by its id, as the starts
+// module recorded it once your press opened the tab; nil for any other. Like startedBy, it only places the row: nothing
+// reads it to decide what a session may do.
+@property (copy) NSString *openedBy;
 // A compaction from the panel certainly couldn't go in now, as far as can be told without asking its terminal: it runs
 // in no terminal the panel can type into, or it's open twice. The page doesn't suggest compacting it then.
 @property (assign) BOOL noCompact;
@@ -105,6 +126,10 @@
 // module's alone (docs/reference/rows.md): {at, project, lines, keptAt, declinedAt, keeping, problem}. Missing while
 // none waits.
 @property (copy) NSDictionary *processDraft;
+// A new tab the session asked Whozmove to open (ask-panel.sh open-tab), waiting on its row for your Open, the starts
+// module's alone (docs/reference/rows.md): {at, words, folder, terminal, trust, opening, problem}. Missing while none
+// waits.
+@property (copy) NSDictionary *tabAsk;
 // What a session you allow last answered for you on this session's behalf, for a while after (its agent's module):
 // {by, what, title, note, at}, `what` sentBack.
 @property (copy) NSDictionary *answeredFor;

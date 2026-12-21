@@ -26,6 +26,12 @@
     return reason;
 }
 
++ (instancetype)noTabOfItsOwn:(NSString *)words {
+    Reason *reason = [self kind:ReasonNoTabOfItsOwn];
+    reason->_words = [words copy];
+    return reason;
+}
+
 - (NSString *)description {
     switch (self.kind) {
         case ReasonSessionGone: return @"session not found";
@@ -34,6 +40,7 @@
         case ReasonPaused: return @"session is paused";
         case ReasonTerminal: return [@"its terminal won't take them: " stringByAppendingString:_words];
         case ReasonYouCame: return @"you came to it";
+        case ReasonNoTabOfItsOwn: return @"session has no tab of its own";
         default: return [NSString stringWithFormat:@"session is %@", _status ?: @"not idle"];
     }
 }
@@ -45,7 +52,8 @@
         case ReasonRequestWaiting: return @"Claude is waiting for your answer";
         case ReasonOpenTwice: return @"It's open more than once: close all but one first";
         case ReasonPaused: return @"It's paused in its terminal: bring it back with fg first";
-        case ReasonTerminal: return _words;
+        case ReasonTerminal:
+        case ReasonNoTabOfItsOwn: return _words;
         case ReasonYouCame: return @"You came to it, so it was left for you";
         case ReasonOtherStatus: return @"Claude is busy: try again when it's idle";
         default: return @"This session isn't running";

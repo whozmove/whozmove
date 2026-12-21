@@ -25,7 +25,7 @@ APP=$(built_app "$T") || exit 1
 # A new conversation's command, as Claude Code's module gives it (tests/rows.sh and the starts module's tests check
 # that), with its words in a file of their own; and Sign in's.
 words="/Users/you/Library/Application Support/Whozmove/starts/0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11.txt"
-start="claude --session-id 0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11 \"\$(cat '$words')\""
+start="claude --session-id 0b6f6b9e-3c0f-4f53-8e2a-6e1f0d8b2c11 -- \"\$(cat '$words')\""
 # The file of commands goes in your temporary folder, whose path iTerm2 takes as it is.
 files=/private/var/folders/ab/cdef0123_gh/T/whozmove-iterm2
 out=$({

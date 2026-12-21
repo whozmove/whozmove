@@ -81,7 +81,8 @@ page on [the panel's back](the-back-and-look.md), new conversations start only i
   This needs the Accessibility permission; without it, if the folder's environment isn't among Claude's recent ones,
   or if Claude doesn't take the press, your words wait there for you to choose it and send. If Claude starts it in
   another folder anyway, the row follows it there and says so.
-- **In Ghostty or iTerm2**, a new tab runs `claude` with them; **in Terminal**, a new window does.
+- **In Ghostty or iTerm2**, a new tab runs `claude` with them; **in Terminal**, a new window does. In each, your shell
+  stays there once Claude ends.
 
 ## A folder Claude hasn't worked in
 

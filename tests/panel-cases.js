@@ -1176,6 +1176,38 @@ delete state.stepNotes.n1;
   render = draw;
   state.stepNotes = {};
 }
+{
+  // The Compact card's note has its way past too: a compaction into Claude Desktop that needs Whozmove allowed in
+  // Accessibility opens that pane, and a terminal's way is still the app's to take.
+  const sent = [], last = state.last, draw = render;
+  render = () => {};
+  window.webkit = { messageHandlers: { panel: { postMessage: (msg) => sent.push(msg) } } };
+  state.last = { sessions: [session({ sessionId: 'cc1' }), session({ sessionId: 'cc2' })], now: NOW };
+  const pressWay = (sid) => pressCompactCard({ dataset: { compact: sid } },
+    { target: { closest: () => ({ classList: { contains: (c) => c === 'c-way' } }) }, preventDefault() {} });
+  const wayHTML = (sid) => /<button class="c-way"[^]*?<\/button>/
+    .exec(compactHTML(session({ sessionId: sid })))?.[0];
+  compactNote('cc1', 'Allow Whozmove in Accessibility, then try again', 'Open Accessibility Settings', 'accessibility');
+  state.shownAt['compact:cc1'] -= 5000;
+  show("a Compact card's note needing Accessibility: its button has the mark for leaving the panel, as the row's "
+       + "note's has", wayHTML('cc1').includes('class="out-icon"'));
+  pressWay('cc1');
+  show('…pressed: the app is asked to open its pane, and the note and its button stay on the card',
+       { sent: sent.map((m) => m.type), note: state.compactNotes.cc1.text, way: state.compactNotes.cc1.way });
+  sent.length = 0;
+  compactNote('cc2', "Turn on iTerm2's Python API, then try again", "Turn On iTerm2's Python API…");
+  state.shownAt['compact:cc2'] -= 5000;
+  show("a terminal's way past on the Compact card: no mark", wayHTML('cc2').includes('out-icon'));
+  pressWay('cc2');
+  show("…pressed: the app takes it, and the button goes",
+       { sent: sent.map((m) => `${m.type} ${m.sessionId}`), way: state.compactNotes.cc2.way });
+  delete window.webkit;
+  state.last = last;
+  render = draw;
+  for (const sid of ['cc1', 'cc2']) { delete state.compactNotes[sid]; delete state.compactOpen[sid]; }
+  delete state.shownAt['compact:cc1'];
+  delete state.shownAt['compact:cc2'];
+}
 show("a terminal session that's the one you're on says where it's open",
      /title="Open in your terminal now"/.test(rowHTML(session({ sessionId: 'f1', focused: true }), 'idle', NOW)));
 const tipOf = (fields) => /title="([^"]*)"/.exec(rowHTML(session({ sessionId: 'k2', status: 'closed', pid: 0,
@@ -1215,6 +1247,13 @@ show('its other copy at work', twiceCardHTML(session({
 show('in two other terminal tabs', twiceCardHTML(session({
   alsoOpen: [{ entrypoint: 'cli', paused: false }, { entrypoint: 'cli', paused: false }] })));
 show('only a paused copy', twiceCardHTML(session({ alsoOpen: [{ entrypoint: 'cli', paused: true }] })));
+show('an old copy left when it moved to the background', twiceCardHTML(session({
+  alsoOpen: [{ entrypoint: 'cli', paused: false, movedOn: true, sessionId: 's-old', pid: 7, procStart: 'p' }] })));
+show('…paused in its terminal: bring it back first', twiceCardHTML(session({
+  alsoOpen: [{ entrypoint: 'cli', paused: true, movedOn: true, sessionId: 's-old', pid: 7, procStart: 'p' }] })));
+show('…at work: Close the other copy waits', twiceCardHTML(session({
+  alsoOpen: [{ entrypoint: 'cli', paused: false, busy: true, movedOn: true, sessionId: 's-old', pid: 7,
+               procStart: 'p' }] })));
 
 section('HTML of projects');
 state.closedProjects['/work/other'] = true;
@@ -3229,3 +3268,71 @@ show('a row coming in waits for what moves off its place, by the list\'s ease (c
                      +morphTimeAt(0.5).toFixed(3), morphTimeAt(0), morphTimeAt(1),
                      arrivalWait(motionIn, [{ old: 110, end: 200 }, { old: 120, end: 210, ms: 280 }]),
                      arrivalWait(motionIn, [{ old: 110, end: 200 }], 300, 700)]));
+
+section('Main sessions and what they start (modules/started-by)');
+drawWhole = false;  // the list's own rows, shown short
+{
+  // The list as the page draws it from the app's rows at `now`: what it remembers of each helper it has seen (as each
+  // update does), the rows the modules add (one made for a helper that ended with no row of its own), each placed and
+  // grouped, then drawn.
+  const listAt = (sessions, now = NOW) => {
+    state.helperSeen = rememberHelpers(state.helperSeen, sessions, now);
+    const all = sessions.concat(...core.moreRows.map((more) => more(sessions)));
+    const placed = placeRows(all.map((s) => ({ s, kind: classify(s, now, unread) })), {}, () => false);
+    return groupsHTML(listGroups(placed), now);
+  };
+  // Each project, and each row as drawn: a helper a little in (›), grey once it has ended, the count on its main
+  // session's line as VoiceOver hears it, and an ended helper's reply after its name.
+  const tree = (html) => [...html.matchAll(new RegExp([/<div class="project[^"]*" data-key="([^"]*)"/,
+    /<div class="row ([^"]*)" data-id="([^"]*)"/, /<span class="sb-count[^"]*"[^>]*aria-label="([^"]*)"/,
+    /<span class="sb-said">([^<]*)</].map((part) => part.source).join('|'), 'g'))]
+    .map(([, key, cls, id, count, said]) => (key ? `[${key}]` : count ? `(${count})` : said ? `"${said}"`
+      : `${cls.includes('sb-helper') ? '› ' : ''}${id}${cls.includes('sb-ended') ? ' grey' : ''}`)).join(' ');
+  const SHOP = '/work/shop', CHECKOUT = { id: 'checkout', name: 'Checkout' };
+  const checkout = inRepo('checkout', SHOP, { name: 'Fix the discount', ...repliedAt(min(60), { seenAt: min(59) }) });
+  const reviewer = inRepo('reviewer', SHOP, { name: 'reviewer', startedBy: 'checkout', status: 'busy',
+                                              lastPromptAt: min(50), statusUpdatedAt: min(50) });
+  const tests = inRepo('tests', SHOP, { name: 'Run the cart tests', startedBy: 'checkout', status: 'busy',
+                                        lastPromptAt: min(49), statusUpdatedAt: min(49) });
+  const changelog = inRepo('changelog', SHOP, { name: 'Update the changelog', openedBy: 'checkout',
+                                                ...repliedAt(min(48), { seenAt: min(47) }) });
+  const maple = inRepo('maple', SHOP, { name: 'maple-tab', ...repliedAt(min(20), { seenAt: min(19) }),
+                                        team: { role: 'lead', name: 'Maple', chief: true, leads: ['wren', 'moss'] } });
+  const wren = inRepo('wren', SHOP, { name: 'wren-tab', status: 'busy', lastPromptAt: min(18), statusUpdatedAt: min(18),
+                                      team: { role: 'member', name: 'Wren' } });
+  const moss = inRepo('moss', SHOP, { name: 'moss-tab', ...repliedAt(min(30), { seenAt: min(29) }),
+                                      team: { role: 'member', name: 'Moss', area: CHECKOUT, project: SHOP } });
+  const garden = inRepo('garden', '/work/garden', { name: 'Water schedule', ...repliedAt(min(40), { seenAt: min(39) }) });
+  const shop = [checkout, reviewer, tests, changelog, maple, wren, moss, garden];
+  state.helperSeen = {};
+  show('each main session with its helpers under it, by name: its own, a tab it opened, a lead\'s member; a member in '
+       + 'an area stays in its area; no Team group', tree(listAt(shop)));
+  const asking = { ...reviewer, status: 'waiting', statusUpdatedAt: min(1),
+                   ask: { id: 'q-review', tool: 'AskUserQuestion', input: {}, at: min(1) } };
+  const asks = [checkout, asking, tests, changelog, maple, wren, moss, garden];
+  show('a helper\'s request lifts its family to the top of its project', tree(listAt(asks)));
+  state.helpersShut = { checkout: true };
+  show('folded: the helper that asks you stays; the count still says them all', tree(listAt(asks)));
+  state.helpersShut = {};
+  const testsDone = asSent({ ...tests, status: 'idle', ...repliedAt(min(3), { lastPromptAt: min(49) }),
+                             lastReply: 'Tests pass', seenAt: min(2) });
+  listAt([checkout, reviewer, testsDone, changelog, maple, wren, moss, garden], min(3));
+  const afterTests = [checkout, reviewer, changelog, maple, wren, moss, garden];
+  show('a helper in the background that ends, its row gone from the app: made again, one grey line with its reply',
+       tree(listAt(afterTests, min(1))));
+  const toCheckout = asSent({ ...checkout, lastPrompt: 'And the receipt total', lastPromptAt: min(0.5) });
+  show('…until your next message to its main session', tree(listAt([toCheckout, ...afterTests.slice(1)])));
+  const wrenEnded = asSent({ ...wren, status: 'closed', ...repliedAt(min(2), { lastPromptAt: min(18) }),
+                             lastReply: 'The search box is in', seenAt: min(1) });
+  const withWren = [toCheckout, reviewer, changelog, maple, wrenEnded, moss, garden];
+  show('an ended teammate: its own kept row, greyed', tree(listAt(withWren, min(1))));
+  const toMaple = asSent({ ...maple, lastPrompt: 'Now the filters', lastPromptAt: min(0.2) });
+  show('…gone at your next message to its lead', tree(listAt([toCheckout, reviewer, changelog, toMaple, wrenEnded,
+                                                              moss, garden])));
+  const oddHTML = listAt([{ ...checkout, name: '<b>Fix</b> & ship' }, { ...reviewer, name: '<img src=x>' },
+                          { ...garden, startedBy: 'garden' }, { ...changelog, startedBy: 'gone-away' }]);
+  show('names in markup drawn as text; a row naming itself, or started by one not listed, a row of its own',
+       [tree(oddHTML), /<b>Fix|<img/.test(oddHTML), oddHTML.match(/<span class="said-aloud">([^<]*)</)?.[1]]);
+  state.helperSeen = {};
+}
+drawWhole = true;

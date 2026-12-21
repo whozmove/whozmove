@@ -4,11 +4,11 @@
 // its PRs), AgentBetweenSteps (words handed to a working session by its hooks), AgentAside (a question a copy of a
 // session's conversation answers on the side), AgentCommands (its menus' choices, the commands that make them, and
 // whether one took), AgentPrompt (a command put into a session's prompt while keeping your draft), AgentUsage (your
-// plan's usage), AgentStarts (a new session, an ended one carried on, and whether it may work in a folder),
-// AgentInstall (Whozmove's hooks in it, added and kept up to date), AgentVoice (its sessions' own voice input),
-// AgentRecords (where it keeps what its sessions were told and read, for Keys), AgentGuard (what Keys has it guard as
-// a session works) and AgentConversations (every conversation it keeps, for Sessions on the panel's back). The core
-// finds the agent that runs a row's session (Core's agentOf:).
+// plan's usage), AgentStarts (a new session, an ended one carried on, one with no tab of its own shown, and whether it
+// may work in a folder), AgentInstall (Whozmove's hooks in it, added and kept up to date), AgentVoice (its sessions'
+// own voice input), AgentRecords (where it keeps what its sessions were told and read, for Keys), AgentGuard (what Keys
+// has it guard as a session works) and AgentConversations (every conversation it keeps, for Sessions on the panel's
+// back). The core finds the agent that runs a row's session (Core's agentOf:).
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
 
@@ -192,17 +192,28 @@
 - (NSDictionary *)askUsage;
 @end
 
-// A new session started from the panel, an ended one carried on, and whether the agent may work in a folder.
+// A new session started from the panel, an ended one carried on, a running one that has no tab of its own shown in a
+// new tab, and whether the agent may work in a folder.
 @protocol AgentStarts <Agent>
 // The command a terminal runs for a new session with this id, its first message read from `wordsFile` (nil: none).
 - (NSString *)startCommand:(NSString *)sessionId wordsFile:(NSString *)wordsFile;
 // The command a terminal runs, in the session's own folder, to carry on an ended session under its own id, its first
 // message read from `wordsFile` (nil: none), or nil when that isn't one of its sessions' ids.
 - (NSString *)resumeCommand:(NSString *)sessionId wordsFile:(NSString *)wordsFile;
+// The command a terminal runs, in a new tab, to show a running session that has no tab of its own (Claude Code's
+// background sessions), or nil for any other.
+- (NSString *)showCommand:(Row *)row;
 // Whether it may work in a folder (it, its checkout, its repo or a folder above it is trusted), and recording your yes
 // to that: nil once done, else why it couldn't be, as the panel says it. Both block: call them off the main thread.
 - (BOOL)folderTrusted:(NSString *)folder;
 - (NSString *)trustFolder:(NSString *)folder;
+@optional
+// Why a running session with no tab of its own can't be shown in a new tab (showCommand: gives none for it), as the
+// panel says it on its row, with what to run instead, or nil for any other: so a press on its row is never just a beep.
+- (NSString *)whyNotShow:(Row *)row;
+// The button on that note, which does it for you: its words, and in `go` the way on the page its press takes (one its
+// module registers, Page's stepNote:text:way:go:), or nil for none.
+- (NSString *)wayPastNotShown:(Row *)row go:(NSString **)go;
 @end
 
 // What lets the panel follow the agent's sessions, put into the agent as Whozmove opens: for Claude Code, its hooks,

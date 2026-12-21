@@ -23,6 +23,10 @@ for (const state of ['ready', 'updated', 'agentBuild', 'something new'])
   show(state, installLine(found(state), {}));
 show('nothing found yet', installLine(null, {}));
 
+section('Apple\'s developer tools, before macOS could be asked');
+show('macOS couldn\'t be asked yet: no line, so no Install', installLine(found('checking'), {}));
+show('…then macOS says there are none: Install', installLine(found('noTools', { since: 2000 }), {}));
+
 section('Put away');
 const awayFrom = (f, already = {}) => putAway(already, installLine(f, already));
 const away = awayFrom(found('turnedOff'));
