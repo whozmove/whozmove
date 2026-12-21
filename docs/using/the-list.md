@@ -277,9 +277,9 @@ teammate Claude Code opens in a tmux pane or an iTerm2 split, a session it start
 `claude` it runs from its shell, a conversation Claude Desktop starts from it (its Start session), a tab it asks
 Whozmove to open, and a lead's team members. Each one is a whole session, with its own dot, cards and Take Me There.
 
-- The main session's title line ends with what its helpers come to, "3 helpers · 1 at work · 1 asks you", the last
-  part in a request's colour. A press folds them or shows them again, and it stays as you left it. Folded, a helper
-  that asks you something still shows.
+- The main session's title line ends with a chevron. A press folds its helpers or shows them again, and it stays as
+  you left it. Folded, a helper that asks you something still shows, and the chevron turns amber while one does; a
+  helper with only a reply to read folds away with the rest.
 - A family moves together: it's placed by the newest message among it, so a helper's request brings its main session
   and the rest of its helpers up with it.
 - A helper that has ended shrinks to one grey line in its place, its name and its last reply, until your next message

@@ -1,5 +1,5 @@
 // Main sessions and what they start, drawn (the rules are started-by.js's): each family together in the list, a
-// helper a little in under its main session, the count at the end of the main session's title line, which a press
+// helper a little in under its main session, the chevron at the end of the main session's title line, which a press
 // folds or opens, an ended helper as one grey line, and a row made for one that ended with no row of its own, which a
 // press takes to its main session.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
@@ -41,22 +41,22 @@ core.slots.rowClass.push((row) => {
   return ' sb-helper' + (family.ended ? ' sb-ended dot-stopped' : '') + (family.made ? ' sb-made' : '');
 });
 
-// At the end of the main session's title line, after its words so no note hides it: "› 3 helpers · 1 at work · 1 asks
-// you", the asking part in a request's colour, or "2 helpers, done". A press folds or opens them; VoiceOver hears what
-// a press does, then what the rest says.
+// At the end of the main session's title line, after its words so no note hides it: a chevron, down while the helpers
+// show and turned while they're folded, in your move's colour (`asks`) while folded with one asking you. A press folds
+// or opens them. It draws no words: VoiceOver hears what a press does, then how many helpers, how many at work and how
+// many ask, and a sighted reader sees the helpers themselves under it.
 core.slots.titleEnd.push((row) => {
   const helpers = row.s.family?.helpers;
   if (row.chat || !helpers) return '';
   const words = helperWords(helpers, helpers.open);
   const said = [words.said, words.count.endsWith(', done') ? 'done' : '', words.work, words.asks].filter(Boolean);
-  return `<span class="sb-count${helpers.open ? '' : ' shut'}" role="button" data-helpers="${esc(row.s.sessionId)}"`
-    + ` aria-expanded="${helpers.open}" aria-label="${esc(said.join(', '))}">`
-    + `<span class="sb-chev">${CHEVRON_ICON}</span>${esc(words.count)}`
-    + (words.work ? `<span class="sb-part">${esc(words.work)}</span>` : '')
-    + (words.asks ? `<span class="sb-part sb-asks">${esc(words.asks)}</span>` : '') + '</span>';
+  const asks = !helpers.open && helpers.asks > 0;
+  return `<span class="sb-count${helpers.open ? '' : ' shut'}${asks ? ' asks' : ''}" role="button"`
+    + ` data-helpers="${esc(row.s.sessionId)}" aria-expanded="${helpers.open}" aria-label="${esc(said.join(', '))}">`
+    + `<span class="sb-chev">${CHEVRON_ICON}</span></span>`;
 });
 core.pointerTargets.push('.sb-count');
-// The count and an ended helper's reply cross-fade as they change.
+// The chevron and an ended helper's reply cross-fade as they change.
 core.swaps.push(':scope > .main > .line1 .sb-count', ':scope > .main > .line1 .sb-said');
 
 // After a helper's name: once it has ended, its last reply, muted, on the same line (but where Claude's line says it

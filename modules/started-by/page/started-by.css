@@ -1,5 +1,6 @@
-/* Main sessions and what they start (started-by-view.js): a helper a little in under its main session, the count at the
-   end of the main session's title line, and an ended helper as one muted line, in the panel's tokens.
+/* Main sessions and what they start (started-by-view.js): a helper a little in under its main session,
+   the chevron at the end of the main session's title line, and an ended helper as one muted line, in the panel's
+   tokens.
    Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later */
 
 /* A helper, in by the indent a row under another has (as an area's sessions are), with a quiet line from below its
@@ -10,15 +11,16 @@
                          border-left: 1px solid var(--edge); border-bottom: 1px solid var(--edge);
                          border-bottom-left-radius: var(--radius-tag); pointer-events: none; }
 
-/* The count: quiet, brighter pointed at, the part that asks you in a request's colour; its chevron down while the
-   helpers show, as a group's is, and pointing at them while they're folded. */
-.sb-count { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--muted);
-            font-size: var(--size-small); white-space: nowrap; }
-.sb-count.is-hover { color: var(--text); }
+/* The count is only a chevron, in a small button's box (24 by 20, as an icon button's) so a near miss doesn't land on
+   the row; negative margins take the room back, so the title line doesn't move and the chevron, centred in its box,
+   stays 2px past the name's gap where it always was. It takes a fill when pointed at, is down while the helpers show,
+   as a group's is, and points at them while they're folded, in your move's colour while a folded helper asks you. */
+.sb-count { display: inline-grid; place-items: center; width: 24px; height: 20px; padding: 0;
+            margin: -2px -7px -2px -5px; border-radius: var(--radius-small); color: var(--muted); }
+.sb-count.is-hover { background: var(--hover-strong); }
 .sb-chev { display: grid; place-items: center; color: var(--dim); }
 .sb-count.shut .sb-chev svg { transform: rotate(-90deg); }
-.sb-part::before { content: '·'; margin: 0 4px 0 1px; color: var(--faint); }
-.sb-asks { color: var(--needs-text); }
+.sb-count.asks .sb-chev { color: var(--turn); }
 
 /* An ended helper: one line, its name and last reply muted, closer to the rows beside it, its dot the hollow grey of a
    stopped session's (the row part's `dot-stopped`) while nothing of it waits on you. The reply takes only

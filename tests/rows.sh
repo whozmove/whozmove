@@ -1154,11 +1154,19 @@ HOME="$T" "$APP" --print-file-reads
 echo "== Each program the app starts, and anything it starts in turn, runs as Whozmove Helper's in macOS's eyes, asking"
 echo "   for a folder in the helper's name; only the one started keeping the panel's permissions is the panel's"
 HOME="$T" "$APP" --print-started-as
+# The copy the app keeps is the kind it carries: a program of its own beside a bare build, or the helper's bundle in a
+# bundled app, where the program inside it is the one that runs. So the steps below change and run whichever the app
+# uses here, and codesign is asked about the bundle, which holds the signature, rather than its program alone.
 helper="$T/Library/Application Support/Whozmove/Whozmove Helper"
+signed="$helper"
+if [ -d "$(dirname "$APP")/../Helpers/Whozmove Helper.app" ]; then
+  signed="$T/Library/Application Support/Whozmove/Whozmove Helper.app"
+  helper="$signed/Contents/MacOS/Whozmove Helper"
+fi
 echo "== The helper's copy in Whozmove's folder, changed by another program, is put back before it runs one"
 printf 'changed' >> "$helper"
 HOME="$T" "$APP" --print-started-as | head -1
-codesign --verify "$helper" 2>/dev/null && echo "its copy checks out again" || echo "its copy is still changed"
+codesign --verify "$signed" 2>/dev/null && echo "its copy checks out again" || echo "its copy is still changed"
 echo "== A link to another program in its place is never followed: a copy goes there instead"
 rm -f "$helper"
 ln -s /bin/echo "$helper"

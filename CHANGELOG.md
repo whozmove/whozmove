@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 - 2026-12-20
+## 0.4.1 - 2026-12-21
 
 ### Installing and setting up
 
@@ -19,10 +19,11 @@
 - **What a session starts sits under it.** A teammate Claude Code opens in a tmux pane or an iTerm2 split, a session it
   starts in the background, a `claude` it runs from its shell and a conversation Claude Desktop starts from it now sit
   right under the session that started them, by their own names, where each was a row of its own, tied to nothing, and
-  so does a tab it asks Whozmove to open (below). The main session's line says "3 helpers · 1 at work · 1 asks you", a
-  press folds them, and one that asks you always shows. A family moves together, so a helper's request brings its main
-  session up with it, and a helper that has ended shrinks to a grey line with its last reply until your next message to
-  its main session. A tab opened another way stays on its own. ([the-list.md](docs/using/the-list.md))
+  so does a tab it asks Whozmove to open (below). A press on the chevron by the main session's name folds them, and one
+  that asks you, a question or a request, still shows, the chevron turning amber while it does. A family moves together,
+  so a helper's request brings its main session up with it, and a helper that has ended shrinks to a grey line with its
+  last reply until your next message to its main session. A tab opened another way stays on its own.
+  ([the-list.md](docs/using/the-list.md))
 - **A session asks before it opens a tab.** A session that wants another session in a new tab asks Whozmove, and its
   row shows **Open a tab:** with the new session's first words and where it opens, for your **Open** or **Not Now**
   (**Trust Folder and Open** in a folder Claude isn't trusted in yet, which the card names in full). The folder is

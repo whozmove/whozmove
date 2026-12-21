@@ -103,8 +103,14 @@ show('folded: the helper that asks you stays, the count says them all',
      shape(helperGroups(placeAll(folding), { checkout: true })));
 show('…so does one you\'re on', shape(helperGroups(placeAll([checkout, reviewer, { ...tests, focused: true }]),
                                                    { checkout: true })));
-show('…and one whose reply you haven\'t read', shape(helperGroups(placeAll([checkout, reviewer,
-  { ...changelog, seenAt: undefined, onItAt: undefined }]), { checkout: true })));
+show('…a helper whose reply you haven\'t read folds away with the rest',
+     shape(helperGroups(placeAll([checkout, reviewer, { ...changelog, seenAt: undefined, onItAt: undefined }]),
+                        { checkout: true })));
+show('…a family whose only helper has a reply you haven\'t read folds to the main session alone',
+     shape(helperGroups(placeAll([checkout, { ...changelog, seenAt: undefined, onItAt: undefined }]),
+                        { checkout: true })));
+show('…open, that helper shows as it did',
+     shape(helperGroups(placeAll([checkout, { ...changelog, seenAt: undefined, onItAt: undefined }]))));
 const tabAsking = { ...tests, tabAsk: { at: min(2), words: 'Write the release notes.', terminal: 'Terminal' } };
 show('…and one whose row has a card waiting for a press (a tab a session asks for): the row part says, naming no card',
      shape(helperGroups(placeAll([checkout, reviewer, tabAsking]), { checkout: true })));
@@ -188,14 +194,18 @@ const drawnList = (sessions, shut = {}, seenNow = {}) => {
 const family = drawnList(shop);
 show('each family under its project, each helper marked', outline(family));
 const count = family.match(/<span class="sb-count[^"]*"[\s\S]*?<\/span><\/span>/)[0];
-show('the count at the end of the main session\'s title line, with what a press does',
-     [count.match(/aria-label="([^"]*)"/)[1], count.match(/aria-expanded="([^"]*)"/)[1],
-      count.replace(/<svg[\s\S]*?<\/svg>/, '›').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')]);
+show('the chevron alone at the end of the main session\'s title line, with what a press does and the words VoiceOver '
+     + 'hears', [count.match(/aria-label="([^"]*)"/)[1], count.match(/aria-expanded="([^"]*)"/)[1],
+                count.replace(/<svg[\s\S]*?<\/svg>/, '›').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')]);
 show('…inside the title line\'s end, after its words', /<span class="title-end"><span class="sb-count/.test(family));
 const shut = drawnList(folding, { checkout: true });
-show('folded: the chevron turned, what a press does, and the part that asks you in a request\'s colour',
+show('folded: the chevron turned, what a press does, and it turns amber (`asks`) because a helper asks you; no words drawn (false)',
      [outline(shut), shut.match(/class="(sb-count[^"]*)"/)[1], shut.match(/aria-label="((?:Show|Hide)[^"]*)"/)[1],
-      /<span class="sb-part sb-asks">1 asks you<\/span>/.test(shut)]);
+      /sb-part|sb-asks/.test(shut)]);
+show('…not amber while the helpers show, though one asks', /class="sb-count[^"]*\basks\b/.test(drawnList(folding)));
+show('…nor folded with none asking (a reply to read isn\'t asking)',
+     drawnList([checkout, reviewer, { ...changelog, seenAt: undefined, onItAt: undefined }], { checkout: true })
+       .match(/class="(sb-count[^"]*)"/)[1]);
 show('a helper says aloud who started it', family.match(/<span class="said-aloud">([^<]*)<\/span>/)[1]);
 const grey = drawnList([lead, wren]);
 show('an ended teammate: one grey line, its reply after its name, said aloud as ended, nothing under it but its own '

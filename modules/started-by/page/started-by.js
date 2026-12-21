@@ -67,10 +67,15 @@ const goneAfter = (main, ended) => (main.lastPromptAt || 0) > ended;
 // Whether a helper's row shows a card for you to press (any module's: the row part says, cardWantsRow, which names
 // none), as it asks you something all the same.
 const cardAsks = (p) => cardWantsRow(p.s, p.kind);
-// Whether a helper stays in view whatever else would hide it (folded, or gone): it waits on you (a request, a reply
-// to read, a job's step on you, the team's `waits`, or a card on its row for you to press), you're on it, or you've
-// just pressed it, so what asks you is never hidden and the row you're on never goes from under you.
+// Whether an ended helper stays as its grey line past your next message to its main session: it waits on you (a
+// request, a reply to read, a job's step on you, the team's `waits`, or a card on its row for you to press), you're on
+// it, or you've just pressed it, so nothing that waits on you goes before you've seen it.
 const keptInView = (p) => waitsOnYou(p.kind) || p.waits === true || cardAsks(p) || !!p.held || !!p.s.focused;
+// Whether a helper stays in view while its main session's helpers are folded: it needs a press (a request or question,
+// a job's step on you, or a card on its row for you to press), or it's the row you're on or have just pressed, which
+// never goes from under you. A helper with only a reply to read folds away with the rest, and shows again, its dot
+// your move's, once you open them.
+const keptWhenFolded = (p) => p.kind === 'needs' || p.waits === true || cardAsks(p) || !!p.held || !!p.s.focused;
 
 // What a main session's helpers come to, for its count: how many, how many are at work (or working in the
 // background), how many ask you something (a request or question, a job's step on you, or a card on its row for you to
@@ -82,9 +87,9 @@ function helperCount(helpers) {
            done: helpers.every((p) => p.s.status === 'closed') };
 }
 
-// The count's words, at the end of the main session's title line: "3 helpers", "· 1 at work" while some are, and
-// "· 1 asks you" while some ask (drawn in a request's colour); "2 helpers, done" once every one has ended. `said`, what
-// a press does, for VoiceOver: "Show 3 helpers" while folded, else "Hide 3 helpers".
+// The count's words, which VoiceOver hears on the chevron at the end of the main session's title line: "3 helpers",
+// "1 at work" while some are, and "1 asks you" while some ask; "2 helpers, done" once every one has ended. `said`, what
+// a press does: "Show 3 helpers" while folded, else "Hide 3 helpers".
 function helperWords({ count, atWork, asks, done }, open) {
   const many = `${count} ${count === 1 ? 'helper' : 'helpers'}`;
   return { count: done ? `${many}, done` : many, work: !done && atWork ? `${atWork} at work` : '',
@@ -95,15 +100,15 @@ function helperWords({ count, atWork, asks, done }, open) {
 // order they were placed, each family together at the place of its first-placed row, so a family is placed by the
 // newest message among it, and a helper's request lifts its family as a request lifts any row; but while any row of a
 // family is held (a row you pressed, which keeps the place you saw it in), the family goes where that row is, so it
-// never moves from under your pointer. In each family the main
-// session comes first, then its helpers in the order placed, each going under the main session's project, whichever
-// checkout it's in. A helper that has ended (`closed`) stays as a grey line until your next message to its main
-// session (goneAfter), then goes; while the main session's helpers are folded (`shut`, by its id), only those kept in
-// view show. Each row it moves or marks is a copy, its session's own fields kept, with `family`: on a main session
-// with helpers, `{helpers}`, their count (helperCount) and whether they're `open`; on a helper, `{under, ended,
-// made}`, its main session's id, whether it has ended, and whether it's a row this module made. A row it made whose
-// main session isn't among these rows (one on top in a module's group of its own) isn't shown: it stands only for a
-// helper under its main session. Null while no row here is a helper, so the list is as it was.
+// never moves from under your pointer. In each family the main session comes first, then its helpers in the order
+// placed, each going under the main session's project, whichever checkout it's in. A helper that has ended (`closed`)
+// stays as a grey line until your next message to its main session (goneAfter), then goes; while the main session's
+// helpers are folded (`shut`, by its id), only those kept while folded show (keptWhenFolded). Each row it moves or
+// marks is a copy, its session's own fields kept, with `family`: on a main session with helpers, `{helpers}`, their
+// count (helperCount) and whether they're `open`; on a helper, `{under, ended, made}`, its main session's id, whether
+// it has ended, and whether it's a row this module made. A row it made whose main session isn't among these rows (one
+// on top in a module's group of its own) isn't shown: it stands only for a helper under its main session. Null while
+// no row here is a helper, so the list is as it was.
 function helperGroups(placed, shut = {}, seen = {}) {
   const mains = mainsOf(placed);
   if (![...mains].some(([id, main]) => id !== main) && !placed.some((p) => p.s.madeHelper)) return null;
@@ -131,7 +136,7 @@ function helperGroups(placed, shut = {}, seen = {}) {
     const open = !shut[id], project = main.project || projectOf(main.s);
     rest.push({ ...main, s: { ...main.s, family: { helpers: { ...helperCount(helpers), open } } } });
     for (const p of helpers) {
-      if (open || keptInView(p)) {
+      if (open || keptWhenFolded(p)) {
         rest.push({ ...p, project, s: { ...p.s, family: { under: id, ended: ended(p), made: !!p.s.madeHelper } } });
       }
     }

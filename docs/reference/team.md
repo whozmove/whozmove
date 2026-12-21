@@ -8,9 +8,9 @@ is listed, the list shows the team in the same short rows as every other:
 - the session leading the team, the chief itself unless the file names another you talk to, under its project as your
   own sessions are, with how many jobs wait on you and how many are at work, and a second line, when it names one,
   with the next thing for you to look at;
-- its members right under it, as every session another session started is, its count at the end of its line folding
-  them ("› 3 helpers · 1 at work"), newest first, nothing lifted; a member in one of its project's areas in that
-  area's row; the team has no groups of its own;
+- its members right under it, as every session another session started is, a chevron at the end of its line folding
+  them, newest first, nothing lifted; a member in one of its project's areas in that area's row; the team has no
+  groups of its own;
 - each row with its name, what it looks after and the job it's on as a short track of its steps;
 - and a second line: what its job wants of you in a few words, in the session's own words, with Deploy when the row
   has it;

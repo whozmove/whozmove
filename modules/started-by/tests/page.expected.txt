@@ -28,7 +28,9 @@ nothing held: where its first-placed row is, as before: ["checkout [3 helpers ·
 open: ["checkout [3 helpers · 1 at work · 1 asks you]","  reviewer <checkout>","  changelog <checkout>","  tests <checkout>"]
 folded: the helper that asks you stays, the count says them all: ["checkout [3 helpers · 1 at work · 1 asks you, folded]","  reviewer <checkout>"]
 …so does one you're on: ["checkout [2 helpers · 2 at work, folded]","  tests <checkout>"]
-…and one whose reply you haven't read: ["checkout [2 helpers · 1 at work, folded]","  changelog <checkout>"]
+…a helper whose reply you haven't read folds away with the rest: ["checkout [2 helpers · 1 at work, folded]"]
+…a family whose only helper has a reply you haven't read folds to the main session alone: ["checkout [1 helper, folded]"]
+…open, that helper shows as it did: ["checkout [1 helper]","  changelog <checkout>"]
 …and one whose row has a card waiting for a press (a tab a session asks for): the row part says, naming no card: ["checkout [2 helpers · 2 at work · 1 asks you, folded]","  tests <checkout>"]
 …none without one: ["checkout [2 helpers · 2 at work, folded]"]
 …and one whose job waits on you (the team's `waits`): ["checkout [2 helpers · 2 at work · 1 asks you, folded]","  tests <checkout>"]
@@ -59,9 +61,11 @@ a made row whose main session is on top in a group of its own isn't shown: ["gar
 
 == Drawn
 each family under its project, each helper marked: [/work/garden] garden [/work/shop] checkout changelog.sb-helper tests.sb-helper reviewer.sb-helper onboard
-the count at the end of the main session's title line, with what a press does: ["Hide 3 helpers, 2 at work","true","|›|3 helpers|2 at work|"]
+the chevron alone at the end of the main session's title line, with what a press does and the words VoiceOver hears: ["Hide 3 helpers, 2 at work","true","|›|"]
 …inside the title line's end, after its words: true
-folded: the chevron turned, what a press does, and the part that asks you in a request's colour: ["[/work/shop] checkout reviewer.sb-helper","sb-count shut","Show 3 helpers, 1 at work, 1 asks you",true]
+folded: the chevron turned, what a press does, and it turns amber (`asks`) because a helper asks you; no words drawn (false): ["[/work/shop] checkout reviewer.sb-helper","sb-count shut asks","Show 3 helpers, 1 at work, 1 asks you",false]
+…not amber while the helpers show, though one asks: false
+…nor folded with none asking (a reply to read isn't asking): sb-count shut
 a helper says aloud who started it: started by Fix the discount at checkout
 an ended teammate: one grey line, its reply after its name, said aloud as ended, nothing under it but its own empty note: ["[/work/shop] maple wren.sb-helper.sb-ended","The search box is in","started by Maple, ended",["<div class=\"step-note notice inline sb-quiet\""],false]
 …its helper says it was started by its lead as the team names it: true
