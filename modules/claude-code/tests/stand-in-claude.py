@@ -91,6 +91,7 @@ class Claude:
         self.registry = os.path.join(CONFIG, "sessions", f"{os.getpid()}.json")
         self.started, self.messages, self.draft, self.stash = now_ms(), [], "", ""
         self.background = None
+        self.async_hooks = []
         self.status("idle")
         self.hooks = {}
         for entry in load(PLUGINS, {"installed": {}})["installed"].values():
@@ -118,6 +119,16 @@ class Claude:
     def hook(self, event, **fields):
         """Runs the plugin's hooks for an event as their own children; a waited-on one's answer, as JSON."""
         answer = None
+        # Claude Code's events come with the model's reply between them, so its background hooks are taken in in the
+        # order they happen. The stand-in's replies come at once, so without waiting here a step's hook could be taken
+        # in after the turn's end, and the record would depend on timing. A hook that hangs is given up on, not waited
+        # for forever.
+        for p in self.async_hooks:
+            try:
+                p.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
+        self.async_hooks = []
         data = dict(fields, session_id=self.sid, transcript_path=self.transcript, cwd=self.cwd,
                     hook_event_name=event, permission_mode=self.mode)
         for root, hook in self.hooks.get(event, []):
@@ -128,6 +139,7 @@ class Claude:
                                      stderr=subprocess.DEVNULL, env=env)
                 p.stdin.write(json.dumps(data).encode())
                 p.stdin.close()
+                self.async_hooks.append(p)
                 continue
             run = subprocess.run(argv, input=json.dumps(data), capture_output=True, text=True, env=env,
                                  timeout=hook.get("timeout", 60))

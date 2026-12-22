@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1 - 2026-12-21
+## 0.4.2 - 2026-12-22
 
 ### Installing and setting up
 
