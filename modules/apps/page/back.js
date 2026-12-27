@@ -79,6 +79,7 @@ const GLYPHS = {
     + 'fill="currentColor"></circle></svg>',
   ticket: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" '
     + 'stroke-linejoin="round" d="M2.5 4.5h11v2a1.5 1.5 0 0 0 0 3v2h-11v-2a1.5 1.5 0 0 0 0-3z"></path></svg>',
+  hand: HAND_ICON,  // Your Move's: the kit's raised hand
 };
 
 // After a switch or a choice is pressed, the page isn't drawn again until its knob has slid across, or its tick moved

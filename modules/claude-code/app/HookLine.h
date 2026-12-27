@@ -4,10 +4,10 @@
 // guard hook asking whether a message holds a key.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The hook checks the panel's own process is at the other end; the panel checks, as the request comes in, that the
-// hook runs in the session the request names (its process walked up to one Claude Code's registry lists), so one
-// session can't ask, or be answered, as another. A program written to pose as the panel isn't stopped by this: it would
-// have to stop the panel, take its socket and run as Whozmove. What it stops is a line written in a file.
+// The hook checks that the process at the other end is the Whozmove that put the hooks in, or one signed by the same
+// team (plugin/hooks/whozmove_panel.py); the panel checks, as the request comes in, that the hook runs in the session
+// the request names (its process walked up to one Claude Code's registry lists), so one session can't ask, or be
+// answered, as another. Nothing written in a file answers a request.
 #import <Foundation/Foundation.h>
 
 @interface HookLine : NSObject
@@ -38,12 +38,13 @@
 // has it), or `gone` (answered in Claude, or its hook stopped); nil for one not known.
 - (NSString *)whyGone:(NSString *)askId;
 // What the words hook in a process is handed for its session (`event`, PostToolBatch or Stop), on the line's queue:
-// asked once the line has checked the process runs in that session, its answer sent down the line, which then closes.
+// asked once the line has checked the process runs in that session, its answer sent down the line, which the hook then
+// closes.
 @property (copy) NSString *(^wordsFor)(NSString *sessionId, pid_t hookPid, NSString *event);
 // The keys in a message the guard hook is holding (Keys' Hold back messages with keys), for its session: asked off the
 // line's queue once the line has checked the process runs in that session, `done` given [{kind, masked}] (empty for
 // none) and the words Claude Code shows of the hold (nil for none), from any thread; its answer goes down the line,
-// {keys, reason}, which then closes, and none goes after 3 seconds.
+// {keys, reason}, which the hook then closes, and none goes after 3 seconds.
 @property (copy) void (^keysFor)(NSString *sessionId, NSString *text,
                                  void (^done)(NSArray<NSDictionary *> *keys, NSString *reason));
 // Something a row shows from the line has changed, on the line's queue: a request or "Switch model?" was taken, a

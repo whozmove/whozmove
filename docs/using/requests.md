@@ -1,7 +1,7 @@
 # Requests, questions and plans
 
 When Claude needs your OK or an answer, you can give it on the session's row, without switching to it. A request stays
-on its row: One Task, beside the list, holds only the tasks sessions hand you, so nothing shows in two places.
+on its row: Your Move, beside the list, holds only the tasks sessions hand you, so nothing shows in two places.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../readme/requests-dark.webp"><img src="../readme/requests-light.webp" width="100%" alt="A question answered on its row, then an edit allowed once"></picture></p>
 
@@ -101,7 +101,7 @@ the last). Elsewhere, Return submits.
 Whozmove's Claude Code plugin gives every session a skill for writing its questions (`whozmove:asking-questions`), so
 they read at a glance: one thing to decide in under 70 characters, two to four options, each named in four words or
 fewer with one line of what it means, the one Claude would pick first, and a file for anything that needs a paragraph.
-Like the hooks, it reaches sessions started after Whozmove's update.
+It reaches sessions started after Whozmove's update.
 
 ## Plans
 
@@ -122,12 +122,16 @@ into it as a message, on your press, and the bar says how that went: typed in, o
 there's one. Approve and Stop are its session's then. A team member's plan shows
 the same way, in its job's bubble ([A team member's row](the-list.md#a-team-members-row)).
 
-Where another ask has the row's line (a task One Task gives that session, say), it keeps it: the plan's tag after
+Where another ask has the row's line (a task Your Move gives that session, say), it keeps it: the plan's tag after
 the session's name, in the plan's colour, opens the plan beside the list. A plan never has a card on its row.
 
-A session started before Whozmove's update asks the old way, which the panel no longer answers, as anything running
-as you could answer it that way too: its row says to answer it in the session, with **Take me there**. Start the
-session again to answer it here.
+A session started with a Whozmove older than 0.3.0 may still ask the old way, which the panel no longer answers, as
+anything running as you could answer it that way too: its row says to answer it in the session, with **Take me there**.
+Start the session again to answer it here.
+
+A session's hooks talk only to the Whozmove that put them in, or, for a build signed with a Developer ID, to one signed
+by the same team. While the one running is neither (a build by an agent, say), your sessions ask in their own tabs,
+and the line under the header says what to run.
 
 ## Don't Wait on Me
 

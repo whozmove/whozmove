@@ -16,11 +16,12 @@
 // from another session comes in as a prompt (its cross-session-message wrapper, whose sender's address is that
 // process's messagingSocketPath in the registry). build.sh knows the mark
 // Claude Code puts on the commands an agent runs (CLAUDECODE; the app's own copy is kClaudeCodeAgentMarks), plugin.sh
-// how it keeps an installed plugin (a copy per version, made again for a new one), PluginInstall.m what `claude plugin
-// list --json` prints, Prompt.m how its prompt keeps a draft through Ctrl+S, and Results.m how it words a command's
-// result. The module's page part keeps the few facts it needs itself: each model's context window, in page/agent.js;
-// and in page/request-words.js, Claude Code's tools a request can be for and what each one's input holds (Bash, Edit,
-// MultiEdit, NotebookEdit, Write, Read, WebFetch, WebSearch, KillShell, AskUserQuestion, ExitPlanMode, and a connected
+// that an installed plugin is updated only for a new version (which folder it runs from is with kWhozmovePlugin,
+// below), PluginInstall.m what `claude plugin list --json` prints, Prompt.m how its prompt keeps a draft through
+// Ctrl+S, and Results.m how it words a command's result. The module's page part keeps the few facts it needs itself:
+// each model's context window, in page/agent.js; and in page/request-words.js, Claude Code's tools a request can be for
+// and what each one's input holds (Bash, Edit, MultiEdit, NotebookEdit, Write, Read, WebFetch, WebSearch, KillShell,
+// AskUserQuestion, ExitPlanMode, and a connected
 // app's mcp__<server>__<action>, a server from claude.ai's account named claude_ai_<app> and a plugin's
 // plugin_<plugin>_<app>: checked with 2.1.304).
 #import <Foundation/Foundation.h>
@@ -165,9 +166,9 @@ BOOL ClaudeJobShown(NSString *type);
 extern NSString *const kClaudeCodeJobShell, *const kClaudeCodeJobAgent;
 // Whozmove's own waits in a session's background are its ask-panel.sh asking the panel, not the session's work, so
 // they aren't shown as its jobs. A session names the script as its skills give it, under the plugin's root as Claude
-// Code writes it in them (kClaudePluginRootWord, checked with 2.1.304), or by the real path of the plugin's copy
-// Claude Code runs: kClaudeCodePluginCache/<marketplace>/<plugin>/<version>/kWhozmoveAskScript. The words that may
-// follow it are each module's own (BackgroundWaits, contracts/Module.h).
+// Code writes it in them (kClaudePluginRootWord, checked with 2.1.304), or by its real path in the copy of the plugin
+// Claude Code keeps for each version: kClaudeCodePluginCache/<marketplace>/<plugin>/<version>/kWhozmoveAskScript. The
+// words that may follow it are each module's own (BackgroundWaits, contracts/Module.h).
 extern NSString *const kClaudePluginRootWord, *const kWhozmoveAskScript;
 // What you type in a session to see its jobs in the background and stop one (checked with 2.1.304).
 extern NSString *const kClaudeCodeStopJob;
@@ -355,13 +356,16 @@ extern NSString *const kClaudeCodeInstallPage;
 // kWhozmoveMarketplace, so `claude plugin` names it kWhozmovePlugin. Claude Code's own commands keep it, each checked
 // with 2.1.302: one lists the plugins (PluginListArguments); the marketplace is added from a folder (adding it again
 // when it's there already is fine: "already on disk") and the plugin installed from it; a new version in the folder
-// is taken with a marketplace update, then a plugin update; and a plugin turned off is turned on again. A plugin added
-// or changed reaches only the sessions that start after it: Claude Code loads its plugins as a session starts, and
-// again when kReloadPluginsCommand is typed into it, which a running session takes, in a terminal or Claude Desktop,
-// without restarting and without losing its cache (hooks don't change what Claude is sent). Its result starts with
-// kReloadedResult ("Reloaded: 2 plugins · … · 5 hooks"); checked with 2.1.304. A reload that would change Claude's
-// tools is held back ("Run /reload-plugins --force to apply."), as its next message would re-read the whole
-// conversation; kForcedReloadCommand takes it anyway.
+// is taken with a marketplace update, then a plugin update; and a plugin turned off is turned on again.
+// Which folder its hooks run from: a plugin added from a folder runs from that folder, though Claude Code also keeps a
+// copy of it for each version. So a hook file changed there reaches a session that's already open (seen with 2.1.304,
+// in one left open while the hooks were put in again); a new session runs it from there too (seen with 2.1.304 and
+// 2.1.358). What Claude Code loads, the plugin itself and hooks.json's wiring, reaches only the sessions that start
+// after it: it loads its plugins as a session starts, and again when kReloadPluginsCommand is typed into it, which a
+// running session takes, in a terminal or Claude Desktop, without restarting and without losing its cache (hooks don't
+// change what Claude is sent). Its result starts with kReloadedResult ("Reloaded: 2 plugins · … · 5 hooks"); checked
+// with 2.1.304. A reload that would change Claude's tools is held back ("Run /reload-plugins --force to apply."), as
+// its next message would re-read the whole conversation; kForcedReloadCommand takes it anyway.
 extern NSString *const kReloadPluginsCommand;
 extern NSString *const kForcedReloadCommand;
 extern NSString *const kReloadedResult;

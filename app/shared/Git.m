@@ -1,6 +1,7 @@
 // Git: a checkout's branch, worktree, status and how much its work changes, and which git only reads.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "Git.h"
+#import "GitReads.h"
 #import "Processes.h"
 #import "Files.h"
 #include <errno.h>
@@ -9,7 +10,7 @@
 
 // Runs git, as RunTool does, once Apple's developer tools are installed: their own git, never /usr/bin/git, which
 // without them offers to install them each time it's run (DeveloperToolsGit). Until then nothing runs, and it's nil as
-// for a tool that couldn't start.
+// for a tool that couldn't start. Plain git, for the print runs that make a checkout of their own to read (Git.h).
 NSDictionary *RunGit(NSArray<NSString *> *arguments) {
     NSString *git = DeveloperToolsGit();
     return git ? RunTool(git, arguments, nil) : nil;
@@ -86,23 +87,6 @@ NSString *GitReadOnlyWhyNot(NSArray<NSString *> *arguments) {
     return nil;
 }
 
-static NSArray<NSArray<NSString *> *> *ReadOnlySettings(void) {
-    return @[
-        @[@"core.fsmonitor", @"false"], @[@"core.hooksPath", @"/dev/null"], @[@"core.pager", @"cat"],
-        @[@"diff.external", @""], @[@"log.showSignature", @"false"], @[@"gpg.program", @"/usr/bin/false"],
-        @[@"gpg.ssh.program", @"/usr/bin/false"], @[@"gpg.x509.program", @"/usr/bin/false"],
-        // Never online: a partial clone fetches what it lacks from its remote, with ssh or a credential helper.
-        @[@"protocol.allow", @"never"]];
-}
-
-NSArray<NSString *> *GitReadOnlyArguments(void) {
-    NSMutableArray<NSString *> *arguments = [NSMutableArray array];
-    for (NSArray<NSString *> *setting in ReadOnlySettings())
-        [arguments addObjectsFromArray:@[@"-c", [NSString stringWithFormat:@"%@=%@", setting[0], setting[1]]]];
-    [arguments addObjectsFromArray:@[@"--no-optional-locks", @"--literal-pathspecs", @"--no-pager"]];
-    return arguments;
-}
-
 // A diff's options that print what's in files (its patch, a word diff, a binary patch, or a patch's context), and
 // those that print only names, counts or ids instead.
 static BOOL PrintsPatch(NSString *option) {
@@ -130,7 +114,6 @@ static BOOL Chooses(NSString *option) {
 }
 
 NSString *GitReadOnlyNotCommit(NSArray<NSString *> *arguments, NSString *folder) {
-    NSArray<NSString *> *base = [@[@"-C", folder ?: @""] arrayByAddingObjectsFromArray:GitReadOnlyArguments()];
     for (NSUInteger i = 1; i < arguments.count; i++) {
         NSString *word = arguments[i];
         if ([word isEqual:@"--"]) break;
@@ -145,7 +128,7 @@ NSString *GitReadOnlyNotCommit(NSArray<NSString *> *arguments, NSString *folder)
             if ([end hasPrefix:@"-"]) return word;
             // What's at a commit is asked as written: a suffix (HEAD:^{object}) would be read as part of its path.
             if (atCommit) {
-                NSDictionary *type = RunGit([base arrayByAddingObjectsFromArray:@[@"cat-file", @"-t", end]]);
+                NSDictionary *type = GitRead(folder, @[@"cat-file", @"-t", end]);
                 if (!type) return word;
                 if ([type[@"status"] intValue] != 0) continue;  // nothing there: a path, shown only as a change
                 NSString *said = [[[NSString alloc] initWithData:type[@"out"] encoding:NSUTF8StringEncoding]
@@ -153,12 +136,12 @@ NSString *GitReadOnlyNotCommit(NSArray<NSString *> *arguments, NSString *folder)
                 if (![said isEqual:@"blob"] && ![said isEqual:@"commit"]) return word;
                 continue;
             }
-            NSDictionary *object = RunGit([base arrayByAddingObjectsFromArray:@[@"rev-parse", @"--verify", @"-q",
-                                           [end stringByAppendingString:@"^{object}"]]]);
+            NSDictionary *object = GitRead(folder, @[@"rev-parse", @"--verify", @"-q",
+                                                         [end stringByAppendingString:@"^{object}"]]);
             if (!object) return word;
             if ([object[@"status"] intValue] != 0) continue;  // no object: a path, which git shows only as a change
-            NSDictionary *commit = RunGit([base arrayByAddingObjectsFromArray:@[@"rev-parse", @"--verify", @"-q",
-                                           [end stringByAppendingString:@"^{commit}"]]]);
+            NSDictionary *commit = GitRead(folder, @[@"rev-parse", @"--verify", @"-q",
+                                                         [end stringByAppendingString:@"^{commit}"]]);
             if (!commit || [commit[@"status"] intValue] != 0) return word;
         }
     }
@@ -192,8 +175,7 @@ NSArray<NSString *> *GitReadOnlyShownFiles(NSArray<NSString *> *arguments, NSStr
     [asked addObjectsFromArray:@[@"--name-only", @"--no-renames", @"-z"]];
     if (![command isEqual:@"diff"]) [asked addObject:@"--format="];
     [asked addObjectsFromArray:[arguments subarrayWithRange:NSMakeRange(end, arguments.count - end)]];
-    NSDictionary *ran = RunGit([[@[@"-C", folder ?: @""] arrayByAddingObjectsFromArray:GitReadOnlyArguments()]
-                                arrayByAddingObjectsFromArray:asked]);
+    NSDictionary *ran = GitRead(folder, [@[@"--literal-pathspecs"] arrayByAddingObjectsFromArray:asked]);
     if (!ran || [ran[@"status"] intValue] != 0) return nil;
     NSString *out = [[NSString alloc] initWithData:ran[@"out"] encoding:NSUTF8StringEncoding];
     if (!out) return nil;
@@ -204,34 +186,12 @@ NSArray<NSString *> *GitReadOnlyShownFiles(NSArray<NSString *> *arguments, NSStr
     return files;
 }
 
-NSDictionary<NSString *, NSString *> *GitReadOnlyEnvironment(NSDictionary<NSString *, NSString *> *base) {
-    NSMutableDictionary *environment = [base mutableCopy] ?: [NSMutableDictionary dictionary];
-    NSArray<NSArray<NSString *> *> *settings = ReadOnlySettings();
-    environment[@"GIT_CONFIG_COUNT"] = @(settings.count).stringValue;
-    [settings enumerateObjectsUsingBlock:^(NSArray<NSString *> *setting, NSUInteger i, BOOL *stop) {
-        environment[[NSString stringWithFormat:@"GIT_CONFIG_KEY_%lu", (unsigned long)i]] = setting[0];
-        environment[[NSString stringWithFormat:@"GIT_CONFIG_VALUE_%lu", (unsigned long)i]] = setting[1];
-    }];
-    // As Whozmove's own status runs: a plain `git status` writes the index under its lock, which would fail a commit
-    // made in that checkout at that moment.
-    environment[@"GIT_OPTIONAL_LOCKS"] = @"0";
-    environment[@"GIT_PAGER"] = @"cat";
-    environment[@"GIT_NO_LAZY_FETCH"] = @"1";
-    environment[@"GIT_TERMINAL_PROMPT"] = @"0";
+NSDictionary<NSString *, NSString *> *GitReadOnlyEnvironment(NSDictionary<NSString *, NSString *> *base,
+                                                             NSString *folder) {
+    NSMutableDictionary *environment = [GitReadEnvironment(folder, base) mutableCopy];
     // A pathspec is the file it names, never a pattern ('*.env') or magic (':(glob)'), so what's shown is what's named.
     environment[@"GIT_LITERAL_PATHSPECS"] = @"1";
     return environment;
-}
-
-// One of ReadOnlySettings' entries as git's -c takes it, so a setting kept there has that one place.
-static NSString *ReadOnlySetting(NSString *key) {
-    for (NSArray<NSString *> *setting in ReadOnlySettings())
-        if ([setting[0] isEqual:key]) return [NSString stringWithFormat:@"%@=%@", setting[0], setting[1]];
-    return nil;
-}
-
-NSArray<NSString *> *GitReading(NSString *root) {
-    return @[@"--no-optional-locks", @"-c", ReadOnlySetting(@"core.fsmonitor"), @"-C", root];
 }
 
 NSString *GitFolderNamed(NSString *text, NSString *dir) {
@@ -408,7 +368,7 @@ BOOL BranchOnRemote(NSString *root, NSString *branch) {
 // say them. Blocking.
 NSDictionary *FetchCheckoutState(NSString *root, NSString *remoteNames) {
     NSArray *status = @[@"status", @"--porcelain=v2", @"-z", @"--branch", @"--untracked-files=no"];
-    NSDictionary *run = RunGit([GitReading(root) arrayByAddingObjectsFromArray:status]);
+    NSDictionary *run = GitRead(root, status);
     if (!run || [run[@"status"] intValue] != 0) return nil;
     // A name that isn't UTF-8 (one from another system) reads as Latin-1, rather than losing the whole checkout.
     NSString *text = [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
@@ -461,7 +421,7 @@ NSDictionary *FetchCheckoutState(NSString *root, NSString *remoteNames) {
 }
 
 NSString *RemoteNames(NSString *root) {
-    NSDictionary *remote = RunGit([GitReading(root) arrayByAddingObject:@"remote"]);
+    NSDictionary *remote = GitRead(root, @[@"remote"]);
     if (!remote || [remote[@"status"] intValue] != 0) return nil;
     return [[NSString alloc] initWithData:remote[@"out"] encoding:NSUTF8StringEncoding];
 }
@@ -469,9 +429,7 @@ NSString *RemoteNames(NSString *root) {
 // What git answers in a checkout, trimmed, or nil when it says no (exits 1, as `--verify --quiet` does for a ref that
 // isn't there) or fails; `failed` (if given) is set when it couldn't answer at all, there or in its answer.
 static NSString *Answer(NSString *root, NSArray<NSString *> *arguments, BOOL *failed) {
-    NSMutableArray *all = [GitReading(root) mutableCopy];
-    [all addObjectsFromArray:arguments];
-    NSDictionary *run = RunGit(all);
+    NSDictionary *run = GitRead(root, arguments);
     int status = run ? [run[@"status"] intValue] : -1;
     if (status != 0 && status != 1 && failed) *failed = YES;
     if (status != 0) return nil;
@@ -496,9 +454,7 @@ NSArray<NSString *> *BaseBranch(NSString *root) {
 // it, so it starts with everything there, committed here or not yet on GitHub. Blocking.
 NSString *LocalBaseBranch(NSString *root) {
     NSString *(^git)(NSArray<NSString *> *) = ^NSString *(NSArray<NSString *> *arguments) {
-        NSMutableArray *all = [GitReading(root) mutableCopy];
-        [all addObjectsFromArray:arguments];
-        NSDictionary *run = RunGit(all);
+        NSDictionary *run = GitRead(root, arguments);
         if (!run || [run[@"status"] intValue] != 0) return nil;
         NSString *text = [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding];
         text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -524,9 +480,7 @@ NSString *LocalBaseBranch(NSString *root) {
 NSDictionary *FetchChangeCounts(NSString *root, NSArray<NSString *> *baseBranch) {
     // What git prints, as it prints it (a name that isn't UTF-8 read as Latin-1), or nil when it fails.
     NSString *(^output)(NSArray<NSString *> *) = ^NSString *(NSArray<NSString *> *arguments) {
-        NSMutableArray *all = [GitReading(root) mutableCopy];
-        [all addObjectsFromArray:arguments];
-        NSDictionary *run = RunGit(all);
+        NSDictionary *run = GitRead(root, arguments);
         if (!run || [run[@"status"] intValue] != 0) return nil;
         return [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
             ?: [[NSString alloc] initWithData:run[@"out"] encoding:NSISOLatin1StringEncoding];
@@ -559,9 +513,7 @@ NSDictionary *FetchChangeCounts(NSString *root, NSArray<NSString *> *baseBranch)
 // The branches GitHub's copy of a checkout's repo has, as this Mac last fetched them (origin's), by name, sorted, or nil
 // when git can't say. Blocking.
 NSArray<NSString *> *RemoteBranches(NSString *root) {
-    NSDictionary *run = RunGit([GitReading(root) arrayByAddingObjectsFromArray:@[@"for-each-ref",
-                                                                                 @"--format=%(refname:short)",
-                                                                                 @"refs/remotes/origin"]]);
+    NSDictionary *run = GitRead(root, @[@"for-each-ref", @"--format=%(refname:short)", @"refs/remotes/origin"]);
     if (!run || [run[@"status"] intValue] != 0) return nil;
     NSString *text = [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding] ?: @"";
     NSMutableArray<NSString *> *names = [NSMutableArray array];

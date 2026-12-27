@@ -23,6 +23,10 @@ echo "== Where it runs from: only an Applications folder, at any depth, gets any
 HOME="$T" "$APP" --print-install applications nested downloads disk-image translocated build-folder
 echo "== A build an agent made: where it runs from is noted, its hooks are left as they are"
 HOME="$T" "$APP" --print-install agent-build
+echo "== Hooks that don't take this Whozmove: said of an agent's build, and of any other once the agent has them in"
+HOME="$T" "$APP" --print-install agent-build-not-taken not-taken
+echo "== …and Try Again pressed, and they still don't: said until they do, and not of a later time"
+HOME="$T" "$APP" --print-install not-taken-tried-again
 echo "== Waiting for the agent, then for Apple's developer tools, then carrying on at the next look"
 HOME="$T" "$APP" --print-install no-agent-yet tools-later neither-yet no-command-yet
 echo "== macOS couldn't be asked about the developer tools at first: it waits, offering no Install, until macOS says"

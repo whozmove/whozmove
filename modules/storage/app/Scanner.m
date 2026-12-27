@@ -14,6 +14,7 @@
 #import "CleanUpFacts.h"
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Processes.h"
 
 // Anything of 1 MB or more is kept on the map by itself, up to the 100 biggest in a folder; the rest is counted
@@ -667,12 +668,10 @@ static MapNode *FromKept(NSDictionary *d, MapNode *parent) {
     return nil;
 }
 
-// git, asked about a checkout the map found, which may be any on the disk: never running a program its own settings
-// name to watch its files (core.fsmonitor), and only the developer tools' own (RunGit), so nothing runs before Apple's
-// developer tools are there; nil until then.
+// git, asked about a checkout the map found, which may be any on the disk, as every read is (GitRead): nothing runs
+// before Apple's developer tools are there; nil until then.
 static NSDictionary *AskGit(NSString *root, NSArray<NSString *> *arguments) {
-    return RunGit([@[@"--no-optional-locks", @"-c", @"core.fsmonitor=false", @"-c", @"core.quotePath=false", @"-C",
-                     root] arrayByAddingObjectsFromArray:arguments]);
+    return GitRead(root, [@[@"-c", @"core.quotePath=false"] arrayByAddingObjectsFromArray:arguments]);
 }
 
 static NSString *GitOut(NSDictionary *run) {
@@ -835,6 +834,7 @@ static NSString *HoldsUnsaved(NSString *name, NSDictionary *state, ToolsAnswer w
     if (!state && waits == ToolsAnswerNotAsked)
         return [NSString stringWithFormat:@"Holds %@; git hasn't looked inside yet: open it to choose", name];
     NSString *unsaved = !state && waits == ToolsAnswerNone ? @"what git can't read until Apple's developer tools are in"
+        : !state && waits == ToolsAnswerTooOld ? @"what git can't read until Apple's developer tools are updated"
         : !state ? @"what git couldn't read" : [state[@"dirty"] boolValue] ? @"changes not committed yet"
         : [state[@"local"] boolValue] ? @"history that's only on this Mac" : @"commits not pushed yet";
     return [NSString stringWithFormat:@"Holds %@, with %@: open it to choose", name, unsaved];
@@ -893,9 +893,13 @@ static NSString *HoldsUnsaved(NSString *name, NSDictionary *state, ToolsAnswer w
         // Git not asked for want of Apple's developer tools: what it waits for (`wait`) is said beside the words, so
         // what Clean up says to do next is decided here, by the reason, never by its wording.
         if (!state && [self waitsForTools:repo.path]) {
-            BOOL none = [self toolsState] == ToolsAnswerNone;
-            return @{@"kind": @"repo", @"wait": none ? @"tools" : @"toolsNotKnown",
+            ToolsAnswer stand = [self toolsState];
+            BOOL none = stand == ToolsAnswerNone;
+            return @{@"kind": @"repo",
+                     @"wait": none ? @"tools" : stand == ToolsAnswerTooOld ? @"toolsTooOld" : @"toolsNotKnown",
                      @"says": none ? @"Git can't say what this checkout holds until Apple's developer tools are in"
+                         : stand == ToolsAnswerTooOld
+                                   ? @"Git can't say what this checkout holds until Apple's developer tools are updated"
                                    : @"Git hasn't said yet what this checkout holds"};
         }
         if (!state) return @{@"kind": @"repo", @"says": @"Git couldn't say what this checkout holds"};

@@ -222,6 +222,7 @@
        border-radius: var(--radius-small); }
 .ask-line-says.is-hover { background: var(--hover-firm); }
 .ask-line-mark { flex: none; color: currentColor; opacity: .7; }
+span.ask-line-mark { display: inline-flex; }
 .ask-line-priority { flex: none; font-weight: 600; }
 .ask-act svg { display: block; }
 .ask-line-words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

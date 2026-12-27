@@ -76,6 +76,9 @@ static void KeepRecord(NSDictionary *record) {
 @property (copy) NSString *checkedStamp;
 @property (copy) NSString *said;  // the outcome last said in the log, on the queue
 @property (assign) BOOL wasInstalling;  // on the queue: macOS's installer was open at the last look, the tools not in
+// On the queue: you pressed Try Again and the hooks still didn't take this Whozmove. Holds through the looks after it,
+// until they take it.
+@property (assign) BOOL triedAgain;
 @end
 
 @implementation Install
@@ -113,7 +116,8 @@ static void KeepRecord(NSDictionary *record) {
     NSString *state = self.found[@"state"];
     BOOL waiting = [@[@"checking", @"noTools", @"installing", @"noCommand"] containsObject:state ?: @""]
                 || [self.found[@"tools"] isEqualToString:@"installing"];
-    BOOL settled = [@[@"ready", @"added", @"updated", @"turnedOff", @"removed", @"failed"] containsObject:state ?: @""];
+    BOOL settled = [@[@"ready", @"added", @"updated", @"turnedOff", @"removed", @"failed", @"agentNotTaken",
+                      @"notTaken"] containsObject:state ?: @""];
     if (self.queued || !(waiting || settled)) return;
     NSString *stamp = !waiting && self.stamp ? self.stamp() : nil;
     if (LookAgainDue(waiting, NSDate.date.timeIntervalSince1970 - self.checkedAt, stamp, self.checkedStamp))
@@ -211,7 +215,8 @@ static void KeepRecord(NSDictionary *record) {
         if (!open) LogProblem(@"install: macOS's installer for the developer tools didn't open");
     }
     ToolsAnswer stand = self.tools(open || self.wasInstalling);
-    BOOL in = stand == ToolsAnswerFound;
+    // With a git too old for Whozmove they're in all the same, and the hooks need no git: Git's page says to update.
+    BOOL in = stand == ToolsAnswerFound || stand == ToolsAnswerTooOld;
     self.wasInstalling = open && !in;
     return in ? @"in" : open ? @"installing" : stand == ToolsAnswerNotAsked ? @"checking" : @"missing";
 }
@@ -234,8 +239,10 @@ static void KeepRecord(NSDictionary *record) {
         return @{@"state": installing ? @"installing" : @"noTools"};
     }
     if (self.agentBuild) {
-        [self say:@"install: an agent made this build, so its hooks are left as they are"];
-        return @{@"state": @"agentBuild"};
+        BOOL taken = self.hooksTake();
+        [self say:taken ? @"install: an agent made this build, so its hooks are left as they are"
+                        : @"install: an agent made this build, and the hooks in place don't take it"];
+        return @{@"state": taken ? @"agentBuild" : @"agentNotTaken"};
     }
     // Only the agent's own presses are its business: Install has been done with by now.
     NSString *press = [@[@"addBack", @"turnOn", @"retry"] containsObject:answer ?: @""] ? answer : nil;
@@ -257,6 +264,12 @@ static void KeepRecord(NSDictionary *record) {
     NSString *detail = AsText(found[@"detail"]);
     [self say:[NSString stringWithFormat:@"install: hooks %@%@", state,
                                          detail ? [@": " stringByAppendingString:detail] : @""]];
+    if ([@[@"ready", @"added", @"updated"] containsObject:state] && !self.hooksTake()) {
+        [self say:@"install: the hooks in place don't take this Whozmove"];
+        if ([press isEqualToString:@"retry"]) self.triedAgain = YES;
+        return @{@"state": @"notTaken", @"triedAgain": @(self.triedAgain)};
+    }
+    self.triedAgain = NO;
     return found;
 }
 
@@ -311,6 +324,9 @@ NSDictionary *ToolsCard(NSString *tools, BOOL busy) {
     if ([tools isEqualToString:@"checking"]) return Card(@"Checking…", @"", NO, nil, nil, busy);
     if ([tools isEqualToString:@"installing"])
         return Card(@"Installing…", @"macOS's installer is putting them in.", NO, nil, nil, busy);
+    if ([tools isEqualToString:@"tooOld"])
+        return Card(@"Too old", @"Whozmove needs git 2.33 or later. Update Apple's command line developer tools in "
+                                @"Software Update, or Xcode in the App Store.", NO, @"Software Update", @"tools", busy);
     return Card(@"Not installed", @"Git needs them, and macOS installs them in a few minutes.", NO, @"Install",
                 @"tools", busy);
 }
@@ -347,6 +363,15 @@ NSDictionary *PluginCard(NSDictionary *found, BOOL busy) {
     if ([state isEqualToString:@"agentBuild"])
         return Card(@"Left as it is", @"An agent made this build of Whozmove, so it leaves the plugin as it is.", NO,
                     nil, nil, busy);
+    if ([state isEqualToString:@"agentNotTaken"])
+        return Card(@"Not answering", @"This Whozmove was built by an agent, so your sessions ask in their own tabs. "
+                    "Run ./build.sh in your own terminal to answer them here.", NO, nil, nil, busy);
+    if ([state isEqualToString:@"notTaken"])
+        return Card(@"Not answering", [found[@"triedAgain"] boolValue]
+                    ? @"You can't answer your sessions here yet, so they ask in their own tabs. "
+                       "From a checkout, run ./build.sh in your own terminal."
+                    : @"You can't answer your sessions here yet, so they ask in their own tabs.", NO,
+                    @"Try Again", @"retry", busy);
     return Card(@"Not connected", detail ? [@"Couldn't connect: " stringByAppendingString:Sentence(detail)]
                                          : @"Couldn't connect to Claude Code.",
                 NO, @"Try Again", @"retry", busy);
@@ -356,9 +381,10 @@ NSDictionary *PluginCard(NSDictionary *found, BOOL busy) {
 
 // What each case sets up: where the app runs from (~ for $HOME), whether an agent made it, the answers in turn (the
 // last one standing) to whether the agent is on this Mac (`here`), whether the developer tools are and whether macOS's
-// installer for them is open, and the agent's own; whether the hooks went in before, how many times it looks in all
-// (the ticks' looks after the first), your presses on the line, made one straight after the other, and whether it's
-// opened again after (`again`, the next launch, from what it recorded).
+// installer for them is open, and the agent's own; whether the hooks in place take this Whozmove (`takes`, its answers
+// in turn too, yes unless it says); whether the hooks went in before, how many times it looks in all (the ticks' looks
+// after the first), your presses on the line, made one straight after the other, and whether it's opened again after
+// (`again`, the next launch, from what it recorded).
 static NSDictionary<NSString *, NSDictionary *> *InstallCases(void) {
     return @{
         @"applications": @{@"app": @"~/Applications/Whozmove.app", @"agent": @[@"added"]},
@@ -368,6 +394,14 @@ static NSDictionary<NSString *, NSDictionary *> *InstallCases(void) {
         @"translocated": @{@"app": @"/private/var/folders/zz/T/AppTranslocation/0A1B2C/d/Whozmove.app"},
         @"build-folder": @{@"app": @"~/Applications/../whozmove/build/Whozmove.app"},
         @"agent-build": @{@"app": @"~/Applications/Whozmove.app", @"agentBuild": @YES},
+        // The hooks in place take another Whozmove: said of an agent's build, and of any other once the agent has
+        // them in.
+        @"agent-build-not-taken": @{@"app": @"~/Applications/Whozmove.app", @"agentBuild": @YES,
+                                     @"takes": @[@NO]},
+        @"not-taken": @{@"app": @"~/Applications/Whozmove.app", @"agent": @[@"ready"], @"takes": @[@NO]},
+        // Try Again, and they still don't: said until they do, and not of a later time.
+        @"not-taken-tried-again": @{@"app": @"~/Applications/Whozmove.app", @"agent": @[@"ready"],
+                                     @"takes": @[@NO, @NO, @NO, @YES, @NO], @"presses": @[@"retry"], @"looks": @4},
         @"no-agent-yet": @{@"app": @"~/Applications/Whozmove.app", @"here": @[@NO, @YES], @"agent": @[@"added"],
                            @"looks": @2},
         @"tools-later": @{@"app": @"~/Applications/Whozmove.app", @"tools": @[@NO, @YES], @"agent": @[@"added"],
@@ -469,6 +503,7 @@ int PrintInstall(NSArray<NSString *> *cases) {
         NSMutableArray *tools = [setup[@"tools"] ?: @[@YES] mutableCopy];
         NSMutableArray *installer = [setup[@"installer"] ?: @[@NO] mutableCopy];
         NSMutableArray *answers = [setup[@"agent"] ?: @[] mutableCopy];
+        NSMutableArray *takes = [setup[@"takes"] ?: @[@YES] mutableCopy];
         NSMutableArray *stamps = [setup[@"stamps"] mutableCopy];
         NSMutableArray *asked = [NSMutableArray array], *toolsAsked = [NSMutableArray array];
         NSMutableArray *looks = [NSMutableArray array], *since = [NSMutableArray array];
@@ -501,6 +536,7 @@ int PrintInstall(NSArray<NSString *> *cases) {
                     : [stand boolValue] ? ToolsAnswerFound : ToolsAnswerNone;
             };
             install.installer = ^BOOL { return [Next(installer, lock) boolValue]; };
+            install.hooksTake = ^BOOL { return [Next(takes, lock) boolValue]; };
             if (stamps) install.stamp = ^NSString * { return Next(stamps, lock); };
             install.askTools = ^{
                 @synchronized (lock) { [toolsAsked addObject:@"asked to install them"]; }
@@ -530,7 +566,8 @@ int PrintInstall(NSArray<NSString *> *cases) {
                 };
             }
             install.onFound = ^(NSDictionary *found) {
-                [looks addObject:found[@"state"]];
+                [looks addObject:[found[@"triedAgain"] boolValue]
+                    ? [found[@"state"] stringByAppendingString:@", after Try Again"] : found[@"state"]];
                 [toolsFound addObject:found[@"tools"] ?: NSNull.null];
                 NSNumber *at = found[@"since"];
                 BOOL kept = [at isEqual:lastSince] && [found[@"state"] isEqual:lastState];
@@ -597,13 +634,16 @@ int PrintInstall(NSArray<NSString *> *cases) {
 // a press under way for one of them.
 int PrintInstallCards(void) {
     NSMutableArray *git = [NSMutableArray array], *agent = [NSMutableArray array];
-    for (NSString *tools in @[@"in", @"checking", @"missing", @"installing"])
+    for (NSString *tools in @[@"in", @"checking", @"missing", @"installing", @"tooOld"])
         [git addObject:@{@"tools": tools, @"card": ToolsCard(tools, NO)}];
     [git addObject:@{@"tools": @"missing, Install pressed", @"card": ToolsCard(@"missing", YES)}];
     NSArray *states = @[@"ready", @"added", @"updated", @"checking", @"noTools", @"installing", @"turnedOff",
-                        @"removed", @"noCommand", @"notInApplications", @"agentBuild"];
+                        @"removed", @"noCommand", @"notInApplications", @"agentBuild", @"agentNotTaken",
+                        @"notTaken"];
     [agent addObject:@{@"state": @"not looked yet", @"card": PluginCard(nil, NO)}];
     for (NSString *state in states) [agent addObject:@{@"state": state, @"card": PluginCard(@{@"state": state}, NO)}];
+    [agent addObject:@{@"state": @"notTaken, after Try Again",
+                       @"card": PluginCard(@{@"state": @"notTaken", @"triedAgain": @YES}, NO)}];
     NSDictionary *failed = @{@"state": @"failed", @"detail": @"Marketplace whozmove failed to load: cache-miss"};
     [agent addObject:@{@"state": @"failed, with what it said", @"card": PluginCard(failed, NO)}];
     [agent addObject:@{@"state": @"failed, saying nothing", @"card": PluginCard(@{@"state": @"failed"}, NO)}];

@@ -83,6 +83,9 @@ itself a moment after it opens and once a day, on your Mac only, and keeps no ke
 it's found, and beside the tabs Keys says how far it has got ("Read 3 of 5 places · 2 keys so far"); while your disk
 is being measured, that line says how far the measuring has got instead, as on the other two tabs.
 
+Files in your commits are read as git keeps them, without a conversion a project's git settings name, so a key only
+such a conversion would show isn't found.
+
 Each key shows once, most urgent first:
 
 - **Do now**: a key that has left your Mac (pushed, or sent to Claude or another AI tool): make a new one where it

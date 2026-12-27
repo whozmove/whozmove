@@ -9,7 +9,7 @@ Everything the panel does, a page for each part of it.
 - [Messages](messages.md): every message your sessions send each other, beside the list, and the inbox a team's lead
   reads one message at a time.
 - [Requests, questions and plans](requests.md): answering Claude from its row.
-- [One Task](one-task.md): the one thing that needs you most, beside the list, and talking with the agent that
+- [Your Move](your-move.md): the one thing that needs you most, beside the list, and talking with the agent that
   asked.
 - [Side chat](side-chat.md): talking with a session beside the list while it works, your words reaching it between
   its steps.

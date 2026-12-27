@@ -17,7 +17,10 @@ chose.
   listed. A checkout only visited (its row's checkout says `visited`, as the git module marks one only a session outside
   any checkout edited in, where no session runs) isn't watched: it's counted, and its commits not on GitHub read, only
   after the git module has read it, or once its editors' edits there have moved and settled, by when they last edited
-  there, as the mark says (`ChangesVisitCountDue`).
+  there, as the mark says (`ChangesVisitCountDue`). What git couldn't say (`ChangesGitFailed`), a checkout's changes or
+  its commits not on GitHub, is asked again though nothing changed, as what it lacked can come with nothing changing: a
+  minute later, then twice as long each time, half an hour at most, and each minute while its view is open
+  (`ChangesFailedAgain`). What took too long, or was too much, is said to be, and waits until something changes.
 - `app/Editors.m`: the editors it knows, the ones on this Mac (asked again every half minute), the one you chose,
   kept, and with none on this Mac, the one to get. Other modules open a file at a line in it through the module's
   `FilesAtLines` (contracts/Module.h), as Keys does; which files they open is theirs to check, as which of its changes
@@ -30,9 +33,10 @@ chose.
 
 tests/rows.sh checks each tab on a checkout with a file staged and changed again, files git doesn't track, and a commit
 not on its upstream (`--print-changes`), and tests/panel.sh the page's part. Its own `tests/test.sh` checks when a
-checkout's changes are due a count for sample states, one only visited too, and when its commits not on GitHub are due a
-read ahead (`--print-count-due`, `ChangesCountDue`, `ChangesVisitCountDue`, `ChangesOutgoingDue`, compared with
-`count-due.expected.txt`).
+checkout's changes are due a count for sample states, one only visited too, when its commits not on GitHub are due a
+read ahead, whether a run of git failed, and when what it couldn't say is asked again (`--print-count-due`,
+`ChangesCountDue`, `ChangesVisitCountDue`, `ChangesOutgoingDue`, `ChangesGitFailed`, `ChangesFailedAgain`, compared with
+`count-due.expected.txt`); and what Outgoing says of a lone commit too big to show.
 
 ## Between the page and the app
 

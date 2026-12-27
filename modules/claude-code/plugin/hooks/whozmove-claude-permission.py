@@ -5,9 +5,10 @@
 """When a tool needs your OK, Claude Code shows its own prompt and runs this hook alongside it, and whichever is
 answered first wins. The hook asks the panel over a connection of its own to the panel's socket,
 ~/Library/Application Support/Whozmove/hook.sock (HookLine.m, in the Claude Code module), once it has checked the
-panel's own process is at the other end. The panel shows the request on the session's row, once it has checked the
-hook runs in the session the request names, and answers down that connection only: "allow" (this once) or "deny".
-Nothing written in a file can answer it. It never grants more than once: no "always allow" rules.
+process at the other end is a panel these hooks take (whozmove_panel.py). The panel shows the request on the
+session's row, once it has checked the hook runs in the session the request names, and answers down that connection
+only: "allow" (this once) or "deny". Nothing written in a file can answer it. It never grants more than once: no
+"always allow" rules.
 
 Claude Code doesn't always stop the hook when its own prompt is answered, so the hook watches the session's
 transcript too. Once the tool call has its result there (answered, dismissed or interrupted in Claude), there's
@@ -30,9 +31,9 @@ as your approval, and leaves plan mode for the mode the session planned from; it
 (Claude Code 2.1.304). So an "allow" for a plan without `approvePlan` is never passed on, and `approvePlan` for any
 other tool is never either: the hook keeps waiting.
 
-If the panel isn't running, the hook steps aside at once and the prompt is answered as usual. So it does
-wherever Claude Code wouldn't show its own prompt alongside: for a sub-agent (some wait for the hook before
-asking) and a session that isn't interactive (`claude -p`).
+If the panel isn't running, or the Whozmove that runs isn't one these hooks take, the hook steps aside and the prompt
+is answered as usual. So it does wherever Claude Code wouldn't show its own prompt alongside: for a sub-agent (some
+wait for the hook before asking) and a session that isn't interactive (`claude -p`).
 
 For a session you've told not to wait on you (Don't Wait on Me, in its mode menu), the panel leaves a file,
 dont-wait/<session>.json, saying since when and how long a request waits for an answer, which the hook reads as the
@@ -68,17 +69,19 @@ import os
 import re
 import select
 import signal
-import socket
 import subprocess
 import sys
 import time
 import uuid
 
-# Whozmove's folder: must match AppDir in app/shared/Files.m (modules/claude-code/tests/test.sh fails if it doesn't).
-ROOT = os.path.expanduser("~/Library/Application Support/Whozmove")
-HOOK_LINE = os.path.join(ROOT, "hook.sock")  # the panel's end of each request's connection (HookLine.m)
+sys.dont_write_bytecode = True  # nothing is left in the plugin's folder
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import whozmove_panel  # noqa: E402
+
+ROOT = whozmove_panel.ROOT  # Whozmove's folder
+# The panel's end of each request's connection (HookLine.m). PluginInstall.m goes by this line being here.
+HOOK_LINE = whozmove_panel.HOOK_LINE
 APPROVE_PLAN = True  # a plan is approved from the panel only when its answer carries approvePlan (PluginInstall.m)
-SOL_LOCAL, LOCAL_PEERPID = 0, 2  # macOS's <sys/un.h>: who's at the other end of a Unix socket
 WAIT_LIMIT = 3500  # seconds; just under the hook's timeout in hooks/hooks.json
 LATE_CALL = 30  # seconds a newer call of a plan is looked for, in case the one found is an earlier plan's
 DONT_WAIT = os.path.join(ROOT, "dont-wait")
@@ -103,61 +106,19 @@ def alive(pid):
         return False
 
 
-def program_of(pid):
-    """The program a process runs, by its path, or None: asked of macOS directly (libproc's proc_pidpath, as the app's
-    ProcessPath does), so it takes no time however busy the Mac is; /bin/ps only where that can't be loaded."""
-    try:
-        import ctypes
-        libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
-        path = ctypes.create_string_buffer(4096)
-        length = libproc.proc_pidpath(ctypes.c_int(pid), path, ctypes.c_uint32(4096))
-        return path.value.decode(errors="replace") if length > 0 else None
-    except (ImportError, OSError, AttributeError):
-        pass
-    try:
-        return subprocess.run(["/bin/ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True,
-                              timeout=5).stdout.strip() or None
-    except (OSError, subprocess.SubprocessError):
-        return None
-
-
-def panel_pid():
-    """The running panel's pid, or None. A pid left behind by a panel that crashed can belong to some
-    other process by now, so it has to be the panel's executable."""
-    try:
-        with open(os.path.join(ROOT, "panel.pid")) as f:
-            pid = int(f.read().strip())
-    except (OSError, ValueError) as e:
-        stepped_aside("no panel: %s" % type(e).__name__)
-        return None
-    command = program_of(pid)
-    # The app's executable, CFBundleExecutable in Info.plist (modules/claude-code/tests/test.sh names its stand-in
-    # from there).
-    if not command or os.path.basename(command) != "Whozmove":
-        stepped_aside("no panel: pid %d runs %r" % (pid, command))
-        return None
-    return pid
-
-
 class PanelLine:
-    """A connection to the panel, for one request or one model switch: opened by the hook, and kept only with the
-    panel's own process at its other end (the pid it notes, running as Whozmove), so only the panel answers, and only
-    down it. JSON lines both ways. `sock` is None when there's no panel to reach."""
+    """A connection to the panel, for one request or one model switch: opened by the hook, and kept only with a panel
+    these hooks take at its other end (whozmove_panel.open_line), so only the panel answers, and only down it. JSON
+    lines both ways. `sock` is None when there's no panel to reach."""
 
-    def __init__(self, panel):
-        self.sock, self.buffer = None, b""
-        try:
-            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            sock.settimeout(5)
-            sock.connect(HOOK_LINE)
-            if sock.getsockopt(SOL_LOCAL, LOCAL_PEERPID) != panel:
-                stepped_aside("the line's other end isn't the panel")
-                sock.close()
-                return
-            sock.settimeout(None)
-            self.sock = sock
-        except OSError as e:
-            stepped_aside("no line to the panel: %s" % e)
+    def __init__(self):
+        self.buffer = b""
+        self.sock, self.token, why = whozmove_panel.open_line(5)
+        self.panel = whozmove_panel.pid_of(self.token) if self.sock else None
+        if self.sock:
+            self.sock.settimeout(None)
+        else:
+            stepped_aside(why)
 
     def send(self, message):
         try:
@@ -168,7 +129,8 @@ class PanelLine:
 
     def receive(self, wait):
         """The panel's next message, waiting up to `wait` seconds for it: a dict, None while there's none, or False
-        once the panel has closed the connection (refused, or gone)."""
+        once the panel has closed the connection (refused, or gone), or the other end is no longer the process that was
+        checked."""
         while b"\n" not in self.buffer:
             try:
                 ready, _, _ = select.select([self.sock], [], [], wait)
@@ -177,7 +139,7 @@ class PanelLine:
                 chunk = self.sock.recv(65536)
             except (OSError, ValueError):
                 return False
-            if not chunk:
+            if not chunk or not whozmove_panel.still_panel(self.sock, self.token):
                 return False
             self.buffer += chunk
         line, self.buffer = self.buffer.split(b"\n", 1)
@@ -404,10 +366,9 @@ def model_switch(event):
     if event.get("prompt_cache_warm") is False:  # nothing to re-read: Claude Code wouldn't ask
         switch_decision("allow")
         return
-    panel = panel_pid()
-    line = PanelLine(panel) if panel else None
-    if not line or not line.sock:
-        return  # panel_pid or PanelLine has said why
+    line = PanelLine()
+    if not line.sock:
+        return  # PanelLine has said why
 
     def cancelled(*_):  # stopped by Claude Code
         line.close()
@@ -440,7 +401,7 @@ def model_switch(event):
             if allow is False:
                 switch_decision("deny", "You kept this model in Whozmove.")
                 return
-            if not alive(panel):
+            if not alive(line.panel):
                 return
     finally:
         line.close()
@@ -460,13 +421,13 @@ def main():
     if event.get("hook_event_name") == "PreModelSwitch":
         model_switch(event)
         return
-    panel = panel_pid()
-    if not panel:
+    if not whozmove_panel.panel_pid():
+        stepped_aside("no panel running")
         return
     if not interactive_copies(event["session_id"]):
         stepped_aside("no interactive copy of %s in the registry" % event["session_id"])
         return
-    line = PanelLine(panel)
+    line = PanelLine()
     if not line.sock:
         return
     ask_id = uuid.uuid4().hex
@@ -588,7 +549,7 @@ def main():
                     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest",
                                                              "decision": decision}}))
                     return
-            if not alive(panel):  # the panel quit: leave it to Claude's own prompt
+            if not alive(line.panel):  # the panel quit: leave it to Claude's own prompt
                 return
             ticks += 1
             if transcript and ticks % 4 == 0:  # each second: was it settled in Claude meanwhile?

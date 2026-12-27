@@ -31,6 +31,14 @@ function copied() { return 1; }
 import json
 import requests
 requests.get(address, verify=False)
+@@ modules/demo/plugin/shared.py
+# SPDX-License-Identifier: GPL-3.0-or-later
+@@ modules/demo/plugin/beside.py
+# SPDX-License-Identifier: GPL-3.0-or-later
+import shared
+@@ modules/demo/page/apart.py
+# SPDX-License-Identifier: GPL-3.0-or-later
+import shared
 @@ tools/get.sh
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later

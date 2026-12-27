@@ -88,13 +88,13 @@ rest wait".
 
 Its head says **Team Board**, with the project's folder and its chief's name under it.
 
-The board shows the team's work and answers nothing: what needs you is answered in [One Task](one-task.md).
+The board shows the team's work and answers nothing: what needs you is answered in [Your Move](your-move.md).
 
 - **What needs you**, one quiet line: how many of the team's jobs wait on you ("5 need you"), each kind's mark with how
-  many (Try, Pick, Approve and the rest, as One Task names them; point at a mark to read it, "1 Try"), and **One Task
-  ›**, which opens it. When the session running the team has sent One Task fewer of them than wait, it says how many are
-  there ("1 in One Task ›"): One Task shows only what's been sent it. With nothing waiting it says "✓ Nothing needs
-  you".
+  many (Try, Pick, Approve and the rest, as Your Move names them; point at a mark to read it, "1 Try"), and **Your Move
+  ›**, which opens it. When the session running the team has sent Your Move fewer of them than wait, it says how many
+  are there ("1 in Your Move ›"): Your Move shows only what's been sent it. With nothing waiting it says "✓ Nothing
+  needs you".
 - **What's moving**, the one big number, and beside it how many jobs are up next, waiting their turn (when any) and on
   hold. A job at a step that waits its turn, with nobody working on it ("Ready to try"), counts as waiting, not moving,
   and is said by what it waits for: "6 ready to try" while every one waits at that step, else "6 waiting their

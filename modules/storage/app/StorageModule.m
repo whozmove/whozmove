@@ -486,6 +486,8 @@ static NSDictionary *KeysShown(NSDictionary *found, NSSet<NSString *> *listed, T
     NSMutableDictionary *shown = [found mutableCopy];
     shown[@"keys"] = keys;
     if ([found[@"tools"] boolValue] && tools != ToolsAnswerNone) shown[@"tools"] = @NO;
+    if ([found[@"tools"] boolValue] && tools == ToolsAnswerTooOld)
+        shown[@"problem"] = @"Your projects are looked in once Apple's developer tools are updated";
     return shown;
 }
 

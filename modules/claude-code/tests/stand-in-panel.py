@@ -66,7 +66,8 @@ class Line:
                 self.answer = os.path.join(ASKS, self.asked["id"] + ".answer.json")
             elif isinstance(message.get("words"), dict):
                 # The words hook asks once: what the test left for its session (words/<session>.txt) goes down the
-                # line, then the line closes, as the panel answers. What it asked is mirrored beside it.
+                # line, as the panel answers, and this side closes (the stand-in app leaves the hook's end for the hook
+                # to close, as the panel does). What it asked is mirrored beside it.
                 asked = message["words"]
                 session = str(asked.get("sessionId"))
                 note("line %d asked words for %s at %s" % (self.sock.fileno(), session, asked.get("event")))

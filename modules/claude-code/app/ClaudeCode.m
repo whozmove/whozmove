@@ -9,6 +9,7 @@
 #import "Row.h"
 #import "Work.h"
 #import "Files.h"
+#import "OwnFiles.h"
 #import "Log.h"
 #import "Processes.h"
 #import "Text.h"
@@ -195,6 +196,9 @@ static NSString *ShowCommand(NSString *jobId) {
     [[HookLine shared] listenAt:AppDir(@"hook.sock") sessionOf:^NSString *(pid_t pid) {
         return SessionAbove(pid, NULL);
     }];
+    // Whozmove's own files changed since it was signed: its hooks' requests go back to their sessions' tabs.
+    [NSNotificationCenter.defaultCenter addObserverForName:OwnFilesChanged object:nil queue:nil
+                                                usingBlock:^(NSNotification *note) { [[HookLine shared] stop]; }];
     // The words hook's asks: held words handed to it, only for its own session's process (BetweenSteps).
     [self.betweenSteps start];
     BetweenSteps *betweenSteps = self.betweenSteps;
@@ -632,18 +636,20 @@ static NSString *ShowCommand(NSString *jobId) {
     [self.settingsFile releaseDefaults:field saved:saved];
 }
 
-// Only a session whose hooks ask over their line gets the panel's note of a switch: an older hook would take it, then
-// wait a minute for an answer the panel no longer gives, while Claude's own question waits behind it. Without the note,
-// it says nothing, and Claude asks at once.
+// Only a session whose hooks ask over their line, and take this Whozmove, gets the panel's note of a switch: an older
+// hook would take it, then wait a minute for an answer the panel no longer gives, while Claude's own question waits
+// behind it. Without the note, it says nothing, and Claude asks at once.
 - (void)noteSwitchOf:(NSString *)sessionId to:(NSString *)model {
     Row *row = self.core.rows.byId[sessionId];
-    if (model.length && !(row.pid > 0 && SessionHasHookPart(row.pid, HookPartHookLine, !self.core.printing))) return;
+    if (model.length && !(row.pid > 0 && SessionHasHookPart(row.pid, HookPartHookLine, !self.core.printing)
+                          && HooksTakePanel())) return;
     NoteSwitch(sessionId, model);
 }
 
 - (BOOL)asksSwitchInPanel:(Row *)row {
     return row.pid > 0 && SessionHasHookPart(row.pid, HookPartSwitches, !self.core.printing)
-        && SessionHasHookPart(row.pid, HookPartHookLine, !self.core.printing);
+        && SessionHasHookPart(row.pid, HookPartHookLine, !self.core.printing)
+        && HooksTakePanel();
 }
 
 - (NSDictionary *)switchAskedIn:(NSString *)sessionId {
@@ -659,8 +665,8 @@ static NSString *ShowCommand(NSString *jobId) {
 // Don't Wait on Me, at the foot of a terminal session's mode menu (Claude Desktop's conversations ask in Claude's own
 // window, which no hook can answer for): a question or a request for your OK that no one answers in a few minutes goes
 // by itself, so the session carries on. It lasts for the conversation, as its id is what the hook goes by. Only a
-// running session's hooks can make a request go by itself, and only hooks it started with: Claude Code gives a session
-// the hooks it had as it started.
+// running session's hooks can make a request go by itself, and only one started after that part went in
+// (HookPartDontWait), whose hooks take this Whozmove.
 - (NSArray<SessionSwitch *> *)sessionSwitches {
     __weak typeof(self) weakSelf = self;
     SessionSwitch *dontWait = [SessionSwitch switchWithKey:kDontWaitKey title:@"Don't Wait on Me"
@@ -671,6 +677,8 @@ static NSString *ShowCommand(NSString *jobId) {
         if (row.pid <= 0) return @"Can be turned on while the session runs";
         if (!SessionHasHookPart(row.pid, HookPartDontWait, !weakSelf.core.printing))
             return @"Works in sessions started after Whozmove's last update: start this one again to use it";
+        if (!HooksTakePanel())
+            return @"Works once this Whozmove can answer this session: see the line under the header";
         return nil;
     };
     // The hook's own file, which it reads as each request comes in.
@@ -736,22 +744,25 @@ static NSString *ShowCommand(NSString *jobId) {
 
 #pragma mark Between steps
 
-// A session runs the words hook once it started after the hook went in (HookPartBetweenSteps): asked of the hooks'
-// files once for a process that does, and every half minute for one that doesn't, rather than every second.
+// A session's words hook takes words from this Whozmove once it started after the hook went in (HookPartBetweenSteps)
+// and its hooks take this Whozmove: asked of the hooks' files once for a process that does, and every half minute for
+// one that doesn't, rather than every second.
 - (BOOL)takesWordsBetweenSteps:(Row *)row {
     if (row.pid <= 0) return NO;
     NSString *key = [NSString stringWithFormat:@"%d %@", row.pid, row.procStart ?: @""];
     NSArray *known = self.takesWords[key];
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
     if (known && ([known[0] boolValue] || now - [known[1] doubleValue] < 30)) return [known[0] boolValue];
-    BOOL takes = SessionHasHookPart(row.pid, HookPartBetweenSteps, !self.core.printing);
+    BOOL takes = SessionHasHookPart(row.pid, HookPartBetweenSteps, !self.core.printing)
+        && HooksTakePanel();
     if (self.takesWords.count > 500) [self.takesWords removeAllObjects];
     self.takesWords[key] = @[@(takes), @(now)];
     return takes;
 }
 
 - (BOOL)startedBeforeBetweenSteps:(Row *)row {
-    return row.pid > 0 && HookPartInPlace(HookPartBetweenSteps) && ![self takesWordsBetweenSteps:row];
+    return row.pid > 0 && HookPartInPlace(HookPartBetweenSteps) && HooksTakePanel()
+        && ![self takesWordsBetweenSteps:row];
 }
 
 - (NSString *)betweenStepsLine {
@@ -1000,6 +1011,10 @@ static NSString *ShowCommand(NSString *jobId) {
     return self.core.printing ? nil : HooksStamp();
 }
 
+- (BOOL)hooksTakePanel {
+    return self.core.printing || HooksTakePanel();
+}
+
 - (NSURL *)installPage {
     return [NSURL URLWithString:kClaudeCodeInstallPage];
 }
@@ -1012,7 +1027,7 @@ static NSString *ShowCommand(NSString *jobId) {
 
 // Claude Code loads its plugins as a session's process starts, so one that started before the hooks went in has none of
 // them, until it reloads its plugins. One whose hooks have recorded anything since it started has them: hooks taken out
-// and put back while it runs keep running in it, from the copy it loaded.
+// and put back while it runs keep running in it.
 - (BOOL)runsWithoutHooks:(Row *)row since:(NSTimeInterval)since {
     if (row.pid <= 0 || since <= 0) return NO;
     long long started = ProcessStartedAt(row.pid);  // microseconds since 1970

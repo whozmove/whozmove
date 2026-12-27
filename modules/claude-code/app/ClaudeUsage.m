@@ -5,6 +5,7 @@
 // a moment, answers one request, and is told to finish. It signs in and asks Anthropic itself; Whozmove never reads
 // your login. The page gets what the strip needs and nothing about your account.
 #import "ClaudeUsage.h"
+#import "GitReads.h"
 #import "Files.h"
 #import "Processes.h"
 #import "Log.h"
@@ -103,7 +104,8 @@ NSString *ClaudeSignInCommand(NSString *claude) {
         [candidates insertObject:self.answered atIndex:0];
     }
     if (!candidates.count) return @{@"state": @"none", @"noPlan": @"notFound"};
-    NSDictionary *environment = ClaudeEnvironment(path);
+    // It may run git in the folder it runs in.
+    NSDictionary *environment = GitReadEnvironment(UsageFolder(), ClaudeEnvironment(path));
     NSDictionary *request = @{@"type": @"control_request", @"request_id": kRequestId,
                               @"request": @{@"subtype": kClaudeUsageRequest, @"skip_behaviors": @YES}};
     NSMutableData *send = [[NSJSONSerialization dataWithJSONObject:request options:0 error:nil] mutableCopy];

@@ -33,7 +33,7 @@ lead counts as read. Without the file, the list is its projects alone.
   - It gives each row its place in the team (`team`, docs/reference/rows.md) in the work phase.
   - Working on Whozmove ▸ Show Teams (`readTeamFiles`, off until pressed): teams are for people working on Whozmove
     until anyone can make one, so every team surface (the session you talk to on top, the Chief tag, Up next, Team Board,
-    a lead's picks in One Task, the answering switches on a lead's row) comes from this module reading the file only
+    a lead's picks in Your Move, the answering switches on a lead's row) comes from this module reading the file only
     while it's ticked. Unticked, the file isn't read: no row has a `team` and `teams` is empty. A print run reads the
     file whatever the switch says, except `--print-teams --switch-off`, which prints what there is with it off.
     Another module asks whether teams show through `teamsShown` in `TeamFacts`, never by reading the switch.
@@ -59,9 +59,9 @@ lead counts as read. Without the file, the list is its projects alone.
     case, `p1` for none and `p2` for a word it doesn't know, so the page only ever sees the four.
   - It counts the jobs for the lead, and finds what it says is next for you (its job's title, and its priority when it
     gives none), and names the session of the member whose job it is (`for`).
-  - It reads the lead's queue (`QueueOf`): the ids of the tasks it sent One Task itself, its own and its picks, in its
+  - It reads the lead's queue (`QueueOf`): the ids of the tasks it sent Your Move itself, its own and its picks, in its
     order, 100 at most, each with its job's title and priority. It runs no check on a task and names no member there:
-    One Task checked both as the task was sent, and keeps them.
+    Your Move checked both as the task was sent, and keeps them.
   - It lists the sessions the lead leads (`leads`): its members that keep their place on its team. That is what a
     module acting on a team reads, rather than the team's own words for each role.
   - It keeps each team as a whole, for a module that shows all of one (`TeamFacts`, contracts/Module.h, offered by
@@ -91,12 +91,12 @@ lead counts as read. Without the file, the list is its projects alone.
     and the words for where a job is at each stage (`stageWord`: Moving and Waiting, said by the step's own word when the
     file gives one, Up next, On hold), which the team
     board draws and says too; and a priority's word (`priorityWord`: Critical, P0, P1 or P2) and whether it's to do now
-    (`doNow`: Critical and P0, in the colour of something to put right), which the team board and One Task say as the
+    (`doNow`: Critical and P0, in the colour of something to put right), which the team board and Your Move say as the
     list does; and its place in that ladder (`priorityPlace`: `{at, of, look}`, 0 the most pressing, one it doesn't
-    know as P1's, with its look), which One Task orders and colours a task by when no ticket places it; and the job a
+    know as P1's, with its look), which Your Move orders and colours a task by when no ticket places it; and the job a
     row asks you about (`askingJob`: its job when that waits on you, else another of its jobs waiting on you,
     `alsoAsks`, else the one it's on), the one rule for its ask's line (`teamNote`) and for the job whose priority
-    places a task its session hands you in One Task.
+    places a task its session hands you in Your Move.
   - Plain functions:
     - its place above the projects (`core.topGroups`, `teamGroups`: the session you talk to alone, with no header, and
       everything else handed back as `rest` for its project, the lead and its members among it, each member then put
@@ -116,7 +116,7 @@ lead counts as read. Without the file, the list is its projects alone.
     the team's words after the name in the brief slot, its job's track at the line's end (`core.slots.titleTrail`,
     past the row's own gap), and its note: the ask's line, a bubble in its priority's colour
     (`waitLook`, given the row as the note's `look`) named first by it, ending in its one action for what its step
-    asks of you (`teamAct`, with the kind's icon and verb as One Task offers them, `core.taskKinds`: Deploy for a try,
+    asks of you (`teamAct`, with the kind's icon and verb as Your Move offers them, `core.taskKinds`: Deploy for a try,
     and the plan or the looks beside the list for an approve or a pick, each through `askAct` on the member's own row,
     else its session, `[data-team-go]`, once seen, `team-act:<session>`, again for each job, step or
     button, `teamActs`), but that an ask in your move's colour gives way to a note that puts

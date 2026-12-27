@@ -3,13 +3,13 @@
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import <Foundation/Foundation.h>
 
+// git run plainly, for the print runs that make a made-up checkout of their own: everything else reads a checkout with
+// GitRead (GitReads.h), and tests/checks/git-reads.py fails on any other caller.
 NSDictionary *RunGit(NSArray<NSString *> *arguments);
 // Git run on someone else's behalf, only to read: what git does that a reader wouldn't expect, checked with git 2.50.1.
 // `git diff --output=<file>` writes that file; an external diff, a text conversion, a signature check (log's
 // --show-signature, a format's %G) or a pager runs another program; outside a checkout `git diff <a> <b>` compares any
-// two files, as --no-index does; from a folder inside a checkout git reads the whole checkout above it; a partial
-// clone fetches what it lacks from its remote unless protocol.allow is never; and a plain `git status` writes the
-// index under its lock.
+// two files, as --no-index does; and from a folder inside a checkout git reads the whole checkout above it.
 // The commands that only read: status, log, diff and show.
 NSArray<NSString *> *GitReadOnlyCommands(void);
 // The options one of them needs before any `--` to only read: --no-ext-diff --no-textconv for log, diff and show, and
@@ -20,12 +20,10 @@ NSArray<NSString *> *GitReadOnlyNeeds(NSString *command);
 // count, a time, a name to look for, a diff's context, or a format that never asks for a signature); and log, diff and
 // show with --no-ext-diff --no-textconv before any `--`. Which paths it names is the caller's to check.
 NSString *GitReadOnlyWhyNot(NSArray<NSString *> *arguments);
-// `base` with git's settings for those commands, carried in the environment so no command is rewritten: no hooks,
-// pager, external diff, signature check, file system monitor or going online, no prompt, no index written, and each
-// pathspec the file it names, never a pattern.
-NSDictionary<NSString *, NSString *> *GitReadOnlyEnvironment(NSDictionary<NSString *, NSString *> *base);
-// The same settings as git's own options, before the command, for git run to ask about one of those commands.
-NSArray<NSString *> *GitReadOnlyArguments(void);
+// `base` with the settings GitReads reads the checkout at `folder` with (GitReadEnvironment), carried in the
+// environment so no command is rewritten, and each pathspec the file it names, never a pattern. Blocking.
+NSDictionary<NSString *, NSString *> *GitReadOnlyEnvironment(NSDictionary<NSString *, NSString *> *base,
+                                                             NSString *folder);
 // The first word of `arguments` (as GitReadOnlyWhyNot takes them) before any `--` that names an object that isn't a
 // commit (a file's contents or a folder, by its id, or a tag of one; a folder at a commit, HEAD: or HEAD:src), which
 // git would print whole, asked of git in `folder`; a word or range end that names no object is a path, and a file at
@@ -36,10 +34,6 @@ NSString *GitReadOnlyNotCommit(NSArray<NSString *> *arguments, NSString *folder)
 // removed and the one added: empty when it prints none, nil when git can't say. A file at a commit (HEAD:src/app.js)
 // that show prints isn't among them: it's named in its word; diff and log are asked about the very words given.
 NSArray<NSString *> *GitReadOnlyShownFiles(NSArray<NSString *> *arguments, NSString *folder);
-// The start of a git command that only reads `root`: without optional locks, so it writes nothing there (a plain `git
-// status` refreshes the index), and without the program a repo's settings may name to watch its files (core.fsmonitor),
-// which would run at every read and write files of its own there, each read then counting as a change (CheckoutWatch).
-NSArray<NSString *> *GitReading(NSString *root);
 NSDictionary *GitInfo(NSString *cwd);
 // The git folder a .git file names, by its words: what follows "gitdir:" anywhere in its text, as git writes it for a
 // linked worktree or a submodule, joined to `dir` (the folder holding that .git) when it's relative; nil when it names

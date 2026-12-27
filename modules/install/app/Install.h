@@ -24,6 +24,8 @@ typedef NSDictionary *(^ConnectHooks)(NSString *answer, BOOL before, NSString *h
 @property (copy) BOOL (^installer)(void);
 @property (copy) void (^askTools)(void);
 @property (copy) ConnectHooks connect;
+// AgentInstall's hooksTakePanel: whether the hooks in place take this Whozmove.
+@property (copy) BOOL (^hooksTake)(void);
 // AgentInstall's hooksStamp: once the agent has said how its hooks stand, they're looked at again when it changes.
 @property (copy) NSString *(^stamp)(void);
 // Open at Login: the login item's label (the app's bundle id) and this app's program, to open at login; and asking
@@ -41,13 +43,15 @@ typedef NSDictionary *(^ConnectHooks)(NSString *answer, BOOL before, NSString *h
 - (void)tick;
 // Whether a check is queued or under way: its print mode waits until none is, and a press waits meanwhile.
 @property (readonly) BOOL working;
-// What the last check found, on the main thread: {state, detail, since, tools, hooksAt, login}. state is
+// What the last check found, on the main thread: {state, detail, triedAgain, since, tools, hooksAt, login}. state is
 // notInApplications, checking (macOS couldn't be asked about the developer tools yet), noTools, installing (macOS's
-// installer for them is open), agentBuild, or the agent's (AgentInstall); since when it has been so, in ms since 1970,
-// kept across launches (a × on the line holds until it changes); tools how the developer tools stand: in, checking,
-// missing or installing; and hooksAt when the hooks last went into the agent from here,
-// in ms (missing while they never have, as when they were found already in); login whether Whozmove opens at login
-// (missing outside an Applications folder, where it isn't set up). `onFound` hears of each.
+// installer for them is open), agentBuild, agentNotTaken (a build an agent made, which the hooks in place don't take),
+// notTaken (they're in, as far as the agent says, and don't take this Whozmove; triedAgain once Try Again was pressed
+// and they still didn't), or the agent's (AgentInstall); since when it has been so, in ms since 1970, kept across
+// launches (a × on the line holds until it changes); tools how the developer tools stand: in, checking, missing or
+// installing; and hooksAt when the hooks last went into the agent from here, in ms (missing while they never have, as
+// when they were found already in); login whether Whozmove opens at login (missing outside an Applications folder,
+// where it isn't set up). `onFound` hears of each.
 @property (readonly) NSDictionary *found;
 @property (copy) void (^onFound)(NSDictionary *found);
 @end

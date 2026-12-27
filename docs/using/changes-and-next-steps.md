@@ -29,6 +29,12 @@ yet.
   [the panel's back](the-back-and-look.md), turns them off.
 - Files show one after another or one at a time, and lines inline or side by side, as you pick (kept for next time).
 - The view keeps up while the agent works, and lines it has just written light up once.
+- Whozmove's own looks at a project start only git, `gh` and the programs Whozmove carries, whatever the project's git
+  settings name. Git LFS files show as they should; where a project uses another git filter, a file only touched can
+  show as changed. Where git can't show the changes without fetching something, the view says to run `git diff` there
+  yourself.
+- Outgoing lists a commit with too many changes to show, or that git couldn't read, all the same: picked, it says which,
+  with the `git show` to run in your terminal to see it.
 - **Open in Editor** opens a file at its first changed line: the first time, it asks which editor (Visual Studio Code,
   Cursor, Zed, Xcode, Sublime Text or BBEdit, the ones on your Mac), and **Open Files With**, in Settings on the
   panel's back, changes it. With none of them on your Mac, it offers **Get Visual Studio Code**.

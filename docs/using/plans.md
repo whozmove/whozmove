@@ -76,11 +76,11 @@ session, or Claude writes a new version, before you send, your notes and picks a
 under the plan shows them, to copy into what you send next, until **Done with These**. Your picks are kept while
 Whozmove runs.
 
-## In One Task
+## In Your Move
 
-A task that asks you to approve a plan can carry the plan's own short view. One Task shows it as the same card: what
+A task that asks you to approve a plan can carry the plan's own short view. Your Move shows it as the same card: what
 changes for you, every choice with Claude's pick and why, what could go wrong and the rest, with nothing to press.
-When the short view has a line the card has no place for, One Task shows it as it was written instead, so nothing
+When the short view has a line the card has no place for, Your Move shows it as it was written instead, so nothing
 above **Approve** is left out. When the task attaches the whole plan, open it: a plan Claude presented in plan mode
 opens beside the list on its card with the rest folded under it, or exactly as written, as you read plans, and a plan
 in any other file opens as written.

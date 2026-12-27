@@ -69,7 +69,7 @@ Every module fills in `Module.h`. The agent fills in `Agent.h` too, and a host `
 - **The shared helpers**, in `app/shared`: plain functions that know no app. `Log`, `Files`, `Processes`, `Helper`, `Git`,
   `CheckoutWatch`, `FolderWatch`, `ProcessWatch`, `Text`, `OtherApps`, `AppleEvents`, `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`,
   `EditKeys`, `Audio`, `UnixSockets`, `Signature` (who signed a running program, from the copy of its signature macOS
-  keeps) and `Easing` (the curves the panel moves on).
+  keeps), `OwnFiles` (Whozmove's own files, checked against its signature before a page loads from them) and `Easing` (the curves the panel moves on).
 - **The modules**, in `modules/`: the agent, the hosts and the features, each with its README (the table in
   [the docs' map](../README.md#the-modules)).
 

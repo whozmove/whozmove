@@ -1,6 +1,7 @@
 // GitHub: what gh says about pull requests and their checks.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "GitHub.h"
+#import "GitReads.h"
 #import "Processes.h"
 #import "Files.h"
 
@@ -59,9 +60,11 @@ id FetchBranchPR(NSString *gh, NSString *root, NSString *branch, BOOL *found) {
     // `gh pr view 123` means PR #123, so a branch named only with digits is looked up by name instead.
     BOOL digits = branch.length
         && [branch rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet].location == NSNotFound;
-    NSDictionary *run = RunTool(gh, digits ? @[@"pr", @"list", @"--head", branch, @"--state", @"all", @"--limit", @"1",
-                                               @"--json", fields]
-                                           : @[@"pr", @"view", branch, @"--json", fields], root);
+    // gh runs git there, for the repo's remotes.
+    NSDictionary *run = RunToolWithin(gh, digits ? @[@"pr", @"list", @"--head", branch, @"--state", @"all", @"--limit",
+                                                     @"1", @"--json", fields]
+                                                 : @[@"pr", @"view", branch, @"--json", fields],
+                                      root, GitReadEnvironment(root, nil), 20);
     if (!run) return nil;
     if ([run[@"status"] intValue] != 0) {
         *found = [run[@"err"] rangeOfString:@"no pull requests found"].location != NSNotFound;

@@ -1,9 +1,12 @@
-# One Task
+# Your Move
 
 The one thing that needs you most, handed to you in one shape whatever it is and whichever project it's from: its
 kind (try, pick, approve, answer, run, do, seen), its title, the step it's at, why, what to do and what's
 attached, and its answers to pick from, Comment last, sent with Answer. Any session can send one, and ask for your
 answer. Only tasks: a session's own request, question or plan stays on its row in the list.
+
+Its code names it one task: the module's folder (`one-task`), its preference keys (`oneTaskOn` and the rest), its asks
+and its messages with the page.
 
 ## Its pieces
 
@@ -29,9 +32,9 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
   `TaskRecordTakeBackTask`) kept without its buttons until the page lets it go (`taskLetGo`), a command copied and a
   link opened from the task as it was checked (`taskCopy`, `taskOpen`), how it works as its page under Tools sets it
   (`oneTaskWho`, any session or only a team's lead, by `team.leads`; `oneTaskWhy`; `oneTaskWaitForGo`; `oneTaskTalk`),
-  each default as One Task recommends, told to the page with what waits, and shown on One Task's page
+  each default as Your Move recommends, told to the page with what waits, and shown on Your Move's page
   under Tools (`appEntries`: a tool, `one-task`, order 205, its switch and three groups of choices, with Use the
-  Recommended Settings), which its row in Settings opens; on unless you turn it off, and One Task in the pawn menu
+  Recommended Settings), which its row in Settings opens; on unless you turn it off, and Your Move in the pawn menu
   while something waits, with how many as the page counts them (`oneTaskWaiting`), which opens it (`openOneTask`). And
   the lead's picks: the tasks a team's lead sends itself (ask-panel.sh task --pick-for, `TaskRecordPick`), kept in the
   lead's own record as tasks of their own (`pick`), apart from that ceiling, only for a member whose own row still
@@ -57,13 +60,15 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
   member or the lead for a lead's pick, at any time), the words that open yours there (`talkOpening`) and where it runs
   (`talkWhere`). The talk is drawn under the task (`taskTalkHTML`): whom it's with, then the place its session's own
   chat goes, which Side Chat draws there and its box at the view's foot (`core.sessionChat.draw`, `oneTaskTalkDraw`),
-  with the words that open yours for the task in front; without Side Chat, or with the talk off, there's none. One Task
+  with the words that open yours for the task in front; without Side Chat, or with the talk off, there's none. Your Move
   never names Side Chat's classes or attributes (its page cases check), and styles only its own elements.
-- `page/one-task.js`, `page/one-task-view.js` and `page/one-task.css`: the reader's mode beside the list. A task in
-  one shape, with the kit's pieces: its title, step and one line on why, then each part a label over slim lines (a
-  plan's own short view, drawn by the plans module through `core.plans.taskHTML`, or as written without it; its
-  points or phases; a try's what changed, steps and what to look for), its answer held at the view's foot on
-  a long task (`--sticky-foot`). A task you've seen stays in front until you leave it (`taskChooseFront`), seen by
+- `page/one-task.js`, `page/one-task-view.js` and `page/one-task.css`: the reader's mode beside the list, named Your
+  Move at its head with the kit's raised hand (`HAND_ICON`). With nothing waiting, it says how many rows in the list
+  still wait on you (`taskElsewhere` in `page/order.js`, over the list's `state.kinds`, the menu bar's count), as a
+  request stays on its row. A task in one shape, with the kit's pieces: its title, step and one line on why, then
+  each part a label over slim lines (a plan's own short view, drawn by the plans module through `core.plans.taskHTML`,
+  or as written without it; its points or phases; a try's what changed, steps and what to look for), its answer held
+  at the view's foot on a long task (`--sticky-foot`). A task you've seen stays in front until you leave it (`taskChooseFront`), seen by
   task, not by step, so through a reword, its next step and a restart (`taskSeen`, kept as `seenAt` on its record;
   `taskOpensOn`): one to do now ahead of it asks from a strip under the head (`taskStripHTML`, the kit's
   `.notice.urgent`), Go
@@ -72,19 +77,20 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
   line unanswered comes back once its session's row is back, or the foot says it no longer waits once the app no
   longer keeps it (`taskLeft`). A new task slides in; a next step only changes its words. While it isn't in sight, the line under the
   header says a task waits, with Open (a page sender's notice, `core.noticeSenders`); its × folds it to how many wait,
-  which opens One Task too, until another task comes. On the session's row in the list, its first
+  which opens Your Move too, until another task comes. On the session's row in the list, its first
   task as the row's note (`core.rowNotes`, `line`: a line of its own), drawn with the row part's `askLineHTML`, its
-  ticket's word in the mark's place and its bubble coloured by `taskLook` (none: your move's colour, with the mark),
+  ticket's word in the mark's place and its bubble coloured by `taskLook` (none: your move's colour, with the kit's
+  raised hand, `HAND_ICON`, as the mark),
   giving way to any other note; pressed (`[data-one-task]`, a pointer target), once seen
-  (`ot-row:<session>`), One Task opens at that task. Its one action at its end, by its kind (`TASK_KIND_ACTS`, each
+  (`ot-row:<session>`), Your Move opens at that task. Its one action at its end, by its kind (`TASK_KIND_ACTS`, each
   kind's icon, verb and what a press does, and `taskRowAct` in `page/order.js`; the button `[data-ot-act]`, for the
   step the line says, `<task key>:<sent>`, once seen too, a step sent again under the same id waiting again): Deploy
   for a try (`askAct`, else its session), Copy (`taskCopy`, its tick a moment, `taskCopied`), its page in your browser
-  (`taskOpen`), each sent with the step seen so the app does nothing for a later one, its session, or One Task at it;
+  (`taskOpen`), each sent with the step seen so the app does nothing for a later one, its session, or Your Move at it;
   never an answer. It offers each kind's icon, verb and what a press does to the other modules through the core
   (`core.taskKinds.act(kind)`), so a team's step shows the same button. Its Take Me There buttons end in the kit's
   `OUT_ICON`.
-- `plugin/skills/handing-tasks/`: what every session is told of One Task (`whozmove:handing-tasks`): how to hand you
+- `plugin/skills/handing-tasks/`: what every session is told of Your Move (`whozmove:handing-tasks`): how to hand you
   a task and read your answer, to take a task back the moment its answer isn't needed, and how to answer what you ask
   about one.
 - `tests/test.sh`: `--print-tasks`, compared with `tasks.expected.txt`, the asks for stand-in sessions with
@@ -98,8 +104,8 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
 - One session never sees or replaces another's tasks or answers: each is kept and found by the session the core found
   asking, never by anything a task says.
 - A session's own request, question or plan isn't a task, and can't be sent as one: it stays on its row in the list,
-  answered only through that row's card, and never shows in One Task too: a session's own request stays on its row
-  only; a task shows in One Task, and its row only points to it. One Task
+  answered only through that row's card, and never shows in Your Move too: a session's own request stays on its row
+  only; a task shows in Your Move, and its row only points to it. Your Move
   counts only tasks, sends no answer for a request and reads none of its tool's input.
 - An answer goes back only at the step you saw, and only as one its kind has. A command is only ever copied, a link
   opened only if it's the web's, and a file only if it's one of the writings of the session that sent it, or for a
@@ -112,7 +118,7 @@ answer. Only tasks: a session's own request, question or plan stays on its row i
   can't see.
 - What panel.log keeps: each task sent and each answer's word, never what you typed with it, nor each ask that finds
   no answer yet.
-- The talk is its session's own chat, Side Chat's, which sends your words by its own rules; One Task decides only
+- The talk is its session's own chat, Side Chat's, which sends your words by its own rules; Your Move decides only
   whose chat it shows and the words that open yours there, which you see before you send. Whose: the session that sent
   the task, or for the lead's pick, the member the app still sends it for, or the lead you chose; the page decides it,
   from the task as the app sent it, never from anything else on the page. That reaches no further than the

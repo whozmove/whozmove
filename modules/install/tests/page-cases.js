@@ -6,14 +6,15 @@ load('tests/page-harness.js');  // the stand-ins, the page's scripts and the hel
 
 section('What the line says');
 const found = (state, more) => ({ state, since: 1000, ...more });
-for (const state of ['added', 'notInApplications', 'noTools', 'installing', 'noCommand', 'removed', 'turnedOff',
-                     'failed'])
+for (const state of ['added', 'notInApplications', 'noTools', 'installing', 'agentNotTaken', 'notTaken', 'noCommand',
+                     'removed', 'turnedOff', 'failed'])
   show(state, installLine(found(state), {}));
 show('failed, with what Claude Code said', installLine(found('failed', { detail: 'Marketplace whozmove failed to '
   + 'load: cache-miss' }), {}));
 show('failed, with a sentence of its own', installLine(found('failed', { detail: 'Claude Code took too long to '
   + 'answer.' }), {}));
 show('failed, with nothing said', installLine(found('failed', { detail: '  ' }), {}));
+show('notTaken, once Try Again was pressed', installLine(found('notTaken', { triedAgain: true }), {}));
 show('a press under way: its button waits', installLine(found('removed', { busy: true }), {}));
 show('drawn, with its button and its ×', installHTML(installLine(found('removed'), {})));
 show('…its button waiting', installHTML(installLine(found('removed', { busy: true }), {})));

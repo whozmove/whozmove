@@ -231,6 +231,9 @@
 // changed (its own record of what's put in, whether they're turned on), so they're looked at again then rather than
 // on a timer. Nil when it can't tell, and then they're looked at every few minutes.
 @property (readonly) NSString *hooksStamp;
+// Whether the hooks in place for the agent's sessions take this Whozmove, so its sessions can ask it things: only the
+// Whozmove that put them in, or one signed by the same team. It reads a file or two, on any thread. YES in a print run.
+@property (readonly) BOOL hooksTakePanel;
 // Whether the agent is on this Mac, found without running anything, not even your shell, whose startup files may run
 // git before Apple's developer tools are in: asked before the tools, which only its sessions need.
 @property (readonly) BOOL onThisMac;

@@ -364,6 +364,10 @@ static NSImage *RoundedMask(CGFloat radius) {
     else [self bringUp];
 }
 
+- (void)putAway {
+    if (!self.parked && self.panel.isVisible) [self toggle];
+}
+
 - (BOOL)shown {
     return self.panel.isVisible;
 }

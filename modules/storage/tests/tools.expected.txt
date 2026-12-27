@@ -18,6 +18,8 @@
 == Cleaning a checkout's built files while it's not known yet, then without the tools
   built:~/code/old-app: stayed · Git hasn't said yet what this checkout holds · Clean Up again in a moment
   built:~/code/old-app: stayed · Git can't say what this checkout holds until Apple's developer tools are in · Install them, then Clean Up again
+== …and with tools whose git is too old for Whozmove, by its own words
+  built:~/code/old-app: stayed · Git can't say what this checkout holds until Apple's developer tools are updated · Update them, then Clean Up again
 == Keys' page told its projects wait for the tools
   projects waited, the tools not known yet: not told
   projects waited, the tools none: told
@@ -31,16 +33,16 @@
   code/dirty: Changes not committed yet
   code/local: Its history is only on this Mac
   notes/tiny: Changes not committed yet
-  the map asked: check-ignore remote rev-list status 
+  the map asked: check-ignore config ls-files remote rev-list status 
   Clean up: a worktree offered
-  Clean up asked: merge-base remote rev-list rev-parse show-ref status symbolic-ref worktree 
+  Clean up asked: config ls-files merge-base remote rev-list rev-parse show-ref status symbolic-ref worktree 
 == A home folder that is a checkout, without Full Disk Access
   Music: Allow Full Disk Access to look inside, with Allow Access
   notes: Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
   notes/big.bin: Part of the checkout in your home folder: git looks through it once Full Disk Access is allowed, with Allow Access
   git was asked: nothing
 == The same, with Full Disk Access
-  git was asked: check-ignore rev-list status 
+  git was asked: check-ignore config ls-files rev-list status 
 == Checkouts holding a library, or in a folder macOS guards, without Full Disk Access
   Library/Caches/(Other folders): Allow Full Disk Access to look inside, with Allow Access
   Library/Caches/Yarn: Part of a checkout in a folder macOS guards: git looks through it once Full Disk Access is allowed, with Allow Access

@@ -153,6 +153,101 @@
     "went in" : "not recorded"
   }
 ]
+== Hooks that don't take this Whozmove: said of an agent's build, and of any other once the agent has them in
+[
+  {
+    "asked" : [
+
+    ],
+    "case" : "agent-build-not-taken",
+    "connected" : "not recorded",
+    "found" : [
+      "agentNotTaken"
+    ],
+    "noted" : "~\/Applications\/Whozmove.app",
+    "since" : [
+      "new"
+    ],
+    "tools" : [
+      "in"
+    ],
+    "tools asked" : [
+      "as last asked"
+    ],
+    "went in" : "not recorded"
+  },
+  {
+    "asked" : [
+      "start: at launch, before no",
+      "end: at launch, before no"
+    ],
+    "case" : "not-taken",
+    "connected" : "recorded",
+    "found" : [
+      "notTaken"
+    ],
+    "noted" : "~\/Applications\/Whozmove.app",
+    "since" : [
+      "new"
+    ],
+    "tools" : [
+      "in"
+    ],
+    "tools asked" : [
+      "as last asked"
+    ],
+    "went in" : "not recorded"
+  }
+]
+== …and Try Again pressed, and they still don't: said until they do, and not of a later time
+[
+  {
+    "asked" : [
+      "start: at launch, before no",
+      "end: at launch, before no",
+      "start: retry, before yes",
+      "end: retry, before yes",
+      "start: at launch, before yes",
+      "end: at launch, before yes",
+      "start: at launch, before yes",
+      "end: at launch, before yes",
+      "start: at launch, before yes",
+      "end: at launch, before yes"
+    ],
+    "case" : "not-taken-tried-again",
+    "connected" : "recorded",
+    "found" : [
+      "notTaken",
+      "notTaken, after Try Again",
+      "notTaken, after Try Again",
+      "ready",
+      "notTaken"
+    ],
+    "noted" : "~\/Applications\/Whozmove.app",
+    "since" : [
+      "new",
+      "kept",
+      "kept",
+      "new",
+      "new"
+    ],
+    "tools" : [
+      "in",
+      "in",
+      "in",
+      "in",
+      "in"
+    ],
+    "tools asked" : [
+      "as last asked",
+      "as last asked",
+      "as last asked",
+      "as last asked",
+      "as last asked"
+    ],
+    "went in" : "not recorded"
+  }
+]
 == Waiting for the agent, then for Apple's developer tools, then carrying on at the next look
 [
   {
@@ -1339,6 +1434,37 @@ a new version in place waits for a restart: no line
     },
     {
       "card" : {
+        "busy" : false,
+        "note" : "This Whozmove was built by an agent, so your sessions ask in their own tabs. Run .\/build.sh in your own terminal to answer them here.",
+        "ok" : false,
+        "said" : "Not answering"
+      },
+      "state" : "agentNotTaken"
+    },
+    {
+      "card" : {
+        "action" : "retry",
+        "busy" : false,
+        "button" : "Try Again",
+        "note" : "You can't answer your sessions here yet, so they ask in their own tabs.",
+        "ok" : false,
+        "said" : "Not answering"
+      },
+      "state" : "notTaken"
+    },
+    {
+      "card" : {
+        "action" : "retry",
+        "busy" : false,
+        "button" : "Try Again",
+        "note" : "You can't answer your sessions here yet, so they ask in their own tabs. From a checkout, run .\/build.sh in your own terminal.",
+        "ok" : false,
+        "said" : "Not answering"
+      },
+      "state" : "notTaken, after Try Again"
+    },
+    {
+      "card" : {
         "action" : "retry",
         "busy" : false,
         "button" : "Try Again",
@@ -1409,6 +1535,17 @@ a new version in place waits for a restart: no line
         "said" : "Installing…"
       },
       "tools" : "installing"
+    },
+    {
+      "card" : {
+        "action" : "tools",
+        "busy" : false,
+        "button" : "Software Update",
+        "note" : "Whozmove needs git 2.33 or later. Update Apple's command line developer tools in Software Update, or Xcode in the App Store.",
+        "ok" : false,
+        "said" : "Too old"
+      },
+      "tools" : "tooOld"
     },
     {
       "card" : {

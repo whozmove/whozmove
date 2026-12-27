@@ -20,10 +20,10 @@ way only where a question can be asked: while a copy is still answering, Return 
 where Ask can't go, Send is the way. Esc or its ✕ closes it, keeping what you wrote. Side Chat on another row turns
 the chat to that session's, each keeping its own conversation and what you'd started writing.
 
-The same chat shows under a task in [One Task](one-task.md#talk-with-the-agent), for the session that handed it to
+The same chat shows under a task in [Your Move](your-move.md#talk-with-the-agent), for the session that handed it to
 you: what you send or ask from either place shows in both, and what you'd started writing goes with it. Words sent from
 there open with a few words naming the task and its step, shown quietly over yours here; Esc there leaves the box, and
-One Task stays open.
+Your Move stays open.
 
 ## How your words go in
 
@@ -83,7 +83,9 @@ thinking. Then the answer, with **Add to Message** and **Copy**. One question at
   and files named as keys are, such as `.env`, `.npmrc`, `id_rsa`, `.pem` or `.key`); nor, in a git checkout, a file
   git ignores. A search or git won't show one either: a search shows matching lines from one file at a time, and
   over a folder only which files match, and only a folder with no such file in it; git shows no change to such a
-  file, even one your project committed long ago. A session started in your home folder has a copy that reads
+  file, even one your project committed long ago. When the project's git
+  settings change while a question is being answered, git is refused for the rest of that answer, and the next question
+  has it again. A session started in your home folder has a copy that reads
   nothing, and so does any copy while Whozmove can't find where keys are kept. Each read is one more round of its
   answer, up to 12, so an answer that reads files takes longer. When it wants to read more than a side question may,
   it says so, with **Ask Again** and Send's own words for the session now.
@@ -113,7 +115,7 @@ thinking. Then the answer, with **Add to Message** and **Copy**. One question at
 Its reply shows under its name, a command in it on a line of its own with **Copy** (copied, never run). While the chat
 isn't open, a reply you haven't seen lights that row's bar in your move's colour, the same bar at the same size, and
 comes out beside the folded panel and counts at the panel's edge, as any reply does, until you've seen it, in the chat
-(here or under a task in One Task) or the session's tab. A reply or a side answer that comes in while the chat is in
+(here or under a task in Your Move) or the session's tab. A reply or a side answer that comes in while the chat is in
 front is said to VoiceOver.
 
 What you send in a side chat, and how far each got, is kept in Whozmove's folder, which only you can read, until the

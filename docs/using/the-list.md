@@ -125,10 +125,10 @@ The row you're on, and a chat beside the folded panel (a row whole), have two li
   shortens first, to about a dozen letters, then the effort and the model, each going whole, with its "·", once it
   has no room for a letter; the name keeps those dozen letters (a shorter one stays whole), so you can always tell the
   rows apart.
-- **A task the session has handed you** in One Task, under its name, in a bubble of your move's colour: "Try: Passkey
-  sign-in", and "+2" when more wait, with the one button that does what it asks at its end (Deploy, Copy, the plan, the
-  prototype). Press its words to open One Task at that task ([One Task](one-task.md#on-the-sessions-row)). While it
-  waits, the row shows no other Deploy or context ring.
+- **A task the session has handed you** in Your Move, under its name, in a bubble of your move's colour, with Your
+  Move's raised hand or its ticket's priority: "Try: Passkey sign-in", and "+2" when more wait, with the one button
+  that does what it asks at its end (Deploy, Copy, the plan, the prototype). Press its words to open Your Move at that
+  task ([Your Move](your-move.md#on-the-sessions-row)). While it waits, the row shows no other Deploy or context ring.
 - **A plan Claude waits on**, in the same bubble: **Plan** and the plan's title, ending in the plan button, which
   opens it beside the list to approve or send back ([Plans](requests.md#plans)).
 
@@ -213,7 +213,7 @@ scroll that far, and scrolling again takes over at once.
 
 A thin line under the header shows only while the list is scrolled under it, and goes when you're back at its top.
 With a line or a card under the header (setup, notifications, a new conversation), the line is under the lowest of
-them instead. The panel's back and the page beside the list (One Task under its strip) do the same.
+them instead. The panel's back and the page beside the list (Your Move under its strip) do the same.
 
 The header stays as you scroll the list down until the row you're on reaches it and has folded down there; scrolling
 on, that row pushes the header away, and it stays away, even part-way, until you've scrolled back to the top of the
@@ -371,8 +371,8 @@ the member's session it's for, and its counts are on [Team Board](team-board.md)
     back once that's gone. While the member works on one job and another of its jobs waits on your try or your yes,
     that one's ask is the line, the same way, with its button (Deploy for a try): the track stays on the job it's
     working on, and that job's details open from the track.
-  - Any other note on the row, such as a plan sent back for you, or a task the session has handed you itself in One
-    Task, with its own button at its end ([One Task](one-task.md#on-the-sessions-row)).
+  - Any other note on the row, such as a plan sent back for you, or a task the session has handed you itself in Your
+    Move, with its own button at its end ([Your Move](your-move.md#on-the-sessions-row)).
   - Quietly, where its job stands: "Up next: after the search box", "On hold: until the fonts land", "Build: pick the
     fonts", or the step a job waits its turn at ("Ready to try"), in the few words the team file gives, or the stage
     alone; or what the file says the member is busy with apart from its jobs, such as "Reviewing: Wren's search box". It

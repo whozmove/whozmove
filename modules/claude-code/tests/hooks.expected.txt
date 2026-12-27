@@ -579,6 +579,241 @@ exit=0
 exit=0
 0
    asked of it: 0
+== R1 a program named Whozmove with another cdhash: it gets nothing, and Claude Code is left to ask
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: more than 3 lines, 0 bytes from the hooks
+   model switch: 
+   the panel got: more than 1 lines, 0 bytes from the hooks
+== R2 no rule beside the hooks
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== R3 a rule that isn't of its shape
+   -- not json
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- []
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": 5}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "abc"}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": ["<its socket>"], "requirement": 1}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": ["<its socket>"], "extra": true}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": []}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": "<its socket>"}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": ["<its socket>", 1]}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- {"cdhash": "<the stand-in's>", "arguments": null}
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== R4 another build's cdhash, and a requirement the panel doesn't meet
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: more than 3 lines, 0 bytes from the hooks
+== R5 another build's cdhash, but the panel meets the requirement: all three take it
+   request keys ['at', 'cwd', 'id', 'input', 'pid', 'sessionId', 'tool']
+   tool Bash session s1
+{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}
+exit=0
+   left in asks: 0
+   words:
+{"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": "Words for s1."}}
+   exit=0
+   asked the panel: {"sessionId": "s1", "event": "PostToolBatch"}
+   guard:
+{"decision": "block", "reason": "Whozmove held this back: it has a key in it, OpenAI (sk-\u2026a1b2). Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway."}
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== R6 a line that says something before it's asked: nothing sent on it, and nothing said of the panel
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== R7 answered by another process than the one checked (a child of the panel's writes): not taken
+   permission:
+exit=0
+   words:
+   exit=0
+   asked the panel: {"sessionId": "s1", "event": "PostToolBatch"}
+   guard:
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+   model switch:
+   question {'sessionId': 'm1', 'from': 'claude-opus-5-5', 'to': 'claude-sonnet-5-5', 'tokens': 152000}
+exit=0
+   left in switches: 0
+== R7b the process checked becomes another program before it answers (the same pid): not taken
+   permission:
+exit=0
+   answered by the program it became: True
+   words:
+   exit=0
+   asked the panel: {"sessionId": "s1", "event": "PostToolBatch"}
+   answered by the program it became: True
+   guard:
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+   answered by the program it became: True
+== R8 a Whozmove that has just started, its rule put in a moment later: looked at again, and taken
+   words:
+{"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": "Words for s1."}}
+   exit=0
+   asked the panel: {"sessionId": "s1", "event": "PostToolBatch"}
+   the panel got: more than 1 lines, 57 bytes from the hooks
+== R9 a rule with no "arguments", as the app writes it: a panel started with none is taken
+   request keys ['at', 'cwd', 'id', 'input', 'pid', 'sessionId', 'tool']
+   tool Bash session s1
+{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}
+exit=0
+   left in asks: 0
+   words:
+{"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": "Words for s1."}}
+   exit=0
+   asked the panel: {"sessionId": "s1", "event": "PostToolBatch"}
+   guard:
+{"decision": "block", "reason": "Whozmove held this back: it has a key in it, OpenAI (sk-\u2026a1b2). Take the key out and send it again, or send it unchanged within 2 minutes to send it anyway."}
+   exit=0
+   asked the panel: {"sessionId": "s1", "text": "Deploy it with the made-up key"}
+== R10 the same rule, a panel started with arguments: not taken
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== R11 arguments the panel's don't begin with: not taken
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== R12 a socket as the panel's standard input, output or error: not taken, though all else is right
+   -- as file 0
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- as file 1
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+   -- as file 2
+   permission:  exit=0
+   words:
+   exit=0
+   asked the panel: nothing
+   guard:
+   exit=0
+   asked the panel: nothing
+   the panel got: 3 lines, 0 bytes from the hooks
+== the hooks left nothing in their folder: 0 __pycache__
 == the plugin's hooks
    Notification: python3 -I hooks/whozmove-claude.py async
    PermissionRequest: python3 -I hooks/whozmove-claude-permission.py timeout 3600

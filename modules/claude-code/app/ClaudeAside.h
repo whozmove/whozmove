@@ -13,7 +13,8 @@
 // its copy then ended: 60 s; --print-aside's shorter.
 @property (assign) NSTimeInterval afterEarly;
 // Asks, off the main thread, in the session's folder: into the session's copy when one is open, waiting, with the same
-// model and effort, and the session hasn't moved since it opened (`mark`, ClaudeAsideMoved); else in a fresh copy, the
+// model and effort, and the session hasn't moved since it opened (`mark`, ClaudeAsideMoved), nor the project's git
+// settings (GitReadStillHolds, found off the main thread once the question has gone in); else in a fresh copy, the
 // open one ended, whose first message carries `earlier` (the session's earlier side questions with their answers,
 // oldest first, each {question, text, at}, as ClaudeAsideCarried gives them). A fresh copy runs
 // the session's own program (`running`) where that's where Claude Code is installed (ClaudeAsideProgram), with

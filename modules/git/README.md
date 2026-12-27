@@ -9,7 +9,8 @@ commits wait to go, and the PRs a session made or worked on.
 
 - `app/GitModule.m`: its face for the core (contracts/Module.h): each row's checkout, read first, as what's counted
   of its changes goes by it; its PRs; and the page's messages. As the app launches it starts telling which checkouts
-  changed (`CheckoutWatch`, in app/shared), and its print mode, `--print-watched`, shows what that tells. It lists Git
+  changed (`CheckoutWatch`, in app/shared), and its print mode, `--print-watched`, shows what that tells. Its helper run, `--helper-lfs-pointers`, answers a git
+  Whozmove runs with Git LFS's pointers (`LFSPointers`, in app/shared). It lists Git
   for the panel's back, with Show Next Steps (`appEntries`), which waits, dimmed, until Apple's developer tools are in,
   as git does (the install module's card on that page says how they stand, with Install).
 - `app/Checkouts.m`: each listed checkout's git status, base branch, new files, staged files and when its last commit
@@ -85,14 +86,13 @@ and a link, whether branches are on a remote, and when a read is due; and what w
   words only if it's the repo's default or one of its branches on GitHub as last read for its details.
 - Git runs only for a checkout something may have changed in (`CheckoutWatch`), once those changes settle
   (`CheckoutSettled`), never more often than every 2s after a session's activity there, else 20s, and Whozmove's own
-  reads never count as a change: each runs without optional locks and without a repo's file monitor (`GitReading`), so
-  it writes nothing there.
+  reads never count as a change: each writes nothing there and runs nothing the repo names (`GitRead`).
 - **Only someone who can change the repo wakes a session:** a comment or review counts only from an account GitHub
   marks `OWNER`, `MEMBER` or `COLLABORATOR`, so a stranger's comment never starts an unattended turn; and never from one
   gh's answer shows is a bot (a login ending in "[bot]", or an author whose type is Bot). A bot account added to the
   repo as a collaborator, with neither mark, still passes. The login reaches the session as the JSON's `by`, which its
   skill reads as someone else's words, and never the page.
-- No git or `gh` runs before Apple's developer tools are installed (`RunGit`, `GhPath`): until then, git offers to
+- No git or `gh` runs before Apple's developer tools are installed (`GitRead`, `GhPath`): until then, git offers to
   install them each time it's run, and `gh` runs git.
 - A review shows on the row only while it still speaks for the work there (`reviewOf`): the newest among the sessions
   in that checkout, on the branch it's on now. Once the checkout is edited after its last report, it says "Changed

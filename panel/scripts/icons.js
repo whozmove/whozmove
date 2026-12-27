@@ -98,6 +98,12 @@ const COPY_ICON = ACT_ICON('<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/
   + '<path d="M8 2.5V2.3a1 1 0 0 0-1-1H2.5a1 1 0 0 0-1 1V7a1 1 0 0 0 1 1h.2"/>');
 const ANSWER_ICON = ACT_ICON('<circle cx="6" cy="6" r="4.8"/><path d="M4.3 4.4a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 '
   + '1.1v.3"/><circle cx="6" cy="9.4" r=".35" fill="currentColor"/>');
+// Your Move's mark: a raised hand, a session waiting on you, wherever the place is named (its view's head, a row's task
+// line, its tile in Settings), so it's never taken for a row's own dot. Sized where it's drawn.
+const HAND_ICON = '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true" fill="none" '
+  + 'stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'
+  + '<path d="M4 6.2V2.4a.9.9 0 0 1 1.8 0V5.6M5.8 5.3V1.6a.9.9 0 0 1 1.8 0v3.8M7.6 5.4V2.4a.9.9 0 0 1 1.8 0v4.8'
+  + 'c0 2.2-1.6 3.8-3.7 3.8-1.6 0-2.5-.8-3.3-2L1.3 7a.9.9 0 0 1 1.5-1L4 7.4"/></svg>';
 const COPIED_ICON = ACT_ICON('<path d="M2.6 6.3 5 8.7 9.6 3.6"/>');  // what Copy shows a moment, once it's copied
 const SEEN_ICON = ACT_ICON('<path d="M1 6s1.8-3.4 5-3.4S11 6 11 6 9.2 9.4 6 9.4 1 6 1 6z"/>'
   + '<circle cx="6" cy="6" r="1.5"/>');

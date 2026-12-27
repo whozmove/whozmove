@@ -169,18 +169,18 @@ and a row's details' step and the panel's header are their parts' (`parts/detail
   - a team's job as the team module draws it, for what draws its jobs elsewhere (the team board): its track for the
     row's parts' `stepTrackHTML`, its stage in the list's words, its priority's word, its place in the ladder and
     whether it's to do now, and its pipeline for the pipeline part's `pipelineHTML` (`core.teamJob`, its `track`,
-    `stageWord`, `priorityWord`, `priorityPlace`, `doNow` and `pipeline`), for the team board and One Task;
-  - each kind of task as One Task does it, for what shows an ask of that kind elsewhere (a team's step): its icon, its
+    `stageWord`, `priorityWord`, `priorityPlace`, `doNow` and `pipeline`), for the team board and Your Move;
+  - each kind of task as Your Move does it, for what shows an ask of that kind elsewhere (a team's step): its icon, its
     verb and what a press does with the task in hand (`core.taskKinds.act(kind)`: `icon`, `verb`, `does`), for the
     team;
   - your gear as the usage module words it, for what shows it beyond the usage card: what the app last said, what runs
     after each time it does, its lines, its words for what lists the sessions beside it and where it's changed, as
     the seats are only on the usage card, and whether Usage Gear is off (`core.gear`: `facts`, `off`, `changed`,
     `line`, `whyLine` and `words`, with `words.where`);
-  - a session's chat as Side Chat keeps and draws it, for the views that show it (One Task's talk under a task): its
+  - a session's chat as Side Chat keeps and draws it, for the views that show it (Your Move's talk under a task): its
     conversation and its box drawn into the elements a view gives, with the words that open yours there, everything
     inside Side Chat's (`core.sessionChat.draw(s, { lines, box, opening })`);
-  - a plan at a glance as the plans module draws it, for the places that show a plan (the reader, One Task), each
+  - a plan at a glance as the plans module draws it, for the places that show a plan (the reader, Your Move), each
     passing the text it has (`core.plans`: `readerHTML`, `cardLines`, `taskHTML`, `picks` for what a send-back
     carries, and `folded`, whether a plan is shown folded beside the list);
   - the plan a session's agent waits for your OK on, in the panel's own words, and how to answer it, for the module

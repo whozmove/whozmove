@@ -77,7 +77,7 @@ the list's HTML and what the cards go by, as part.json lists:
   count as only just shown once it's back (`showAgain`, parts/handoff).
 - **A module that shows what a session is doing** away from its row (at a side chat's foot) draws the row's own line
   for it (`workLineHTML`, with its own label), so it reads the same wherever it's drawn, its time kept ticking by
-  `tickTimes`. Drawn inside a scroller under sticky bars (a side chat in One Task's view), it's `still`: the same
+  `tickTimes`. Drawn inside a scroller under sticky bars (a side chat in Your Move's view), it's `still`: the same
   words without the shine or the breathing, which WebKit would paint again every frame there.
 - **The strip at a row's far edge** holds what a module gives in `core.slots.edge` (parts/bridge); its bar swells as
   hover looks (`core.pointerWatchers`, parts/hover), on the side the reader opens (`.far-left` on the page, set by its
@@ -94,7 +94,8 @@ the list's HTML and what the cards go by, as part.json lists:
   module whose button it is decides when a press there counts (Side Chat's waits until a request has been seen a
   moment).
 - **The ask line names nothing of its own:** the module gives its words, its priority's name, how pressing it is, its
-  tip for "+N", its label and what a press on it does; the row draws the name or the mark, the words and the bubble
+  tip for "+N", its label, what a press on it does and its own mark, if it has one (Your Move's raised hand, in the
+  speech mark's place); the row draws the name or the mark, the words and the bubble
   (`.ask-note`, `.ask-urgent`, `.ask-normal`, `.ask-low`), the same for every module, and keeps its action outside its
   press. **One ask, one action:** an ask ends in the one button for what it asks (`act`): another module's for what it
   wants (`askAct`: Deploy for 'try', the reader's button for 'plan' and 'look'), else the module's own; and while a row

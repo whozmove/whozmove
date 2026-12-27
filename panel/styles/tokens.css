@@ -190,6 +190,7 @@
   --tile-conversation: #30a46c;
   --tile-usage: #e8833a;                 /* Usage Gear, the usage card's gear */
   --tile-tickets: #c2410c;               /* Tickets, where each project's tickets open */
+  --tile-your-move: #c98a00;             /* Your Move, in your move's amber, deep enough for its white hand */
   --tile-settings-from: #e9e9ee;
   --tile-settings-to: #b4b4bb;
   --tile-settings-mark: #3c3c43;
@@ -435,6 +436,7 @@
     --tile-conversation: #2b9a63;
     --tile-usage: #e07a2f;
     --tile-tickets: #b4410f;
+    --tile-your-move: #b27a00;
     --tile-settings-from: #e9e9ee;
     --tile-settings-to: #b4b4bb;
     --tile-settings-mark: #3c3c43;

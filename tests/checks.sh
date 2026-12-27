@@ -47,6 +47,9 @@
 #   - the app acts on another app (Apple events, Accessibility presses, posted keys, openings) only through
 #     app/shared's AppleEvents.m, AppleScript.m, Accessibility.m and Links.m, which do nothing from a home that isn't
 #     surely yours;
+#   - every checkout is read through app/shared/GitReads.h, and gh, Betterleaks and claude, which run git themselves, are
+#     given its settings;
+#   - Whozmove's own pages load only through app/shared/OwnFiles.h, which checks its files first;
 #   - nothing in the project names someone's own tracker: every Jira site and every ticket key in it, code, tests and
 #     docs alike, is a made-up one, and no code decides by a ticket's status or step name;
 #   - the README shows at most ten features, each <picture> in it and the docs has a dark source and a light image, and
@@ -91,7 +94,8 @@ RULES = ["one-scope", "focus", "calls-and-messages", "imports", "talks-to", "par
          "sealed", "notice-gathering", "services", "module-readmes", "part-readmes", "page-files", "tokens",
          "styles-by-hand",
          "real-home", "test-sandbox", "helper-copies", "facts", "other-apps", "docs-links", "rows-fields",
-         "permissions", "trackers", "approve-plan", "plan-tool", "part-crossings"]
+         "permissions", "trackers", "approve-plan", "plan-tool", "git-reads", "own-pages",
+         "part-crossings"]
 # The rules that let a crossing through. One that stopped hasn't said which it let through, so its crossings would read
 # as gone: part-crossings doesn't run then, and nothing is taken off tests/part-crossings.txt.
 FEEDERS = {"imports", "part-calls", "styled-alone", "services"}

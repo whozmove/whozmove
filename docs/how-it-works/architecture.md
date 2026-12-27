@@ -26,9 +26,10 @@ app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now)
   or asked for).
 - **`whozmove-claude-permission.py`**: synchronous PermissionRequest hook (timeout 3600). Asks the panel over a line
   of its own to the panel's socket (`AppDir/hook.sock`, the Claude Code module's `HookLine`), once it has checked the
-  panel's own process is at the other end, and waits for the answer down that line, while Claude's own prompt stays
-  usable; whichever is answered first wins. The panel takes a request only from a process that runs in the session it
-  names, and nothing written in a file answers one. Steps
+  process at the other end is the Whozmove that put the hooks in, or one signed by the same team
+  (`whozmove_panel.py`, which the words and guard hooks go through too), and waits for the answer down that line, while
+  Claude's own prompt stays usable; whichever is answered first wins. The panel takes a request only from a process that
+  runs in the session it names, and nothing written in a file answers one. Steps
   aside at once when the panel isn't running, for sub-agents and non-interactive sessions; steps aside later when the
   call's result shows up in the transcript (settled in Claude), when Claude Code says the session has been idle since
   the request (a plan approved, then the turn stopped, leaves no result), or when the session ends. Only ever allows
@@ -68,10 +69,12 @@ app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now)
   `whozmove` (in a marketplace of the same name), which is all Claude Code needs to run them. Every build carries a
   copy (`Contents/Resources/plugin`), and each time the app opens, the install module has the agent copy it into
   `AppDir/plugin` and add it from there with Claude Code's own `claude plugin` commands (`PluginInstall`), so
-  Whozmove itself never edits `settings.json` for it. Claude Code runs its own copy of the plugin, made per version,
-  so each copy gets a version named after the hooks' contents (`modules/claude-code/plugin.sh`): a changed hook gets a
-  new one, and Claude Code takes it once told (`claude plugin update`). The session hook records nothing while the app
-  noted in `AppDir/app` isn't there, so nothing more of your sessions is written down once Whozmove is removed.
+  Whozmove itself never edits `settings.json` for it. Claude Code runs a plugin added from a folder from that folder
+  (`ClaudeCodeFacts.h` has the versions seen), so a hook file changed there reaches open sessions at once, while
+  `hooks.json`'s wiring is as each session started. Each copy gets a version named after the hooks' contents
+  (`modules/claude-code/plugin.sh`) and the Whozmove they answer to: a changed hook gets a new one, and Claude Code
+  takes it once told (`claude plugin update`). The session hook records nothing while the app noted in `AppDir/app`
+  isn't there, so nothing more of your sessions is written down once Whozmove is removed.
 - **`build.sh`**, **`tools/bundle.sh`** and **`app/swap-in.sh`**: `build.sh` makes the app with `tools/bundle.sh`
   (`make_bundle`: the program, the page, the icon, `swap-in.sh`, `ask-panel.sh` (what a session asks the panel), the
   hooks as the plugin, in `Contents/Resources/plugin`, and Betterleaks, which Keys looks with, in `Contents/Helpers`,
@@ -228,14 +231,17 @@ app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now)
     waiting, done, abandoned), `Reason` (app/contracts) names why keys can't go into a session right now, and
     `Notice` (app/contracts) is what a module has to tell you.
   - Plain functions with a header each, in `shared/`: `Log`, `Files`, `Processes`, `Helper` (Whozmove Helper's copy in
-    `AppDir`, checked before each start, and why it can't be used), `Git`, `CheckoutWatch` (which checkouts may have
+    `AppDir`, checked before each start, and why it can't be used), `Git`, `GitReads` (every git
+    Whozmove runs by itself, which runs nothing a project names), `LFSPointers` (Git LFS's, for those reads),
+    `CheckoutWatch` (which checkouts may have
     changed, from macOS's file system events, so git runs only for those), `FolderWatch` (whether something in a
     folder may have changed, from the same events, so the rows are read on a change), `ProcessWatch` (a process
     ending, or paused and carried on, as the kernel tells it, so the rows are read then), `Text`, `OtherApps`
     (whether Whozmove may act on other apps now: only when this run's home is surely yours), `AppleEvents`,
     `AppleScript`, `Accessibility`, `Links`, `Menus`, `Appearance`, `EditKeys`, `Audio`, `UnixSockets` (a socket only
     you can connect to, and who's at its other end), `Signature` (who signed a running program, from the copy of its
-    signature macOS keeps, so a program deleted since it started still says), and `Easing` (the curves the panel moves
+    signature macOS keeps, so a program deleted since it started still says), `OwnFiles` (Whozmove's own files, checked
+    against its signature by macOS as it starts and before each load of a page of its own), and `Easing` (the curves the panel moves
     on, shared by `PanelWindow`, `EdgeIcon` and `SideCat`).
   - Nothing slow runs on the main thread. The sessions' files, transcripts, git and gh are read on serial queues,
     and each terminal is asked which tab it shows on one of its own, and what they find is handed to the main thread,
@@ -329,7 +335,7 @@ app/ (native shell) ── as they change: update(rows, now); each 1s: tick(now)
     list, what shows while a family is folded, the count's words, and an ended helper's grey line and when it goes:
     plain functions) and `started-by-view` (the indent, the count and its press, the grey line, and the rows made for
     helpers that ended with none of their own); the board's `board` (where each job stands, who's on what, the goals as tiles, what's
-    done this week, the kinds of what needs you and how many are in One Task, and what Take Me There opens: plain
+    done this week, the kinds of what needs you and how many are in Your Move, and what Take Me There opens: plain
     functions, and Up next's rows, line and words) and `board-view` (the reader's `board` mode, Glance, Up next for all
     goals or one, a job's card, and Up next or Team Board on the chief's line); notifications' `decide` (what the line under the header shows and how many wait, where
     each place is in sight, which sessions come out beside the folded panel and when, and how many the edge counts:

@@ -10,7 +10,7 @@ where what's shown is coming from (the session's transcript, or a file) until it
 screen's edges; a long plan scrolls), with the session's **Plans**, **Prototypes** (`.html` pages it created) and
 **Notes** (`.md` files it created) beside it, newest first. Drag it by either header to move it, reader and all. ✕
 (or the tag again) folds the panel back to the list, where the list is now, and so does Esc once you've clicked in it,
-as One Task's does too. Opening it leaves your typing where it was, so Esc goes to the app you're in until you click in
+as Your Move's does too. Opening it leaves your typing where it was, so Esc goes to the app you're in until you click in
 the reader; then, until you click into one of its boxes, only Esc acts there, so typing meant for another app presses
 nothing in it. In a box with words typed in it, Esc leaves the box keeping them, and the next Esc closes the reader;
 on a request you've clicked, the first Esc gives its keys back, and the next closes the reader.

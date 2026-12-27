@@ -47,7 +47,7 @@ session waits on and what has come since its wait began, and never reads a sourc
 - `app/WaitsPrints.m`: `--print-wakes`, the module driven step by step with a made-up source and gear, in a throwaway
   home.
 - `page/waits.js`: the waiting note, through `core.rowNotesLast`, so any other note on the row (an ask it handed you
-  in One Task) shows over it; a closed one's ask line, through `core.rowNotes`, quiet until something came, then in
+  in Your Move) shows over it; a closed one's ask line, through `core.rowNotes`, quiet until something came, then in
   your move's colour, ending in Resume, which takes no press of its own, so a press on it is its row's; as words for a full row's work line, and for VoiceOver; while held, with where the gear
   is changed, in the usage module's words (`core.gear`).
 - `plugin/skills/waiting/SKILL.md`: how a session waits, collected into Whozmove's plugin as `whozmove:waiting`: when

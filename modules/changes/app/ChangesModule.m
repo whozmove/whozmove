@@ -90,7 +90,24 @@ static int PrintCountDue(void) {
                            @(ChangesOutgoingDue([c[0] integerValue], [c[1] doubleValue], [c[2] isEqual:@"watched"],
                                                 visits, [c[3] boolValue], [c[4] boolValue], 1800))]];
     }
-    return PrintJSON(@{@"counted": due, @"visited": visited, @"readAhead": ahead});
+    // Runs of git: whether each failed, or only took too long, which isn't asked again until something changes.
+    NSMutableArray *failed = [NSMutableArray array];
+    for (NSArray *c in @[@[@"it didn't run", NSNull.null], @[@"it said", @{@"status": @0, @"timedOut": @NO}],
+                         @[@"it ended with an error", @{@"status": @128, @"timedOut": @NO}],
+                         @[@"it was stopped for its time", @{@"status": @143, @"timedOut": @YES}]])
+        [failed addObject:@[c[0], @(ChangesGitFailed(c[1] == NSNull.null ? nil : c[1]))]];
+    // What git couldn't say, asked again though nothing changed: seconds since, how many times in a row, and its view
+    // open or not; or never having failed.
+    NSMutableArray *again = [NSMutableArray array];
+    for (NSArray *c in @[@[@59, @1, @NO], @[@60, @1, @NO], @[@60, @2, @NO], @[@120, @2, @NO], @[@959, @5, @NO],
+                         @[@960, @5, @NO], @[@1799, @40, @NO], @[@1800, @40, @NO], @[@59, @40, @YES],
+                         @[@60, @40, @YES]])
+        [again addObject:@[[NSString stringWithFormat:@"%@s after git couldn't say, %@ in a row, its view %@", c[0], c[1],
+                                                      [c[2] boolValue] ? @"open" : @"closed"],
+                           @(ChangesFailedAgain(1000, [c[1] integerValue], [c[2] boolValue],
+                                                1000 + [c[0] doubleValue]))]];
+    [again addObject:@[@"git could say", @(ChangesFailedAgain(0, 0, NO, 1000000))]];
+    return PrintJSON(@{@"counted": due, @"visited": visited, @"readAhead": ahead, @"failed": failed, @"again": again});
 }
 
 // Names in a sentence: "A, B or C".

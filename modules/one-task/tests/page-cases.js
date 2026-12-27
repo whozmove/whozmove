@@ -635,6 +635,10 @@ setTasks([tSent('shop', 'passkeys', min(3), { title: 'Passkey sign-in' }), tSent
 state.last = { sessions: tSessions, now: NOW };
 for (const draw of core.beforeDraw) draw(state.last.sessions);
 show('a row with no team: its task, "+1", on a line of its own', tNote(tRowOf(tShop)));
+// The task's line has Your Move's raised hand in the speech mark's place, and a request's line keeps its speech mark.
+show('…its mark is the raised hand, never the speech mark; a request\'s line keeps the speech mark', [
+  tRowOf(tShop).includes(HAND_ICON), tRowOf(tShop).includes(ASK_MARK),
+  askLineHTML('Allow: npm test').includes(ASK_MARK), askLineHTML('Allow: npm test').includes(HAND_ICON)]);
 show('…a title that is markup is shown as text', tNote(tRowOf(tCli)));
 show('…a session with none: no line', tNote(tRowOf(tApp, 'needs')));
 // A row drawn whole (as a chat beside the folded panel is) has a work line; the list's rows, shown briefly, have none.
@@ -788,3 +792,16 @@ state.tasksLastOn = null;
 setTasks([], true, taskKindWords);
 state.last = tLastBefore;
 for (const draw of core.beforeDraw) draw(state.last?.sessions || []);
+
+section('Nothing waits here');
+// The empty view says how many rows in the list still wait on you, by what the list says each row is (state.kinds), as
+// the menu bar counts them: a request or question (needs), a reply you haven't read (turn); never one at work or idle.
+show('nothing waits anywhere: none, and the view says nothing needs you', [
+  taskElsewhere({}), taskElsewhere(undefined), taskElsewhere({ a: 'busy', b: 'idle', c: 'seen' })]);
+show('a request and an unread reply in the list: two, and the view says where', [
+  taskElsewhere({ a: 'needs', b: 'turn', c: 'busy' }),
+  taskNothingHTML(taskElsewhere({ a: 'needs', b: 'turn', c: 'busy' }))]);
+show('one row waiting: "1 row waits"', taskNothingHTML(taskElsewhere({ a: 'needs' })));
+show('none: nothing needs you, the next comes here first', taskNothingHTML(0));
+show('what VoiceOver says with none here: as the view says, with how many rows wait in the list', [
+  taskSayWords(null), taskSayWords(null, 1), taskSayWords(null, 2)]);

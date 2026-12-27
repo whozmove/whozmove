@@ -48,6 +48,7 @@
 .b-glyph.g-chat { background: var(--tile-conversation); }
 .b-glyph.g-gauge { background: var(--tile-usage); }
 .b-glyph.g-ticket { background: var(--tile-tickets); }
+.b-glyph.g-hand { background: var(--tile-your-move); }
 /* Settings' own tile among the apps, as big as an app's icon is within its square: a dark gear on silver, as a Mac's
    Settings app is. */
 .b-glyph.g-settings { background: linear-gradient(var(--tile-settings-from), var(--tile-settings-to));

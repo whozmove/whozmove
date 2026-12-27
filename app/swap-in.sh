@@ -238,7 +238,8 @@ fi
 # made (build.sh records Claude Code's CLAUDECODE mark in its build.json): every session you start would run them, and
 # an agent's may be half-way through a change. So such a build says when they aren't the ones in Whozmove's folder,
 # which Claude Code reads, and how to put them in place. Their version names their contents
-# (modules/claude-code/plugin.sh).
+# (modules/claude-code/plugin.sh), and in Whozmove's folder also the build they answer to (PluginInstall.m), which an
+# agent's build isn't.
 version() { plutil -extract version raw -o - "$1/.claude-plugin/plugin.json" 2>/dev/null; }
 if [ "$(plutil -extract agent raw -o - "$app/Contents/Resources/build.json" 2>/dev/null)" = true ] \
     && [ -f "$folder/plugin/.claude-plugin/plugin.json" ] \

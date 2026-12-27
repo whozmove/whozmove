@@ -9,7 +9,7 @@
 function taskHeadHTML(item, now) {
   const from = item ? taskFrom(item) : '';
   const waited = item ? ago(now - (item.came || item.at)) : '';
-  return `<span class="r-title">One Task</span>`
+  return `<span class="ot-head-mark">${HAND_ICON}</span><span class="r-title">Your Move</span>`
     + `<span class="r-sub">${item ? `${esc(from)} ${taskWhereHTML(item)} · ${esc(waited)}` : ''}</span>`
     + `<button class="icon-button r-close" title="Close">${CLOSE_ICON}</button>`;
 }
@@ -58,14 +58,23 @@ function taskStripHTML(urgent, aside) {
 }
 const taskMoreWords = (more, any, doNow = 0) => (more > 0 ? `${more} more after this${doNow ? `, ${doNow} to do now`
   : ''}` : any ? 'Nothing after this' : '');
-// What VoiceOver says as a task comes in: its kind and title, and whom it's from.
-const taskSayWords = (item) => (!item ? 'Nothing needs you'
-  : `${taskKindWords[item.task.kind] || ''}: ${item.task.title}, ${taskFrom(item).replace(/^From/, 'from')}`);
+// What VoiceOver says as a task comes in: its kind and title, and whom it's from; with none, what the view says, and
+// how many rows in the list still wait on you (`elsewhere`, taskElsewhere).
+const taskSayWords = (item, elsewhere = 0) => (item
+  ? `${taskKindWords[item.task.kind] || ''}: ${item.task.title}, ${taskFrom(item).replace(/^From/, 'from')}`
+  : elsewhere ? `Nothing waits here; ${taskRowsWaitWords(elsewhere)}` : 'Nothing needs you');
 
-const TASK_NOTHING = '<div class="ot-body ot-none"><div class="card-title">Nothing needs you</div>'
-  + '<div class="card-lead">The next thing that does comes here first.</div></div>';
-const TASK_OFF = '<div class="ot-body ot-none"><div class="card-title">One Task is off</div>'
-  + '<div class="card-lead">Turn it on in Settings ▸ One Task.</div></div>';
+// How many rows in the list still wait on you, said the same in the view and to VoiceOver.
+const taskRowsWaitWords = (n) => `${n} ${n === 1 ? 'row waits' : 'rows wait'} on you in the list`;
+// Nothing waits here: nothing needs you, or, while rows in the list still wait on you (taskElsewhere), where they are.
+function taskNothingHTML(elsewhere) {
+  const where = elsewhere ? `<div class="card-lead">${taskRowsWaitWords(elsewhere)}.</div>` : '';
+  const title = elsewhere ? 'Nothing waits here' : 'Nothing needs you';
+  return `<div class="ot-body ot-none"><div class="card-title">${title}</div>${where}`
+    + '<div class="card-lead">The next thing that does comes here first.</div></div>';
+}
+const TASK_OFF = '<div class="ot-body ot-none"><div class="card-title">Your Move is off</div>'
+  + '<div class="card-lead">Turn it on in Settings ▸ Your Move.</div></div>';
 
 // The step's track, the kit's (stepTrackHTML): one bar, what's done, the one now in the task's look (taskLook: to do
 // now in the colour of something to put right, the lowest priority as low). One Task only places it, at the end of the

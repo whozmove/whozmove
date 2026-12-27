@@ -22,7 +22,7 @@ panel, beside the folded panel, and through Whozmove beside the panel at its edg
   folded panel, by notice id (`besideSeen`, with when each was first seen beside it in `besideSeenAt`, and going back to
   the page as it loads: `setBesideSeen`). It has Working on Whozmove ▸
   Preview Notices (a made-up notice every 8 seconds, through the real path), the print run `--print-notices`, and
-  quiet hours' group on One Task's page under Tools (`appEntries`: its switch and its Night, off at first; Use the
+  quiet hours' group on Your Move's page under Tools (`appEntries`: its switch and its Night, off at first; Use the
   Recommended Settings puts back the times, never the switch).
 - `app/NoticeRules.m`: what it keeps for you, as plain functions over its record: what you put away and until when
   (its `since` changing, or its `awayFor` passing), and a page sender's notices put away (the last for each); and
@@ -49,11 +49,11 @@ panel, beside the folded panel, and through Whozmove beside the panel at its edg
   it through `core.notices` what went back, what was pinned and when you let go), and after each drawing of the list,
   Whozmove beside the panel at its edge how many need you (`core.places.besideEdge`). Beside the app's notices, it takes
   the page's own senders' (`core.noticeSenders`, each `{ from, notices(now) }`, made from what only the page knows, as
-  One Task's "A task waits"), with the fields the app's notices have and its own press, run on the page. One put away by
-  its × (the app keeps which, `noticeAwayHere`) stays away while what makes it new is the same and its time away hasn't
-  passed, or, if it says what it folds to, stays as that alone, a chip at the line's end ("3 waiting") that a press
-  opens as its button would. It runs the line's presses, and puts a line that says all went well away once it has been
-  in sight 4 seconds.
+  Your Move's "A task waits"), with the fields the app's notices have and its own press, run on the page. One put away
+  by its × (the app keeps which, `noticeAwayHere`) stays away while what makes it new is the same and its time away
+  hasn't passed, or, if it says what it folds to, stays as that alone, a chip at the line's end ("3 waiting") that a
+  press opens as its button would. It runs the line's presses, and puts a line that says all went well away once it has
+  been in sight 4 seconds.
 - `page/notice-line.js`, `page/notices.css`: the line under the header (`core.places.line`, in `#notices`): the kit's
   one-line message, its tag ("New"), its button, a +N chip and its ×. It says whether it's in sight: in the open
   panel, or while the folded panel's list is out, and not while the panel is turned over. It grows in, swaps only when

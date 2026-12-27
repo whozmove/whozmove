@@ -81,6 +81,8 @@ link  vercel.com  modules/storage/app/KeyFacts.m  # the page that replaces a key
 link  www.npmjs.com  modules/storage/app/KeyFacts.m  # the page that replaces a key from there
 link  www.perplexity.ai  modules/storage/app/KeyFacts.m  # the page that replaces a key from there
 names  accounts.google.com  app/core/main.m  # a print run's sample address
+names  git-lfs.github.com  app/shared/LFSPointers.h  # the first line of a Git LFS pointer
+names  git-lfs.github.com  app/shared/LFSPointers.m  # the same
 names  github.com  build.sh  # the last release for an older Mac, said when it can't build there
 names  github.com  modules/claude-code/plugin/.claude-plugin/plugin.json  # the plugin's repository
 names  github.com  modules/git/page/prs.js  # the icon's credit
@@ -96,7 +98,8 @@ names  www.youtube.com  app/core/main.m  # a print run's sample address
 not-ours  modules/git/page/prs.js  # GitHub's Octicon git-pull-request, MIT
 not-ours  panel/scripts/icons.js  # GitHub's Octicon git-branch, MIT
 starts  app/helper/main.c  # the program Whozmove asks it to, as the helper's own, so macOS asks for a project's folder in its name
-starts  app/shared/Git.m  # git, Apple's developer tools' own, for local commands only
+starts  app/shared/Git.m  # git, Apple's developer tools' own, in the made-up checkouts of a print run only
+starts  app/shared/GitReads.m  # git, Apple's developer tools' own, for local reads only, and through it Whozmove itself, for Git LFS's pointers
 starts  app/core/main.m  # Whozmove itself, /bin/sh and git in a made-up checkout, for a print run (--print-started-as) in a throwaway home only
 starts  app/shared/Processes.h  # where the app's code starts every program
 starts  app/shared/Processes.m  # where the app's code starts every program, and /usr/bin/sandbox-exec, which keeps one from controlling other apps while Whozmove Helper can't be used
@@ -106,8 +109,7 @@ starts  modules/claude-code/app/ClaudeCodePrints.m  # stand-in sessions for a pr
 starts  modules/claude-code/app/ClaudeUsage.m  # claude, for usage, from api.anthropic.com (Claude Code's own check)
 starts  modules/claude-code/app/PluginInstall.m  # claude plugin, putting the hooks in
 starts  modules/claude-code/plugin/hooks/whozmove-claude-permission.py  # ps, to find the session's own process
-starts  modules/claude-code/plugin/hooks/whozmove-claude-guard.py  # ps, to name the panel's process
-starts  modules/claude-code/plugin/hooks/whozmove-claude-words.py  # ps, to name the panel's process
+starts  modules/claude-code/plugin/hooks/whozmove_panel.py  # ps, to name the panel's process, and codesign, to check the panel is signed by the team that signed the build the hooks came with
 starts  modules/deploy/app/Deploys.m  # the deploy command you confirmed, in your shell, the install Install First asks you to confirm, and git, to note the commit it puts in place
 starts  modules/git/app/GitHub.m  # gh, asking api.github.com about PRs (Go, on Apple's check)
 starts  modules/install/app/InstallModule.m  # xcode-select, launchctl, and open, once this copy has ended, for a new version

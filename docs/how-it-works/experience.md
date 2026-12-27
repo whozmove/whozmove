@@ -25,7 +25,7 @@ dark and in light, with long words and with reduced motion, and hold it to these
    The same look in two places is one shared piece. Before a design adds a place for something to show (a section, a
    line, a button, a card), it says why none of the places the panel has already will do: a row's lines (its note, its
    work line, its bottom line), its ring, the bar at a row's far edge, the strip at the list's edge, a card, the line
-   under the header, or One Task. A new place without that reason fails.
+   under the header, or Your Move. A new place without that reason fails.
 4. **Words from your side, the length of a glance.** A question fits in two lines, an option's name in four words and
    its meaning in one line. No markup, code marks or internal names are shown raw: what Claude wrote is drawn, or its
    marks dropped. Name things by what people see, and what a press does.
@@ -48,7 +48,7 @@ dark and in light, with long words and with reduced motion, and hold it to these
    - Text sizes come only from the size tokens, so the panel's words can be made larger as a whole.
    - Reduced motion tells the same story without travel.
 8. **One press, where you already are.** What you set out to do takes one press from where you are: the row, its
-   card, One Task or the reader. It is never done a second time in another place; when another app has to know,
+   card, Your Move or the reader. It is never done a second time in another place; when another app has to know,
    Whozmove tells it.
 
 ## Motion

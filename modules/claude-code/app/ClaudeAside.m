@@ -4,6 +4,7 @@
 #import <signal.h>
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Log.h"
 #import "Processes.h"
 #import "Text.h"
@@ -268,7 +269,7 @@ NSString *ClaudeAsideWords(NSString *question, NSArray<NSDictionary *> *carried,
 
 NSDictionary<NSString *, NSString *> *ClaudeAsideEnvironment(NSDictionary<NSString *, NSString *> *base,
                                                              NSString *checker, NSString *folder) {
-    NSMutableDictionary *environment = [GitReadOnlyEnvironment(base) mutableCopy];
+    NSMutableDictionary *environment = [GitReadOnlyEnvironment(base, folder) mutableCopy];
     environment[kClaudeAsideCheckVariable] = checker ?: @"";
     environment[kClaudeAsideFolderVariable] = folder ?: @"";
     return environment;
@@ -306,6 +307,7 @@ BOOL ClaudeAsideReuses(NSDictionary *opened, NSDictionary *now) {
 @property (copy) void (^step)(NSString *step);
 @property (copy) NSString *told;
 @property (strong) NSData *pending;
+@property (copy) void (^afresh)(void);  // asks the pending question in a fresh copy instead, under the same id
 @property (strong) NSMutableArray<NSData *> *lines;
 @property (assign) NSUInteger kept;
 @property (strong) dispatch_semaphore_t wake;
@@ -370,10 +372,18 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
         sessionId:(NSString *)sessionId model:(NSString *)model effort:(NSString *)effort folder:(NSString *)folder
              mark:(NSDictionary *)mark step:(void (^)(NSString *step))step
              done:(void (^)(NSDictionary *answer))done {
+    return [self ask:question earlier:earlier running:running sessionId:sessionId model:model effort:effort
+              folder:folder mark:mark step:step done:done askId:NSUUID.UUID.UUIDString];
+}
+
+- (NSString *)ask:(NSString *)question earlier:(NSArray<NSDictionary *> *)earlier running:(NSString *)running
+        sessionId:(NSString *)sessionId model:(NSString *)model effort:(NSString *)effort folder:(NSString *)folder
+             mark:(NSDictionary *)mark step:(void (^)(NSString *step))step
+             done:(void (^)(NSDictionary *answer))done askId:(NSString *)askId {
     NSArray *arguments = ClaudeAsideArguments(sessionId, model, effort, DeveloperToolsReady());
     if (!arguments) return nil;
-    NSString *askId = NSUUID.UUID.UUIDString;
     AsideCopy *fresh = nil;
+    __weak typeof(self) weakSelf = self;
     @synchronized (self.copies) {
         AsideCopy *open = self.copies[sessionId];
         if (open && ClaudeAsideReuses(@{@"busy": @(open.ending || open.askId), @"started": @(open.started),
@@ -390,6 +400,10 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
             open.askedAt = NSDate.date.timeIntervalSince1970;
             open.asks += 1;
             open.pending = LineOf(ClaudeAsideWords(question, nil, NO));
+            open.afresh = ^{
+                [weakSelf ask:question earlier:earlier running:running sessionId:sessionId model:model effort:effort
+                       folder:folder mark:mark step:step done:done askId:askId];
+            };
             dispatch_semaphore_signal(open.wake);
             return askId;
         }
@@ -518,12 +532,30 @@ static void Tell(AsideCopy *copy, NSDictionary *given) {
                 }
                 dispatch_semaphore_wait(fresh.wake,
                                         dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAsideKept * NSEC_PER_SEC)));
+                NSData *more;
                 @synchronized (copies) {
-                    NSData *more = fresh.ending ? nil : fresh.pending;
+                    more = fresh.ending ? nil : fresh.pending;
                     fresh.pending = nil;
-                    if (!more) fresh.ending = YES;
-                    return more;
+                    if (!more) {
+                        fresh.ending = YES;
+                        return nil;
+                    }
                 }
+                // Its git has the settings it opened with: where the project has others by now, the question goes to
+                // a fresh copy, whose git may run, unless Stop came meanwhile.
+                if (GitReadStillHolds(environment, folder)) return more;
+                void (^afresh)(void);
+                @synchronized (copies) {
+                    if (fresh.stopped) return nil;
+                    afresh = fresh.afresh;
+                    fresh.ending = YES;
+                    fresh.askId = nil;
+                    fresh.done = nil;
+                    fresh.step = nil;
+                    if (copies[sessionId] == fresh) [copies removeObjectForKey:sessionId];
+                }
+                if (afresh) afresh();
+                return nil;
             });
         };
         // Its thinking's summaries are asked for only from a version they were checked with. One that ends at once,

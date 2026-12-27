@@ -1,0 +1,37 @@
+== What plain git runs in the sample checkouts: status, diff, log -p and blame
+clean conversion driver equals external fsmonitor hook include info joined lfs linked nested process remote return signature spaced ssh submodule submodule-external tilde worktree-own 
+== What Whozmove's own reads run
+rows: nothing
+changes: nothing
+map: nothing
+cleanup: nothing
+Keys: nothing
+aside: nothing
+with the newest git here as the developer tools': nothing
+a side question's, with that git first on its PATH: nothing
+settings that name a program, not known here: none
+Keys found, with Betterleaks for build:
+  commit: diffs · key.t:1 · a commit
+  commit: fresh · key.txt:1 · not committed yet
+  not finished: Couldn't finish looking in partial's commits
+Keys found, with Betterleaks for next:
+  commit: diffs · key.t:1 · a commit
+  commit: fresh · key.txt:1 · not committed yet
+  not finished: Couldn't finish looking in partial's commits
+== What they say
+filters: two.a +1 -0, two.e +1 -0, two.i +1 -0, two.n +1 -0, two.w +1 -0, two.z +1 -0, settings +2 -0; not pushed: 1 commits, 0 more
+inside: lib +1 -1, nested +1 -1; not pushed: 1 commits, 0 more
+emptied: .gitattributes +1 -0; not pushed: 0 commits, 0 more
+diffs: a.t +1 -0, a.x +1 -0, plain.txt +1 -0; not pushed: 1 commits, 0 more
+partial: Git couldn't show these changes to Whozmove. Run git diff there in your terminal: it says why, or brings what's missing on this Mac.; not pushed: 1 commits, 1 git couldn't read, 0 more
+lfs: edited.bin +2 -2; not pushed: 0 commits, 0 more
+the edited Git LFS file's pointer, as shasum has it: yes
+== What an older git, which knows only the protocols' names, runs for a remote named none
+with Whozmove's settings: nothing
+were the name none: protocol 
+== With a git too old to keep to them (its own words say 2.32), none is run but to ask its version
+the map: repo: Git can't say what this checkout holds until Apple's developer tools are updated
+it ran: nothing
+== A side question's git once the project's settings name another filter
+before: it may run
+after, in its submodule: A side question can't do this: the project's git settings have changed since it opened. Answer from what you have.

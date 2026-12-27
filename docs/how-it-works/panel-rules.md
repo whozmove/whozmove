@@ -15,7 +15,7 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   where Return is Open), has been pressed (`core.keyCards`, `heldCard` in the
   keyboard part), but where the press answers it, until it's answered or gone, Esc, or a press anywhere else, so
   Return answers it there and not Claude's own copy of it in the app in front. Only the copy pressed has the keys, in
-  the place it was pressed in, and shows it. And while the view beside the list (the reader, One Task) has been
+  the place it was pressed in, and shows it. And while the view beside the list (the reader, Your Move) has been
   pressed in, not on its ✕ (`viewPressed` in the keyboard part), until it closes, another app takes the keyboard, or a
   press anywhere else. Then Esc closes it, and no other key acts there (`escClosesView`). Opening it, by a row's tag
   or the pawn menu, leaves the keyboard where it was.
@@ -36,6 +36,17 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   three: a page Claude wrote must never answer a request. A `Browser` has no bridge at all, and no way to be given one:
   what it shows can never send the app a message. A folder's pages in one can't read the folder's files (WebKit's own
   rule for file pages), which is why they may take parts from the web: never turn on WebKit's file access preferences.
+- **Whozmove's own pages load only from its files as they were signed.** macOS checks them as the app starts, before it
+  listens for the hooks or for sessions, and again before each load of the panel's page, its back's and the usage
+  card's, a reload included: `LoadOwnPage` (app/shared/OwnFiles.m) is the only way to load one, and each page asks
+  `OwnPageMoveFor` there where it may go (tests/checks.sh). The check takes in the programs Whozmove carries, and their
+  files. Signed with a Developer ID, they must be by the same signer as the code running, so a new version put in place
+  while Whozmove runs passes. A load that finds them changed looks again for a few seconds, as an update may be putting
+  them in place; then Whozmove stops listening, says so (or, with nothing where it was opened from, that it was moved)
+  and quits. A load that ends without its page (it failed, or a Reload just as it began dropped it) is made again,
+  checked again, five times at most: until the page is there, no rows are sent to it. It's macOS's ordinary check,
+  offline: a tag, an icon of your own or a download's mark on the app passes it, and a copy that's as it was made must
+  always pass (tests/own-files.sh).
 - **Hover is pointer polling** (25×/s, `pollPointer`), not mouse events: a non-key panel gets no mouse moves.
   Clicks are handled on `mousedown`, not `click`: the list re-renders whenever what it shows changes, any second. Folded with chats out beside
   the cat, the window holds the room for it, and only the cat and what's drawn there take the
@@ -125,7 +136,7 @@ safe](../../CONTRIBUTING.md#rules-that-keep-it-safe) names each one.
   copy of Claude Code: while the process seen as its own runs, only that one, and once that has ended, one working
   where that session was seen working, or inside it (`whyNot:speakFrom:`). Each refusal says why and what to do. Its
   module hears the ask only once that session's switch is on, but for an ask that only shows you something (a task to
-  do, One Task's), which needs none: it gives the session no more power, and only you act on it. A deploy
+  do, Your Move's), which needs none: it gives the session no more power, and only you act on it. A deploy
   may be asked for only in the session's own checkout, the one its row is about, where the ask shows while it waits.
   It waits until no other session's agent is at work in that folder (not for the asking session's own turn to end: it
   asks once its change is ready), no run is going, and you've been off the panel 5 seconds (`PanelWindow`'s

@@ -1,3 +1,8 @@
+== L0 the rule as the app put it in, and the same build as a print run: no hook takes it
+   the hook printed: []
+exit=0
+exit=0
+   the panel's end was asked: 0 things
 == L1 from inside s-real, naming s-real: taken, and answered
    the hook printed: [{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "deny", "message": "Denied in Whozmove."}}}]
 == L2 from inside s-real, naming s-other: refused, and the hook steps aside
@@ -5,6 +10,18 @@
 == L3 from inside s-real, a second line asking with the id of one still waiting: refused
    the first is answered: {"answer":{"behavior":"deny"}}
    the second is told: {"refused":"its request's id is another's"}
+== L4 the words and guard hooks from inside s-real: each takes the panel's answer
+{"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": "Made-up words for s-real"}}
+exit=0
+{"decision": "block", "reason": "Held back: a made-up key."}
+exit=0
+== L5 an answered words or keys line: left for its hook to close, can't ask again, closed a few seconds later
+   words: answered True, then left open, the panel still at its end: True
+   asked again: nothing more said: True
+   left unclosed: the panel closes it after about 5 s: True
+   keys: answered True, then left open, the panel still at its end: True
+   asked again: nothing more said: True
+   left unclosed: the panel closes it after about 5 s: True
 == what the panel's end says of each
 ask asked by s-real
 answered <id>
@@ -12,3 +29,7 @@ refused: its process runs in s-real, not s-other
 ask asked by s-real
 answered <id>
 refused: its request's id is another's
+words asked by s-real: handed
+keys asked by s-real: held a made-up key
+words asked by s-real: handed
+keys asked by s-real: held a made-up key

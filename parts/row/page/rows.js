@@ -343,7 +343,8 @@ function stepLine(row) {
   return null;
 }
 
-// A module's ask line, in a note (cls 'ask-note'): its priority's name in bold (`priority`, "P1"), else a mark;
+// A module's ask line, in a note (cls 'ask-note'): its priority's name in bold (`priority`, "P1"), else a mark
+// (`mark`: the speech bubble, or a module's own, as Your Move's raised hand);
 // what waits on you in a few words, cut with "…"; and "+N" when more wait, its tip `moreTip`. They're one span, with the
 // module's own attributes (`attrs`, made safe by it: what a press on it does) and its words for it whole (`label`), so
 // the ask's one action at the note's end (its `act`) stays outside it, with a press of its own.
@@ -351,9 +352,10 @@ const ASK_MARK = '<svg class="ask-line-mark" width="11" height="11" viewBox="0 0
   + '<path d="M2 1.6h8a1 1 0 0 1 1 1v4.8a1 1 0 0 1-1 1H6.2L3.6 10.6V8.4H2a1 1 0 0 1-1-1V2.6a1 1 0 0 1 1-1z" '
   + 'fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>'
   + '<path d="M3.6 4.2h4.8M3.6 6h3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
-function askLineHTML(words, more = 0, moreTip = '', attrs = '', label = '', priority = '') {
+function askLineHTML(words, more = 0, moreTip = '', attrs = '', label = '', priority = '', mark = ASK_MARK) {
   return `<span class="ask-line-says"${attrs}${label ? ` aria-label="${esc(label)}"` : ''}>`
-    + (priority ? `<b class="ask-line-priority">${esc(priority)}</b>` : ASK_MARK)
+    + (priority ? `<b class="ask-line-priority">${esc(priority)}</b>`
+      : mark === ASK_MARK ? ASK_MARK : `<span class="ask-line-mark">${mark}</span>`)
     + `<span class="ask-line-words">${esc(words)}</span>`
     + (more ? `<span class="tag ask-line-more" title="${esc(moreTip)}">+${more}</span>` : '') + '</span>';
 }

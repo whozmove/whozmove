@@ -15,6 +15,7 @@
 #import "Log.h"
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Processes.h"
 #import "Text.h"
 #import "Work.h"
@@ -1105,11 +1106,11 @@ NSDictionary *BuildsInPlaceSeen(NSDictionary<NSString *, NSString *> *projectOf)
 
 // What a deploy from `folder` starts from, noted with its run: the checkout's commit, and how many of its files aren't
 // committed, counted as the row's numbers count them (changed files, and new ones git doesn't ignore). Empty outside
-// git, or before the first commit. Read only, without optional locks (Git.h), so an agent committing at that moment
-// can't fail; and nothing at all before Apple's developer tools are there (RunGit). Blocking.
+// git, or before the first commit. Read only, without optional locks (GitReads.h), so an agent committing at that moment
+// can't fail; and nothing at all before Apple's developer tools are there (GitRead). Blocking.
 NSDictionary *BuildNow(NSString *folder) {
     if (!GitInfo(folder)) return @{};
-    NSDictionary *head = RunGit(@[@"--no-optional-locks", @"-C", folder, @"rev-parse", @"--verify", @"--quiet", @"HEAD"]);
+    NSDictionary *head = GitRead(folder, @[@"rev-parse", @"--verify", @"--quiet", @"HEAD"]);
     NSString *commit = [[[NSString alloc] initWithData:head[@"out"] ?: NSData.data encoding:NSUTF8StringEncoding]
                         stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if ([head[@"status"] intValue] != 0 || !commit.length) return @{};

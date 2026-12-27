@@ -23,8 +23,8 @@ static const double kWaitedOutMs = 3480 * 1000.0;
 // the hook's own wait (ANSWER_WAIT in whozmove-claude-guard.py) and its timeout in hooks.json.
 static const int64_t kKeysWithinSeconds = 3;
 
-// One hook's connection: its process, as macOS names it, and what it asked over it (`kind` ask or switch; words is
-// answered at once), once it has.
+// One hook's connection: its process, as macOS names it, and what it asked over it (`kind` ask, switch, words or keys),
+// once it has.
 @interface HookConnection : NSObject
 @property (assign) int fd;
 @property (assign) pid_t pid;
@@ -91,7 +91,8 @@ static const int64_t kKeysWithinSeconds = 3;
 - (void)keepListening {
     if (self.path && !SocketStillAt(self.path, self.inode)) {
         LogProblem(@"the hook's line was taken away: listening again");
-        [self listenAt:self.path sessionOf:self.sessionOf];
+        NSString *path = self.path;
+        [self listenAt:path sessionOf:self.sessionOf];
     }
 }
 
@@ -103,6 +104,8 @@ static const int64_t kKeysWithinSeconds = 3;
         [self.connections removeAllObjects];
     });
     if (self.path && SocketStillAt(self.path, self.inode)) unlink(self.path.fileSystemRepresentation);
+    // Stopped, not taken away: keepListening leaves it so.
+    self.path = nil;
 }
 
 // On the queue: a connection from a process running as you, which macOS names. One that hasn't said what it asks within
@@ -171,14 +174,14 @@ static const int64_t kKeysWithinSeconds = 3;
             [self drop:connection];
             return NO;
         }
-        // The words hook asks once: what it's handed goes down the line, which then closes.
+        // The words hook asks once: what it's handed goes down the line, which its hook then closes.
         if ([kind isEqual:@"words"]) {
+            connection.kind = kind;  // so the line can't ask again
             NSString *event = AsText(asked[@"event"]);
             NSString *words = self.wordsFor && [@[@"PostToolBatch", @"Stop"] containsObject:event ?: @""]
                 ? self.wordsFor(sessionId, connection.pid, event) : nil;
             [self tell:[NSString stringWithFormat:@"words asked by %@: %@", sessionId, words ? @"handed" : @"none"]];
-            [self write:@{@"words": words ?: @""} to:connection];
-            [self drop:connection];
+            if ([self write:@{@"words": words ?: @""} to:connection]) [self leaveToHook:connection];
             return NO;
         }
         if ([kind isEqual:@"keys"]) {
@@ -201,6 +204,18 @@ static const int64_t kKeysWithinSeconds = 3;
     return YES;
 }
 
+// On the queue: a words or keys answer is down the line, which stays open for its hook to close, as it does once it has
+// read: the hook takes an answer only while macOS still says who is at this end, and it says nothing of a closed line.
+// One its hook leaves open is closed a few seconds later.
+- (void)leaveToHook:(HookConnection *)connection {
+    __weak typeof(self) weakSelf = self;
+    __weak HookConnection *weakConnection = connection;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kAskWithinSeconds * NSEC_PER_SEC), self.queue, ^{
+        HookConnection *still = weakConnection;
+        if (still) [weakSelf drop:still];
+    });
+}
+
 // The guard hook's message, checked for keys off the line's queue, so no other hook waits behind it: its answer goes
 // down the line once, {keys: [{kind, masked}], reason}, an empty list (and no reason) for none, and none once kKeysWithinSeconds have passed,
 // so the message goes as usual. The log says only who asked and what kind was held, never the message.
@@ -217,8 +232,7 @@ static const int64_t kKeysWithinSeconds = 3;
         if (![me.connections containsObject:connection]) return;
         NSMutableDictionary *answer = [@{@"keys": keys ?: @[]} mutableCopy];
         if (keys.count && reason.length) answer[@"reason"] = reason;
-        [me write:answer to:connection];
-        [me drop:connection];
+        if ([me write:answer to:connection]) [me leaveToHook:connection];
     };
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kKeysWithinSeconds * (int64_t)NSEC_PER_SEC), self.queue, ^{
         reply(nil, nil, @"none in time");

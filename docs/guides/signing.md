@@ -25,6 +25,11 @@ This needs a membership of Apple's Developer Program, as the account holder.
 
 ## Each build
 
+A session's hooks answer only to the Whozmove that put them in, or to one signed by the same team. With no Developer ID
+each build is a new one to them, and puts its own hooks in as it opens. With one, every build you sign with it is the
+same to them. An agent's build leaves the hooks as they are, so put in place with no Developer ID, it can't answer your
+sessions: they ask in their own tabs until a build of yours is in.
+
 `./build.sh`, or Deploy in Whozmove, says before signing that macOS will ask for your signing keychain's password a
 few times, each time codesign uses your key as it signs Betterleaks, which Keys looks with, Whozmove Helper, which
 starts the programs Whozmove runs for your projects, and Whozmove. Give it each time, and press **Allow**. The keychain

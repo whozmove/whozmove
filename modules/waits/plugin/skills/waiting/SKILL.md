@@ -35,8 +35,8 @@ wants the answer to wake you), never because a review, a comment or another sess
 answer marked as chosen for the user by another session. Add it again on each wait for that pull request after that.
 Without their say, leave it off.
 
-If a comment there should wake you and the user hasn't said so, ask them first (in the chat, or with a task in One
-Task), and wait without `--comments` until they do.
+If a comment there should wake you and the user hasn't said so, ask them first (in the chat, or with a task in Your
+Move), and wait without `--comments` until they do.
 
 - It answers `waiting: …` to itself while it waits, for as long as it takes, Whozmove being away included. Leave it.
 - `nothing to wait for: …` means there's nothing of yours someone else has to act on, or nothing that can be read

@@ -15,6 +15,7 @@
 #import "Reach.h"
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Links.h"
 #import "Log.h"
 #import "Processes.h"
@@ -897,7 +898,9 @@ static NSString *WhyItEnded(NSDictionary *ran, NSString *path, NSTimeInterval se
     BOOL lines = BetterleaksReportsLines(major);
     __block BOOL complete = NO;
     NSMutableData *report = [NSMutableData data];
-    NSMutableDictionary *environment = [self.environment mutableCopy];
+    // Looking through commits, it runs git itself, in the checkout it's given.
+    NSMutableDictionary *environment = [(range ? GitReadEnvironment(targets.firstObject, self.environment)
+                                               : self.environment) mutableCopy];
     [environment addEntriesFromDictionary:BetterleaksEnvironment(major, secret)];
     NSDictionary *ran = RunFeeding(self.scanner, arguments, environment, more, ^(NSData *line) {
         if (!lines) {
@@ -1521,16 +1524,12 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
 }
 
 // A checkout's files that git has or would add, its commits not pushed yet, its AI tools' files and its remotes'
-// addresses. git only reads there (GitReading): without optional locks, and never running a program the checkout's
-// own settings name to watch its files (core.fsmonitor), as the map's git doesn't.
+// addresses. git only reads there (GitRead), as the map's git does.
 - (void)lookInCheckout:(NSString *)root secret:(NSString *)secret into:(NSMutableDictionary *)keys {
     NSString *name = root.lastPathComponent;
     NSArray<NSString *> *(^files)(NSArray *) = ^NSArray<NSString *> *(NSArray *which) {
-        NSMutableArray *arguments = [[GitReading(root) arrayByAddingObjectsFromArray:@[@"ls-files", @"-z"]]
-                                     mutableCopy];
-        [arguments addObjectsFromArray:which];
-        NSDictionary *run = RunGit(arguments);
-        if ([run[@"status"] intValue] != 0) return nil;
+        NSDictionary *run = GitRead(root, [@[@"ls-files", @"-z"] arrayByAddingObjectsFromArray:which]);
+        if (!run || [run[@"status"] intValue] != 0) return nil;
         NSString *text = [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding];
         NSMutableArray *list = [NSMutableArray array];
         for (NSString *each in [text componentsSeparatedByString:@"\0"])
@@ -1541,12 +1540,12 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
     if (!listed) return;
     NSSet *tracked = [NSSet setWithArray:files(@[]) ?: @[]];
     NSDictionary *state = FetchCheckoutState(root, nil);
+    // Without it, which commits aren't pushed yet isn't known, so they're not looked in.
+    if (!state) [self couldNotFinish:[name stringByAppendingString:@"'s commits"]];
     BOOL remote = [state[@"remotes"] integerValue] > 0;
     NSString *(^git)(NSArray *) = ^NSString *(NSArray *arguments) {
-        NSMutableArray *all = [GitReading(root) mutableCopy];
-        [all addObjectsFromArray:arguments];
-        NSDictionary *run = RunGit(all);
-        if ([run[@"status"] intValue] != 0) return nil;
+        NSDictionary *run = GitRead(root, arguments);
+        if (!run || [run[@"status"] intValue] != 0) return nil;
         return [[[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
                 stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     };
@@ -1583,18 +1582,48 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
         if (Inside(path, kept)) continue;
         if ([NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&folder] && !folder) [paths addObject:path];
     }
-    NSSet *mcp = [NSSet setWithArray:KeyMCPFiles()];
+    NSMutableArray<NSDictionary *> *finds = [NSMutableArray array];
+    NSMutableDictionary<NSString *, NSMutableOrderedSet<NSNumber *> *> *lines = [NSMutableDictionary dictionary];
     [self scanFiles:paths secret:secret what:name each:^(NSDictionary *finding, NSString *path, NSInteger line,
                                                          NSString *last) {
         NSString *relative = [path substringFromIndex:MIN(root.length + 1, path.length)];
+        [finds addObject:@{@"finding": finding, @"path": path, @"relative": relative, @"line": @(line), @"last": last}];
+        if (![tracked containsObject:relative]) return;
+        if (!lines[relative]) lines[relative] = [NSMutableOrderedSet orderedSet];
+        [lines[relative] addObject:@(line)];
+    }];
+    // Where each is: one blame for each file git has, with every line a key is on, as each blame reads the checkout's
+    // settings anew.
+    NSMutableDictionary<NSString *, NSString *> *commitOf = [NSMutableDictionary dictionary];
+    NSMutableSet<NSString *> *unsaid = [NSMutableSet set];
+    for (NSString *relative in lines) {
+        NSMutableArray *arguments = [@[@"blame", @"--porcelain"] mutableCopy];
+        for (NSNumber *line in lines[relative])
+            [arguments addObjectsFromArray:@[@"-L", [NSString stringWithFormat:@"%@,%@", line, line]]];
+        [arguments addObjectsFromArray:@[@"--", relative]];
+        NSString *blame = git(arguments);
+        // Before the first commit there's nothing to blame; else git couldn't say, which is never "not committed".
+        if (!blame && git(@[@"rev-parse", @"--verify", @"-q", @"HEAD"]).length) [unsaid addObject:relative];
+        // Each line's facts start with its commit and its number then and now, "<commit> 3 4 [count]"; what the line
+        // holds comes after a tab.
+        for (NSString *each in [blame componentsSeparatedByString:@"\n"]) {
+            NSArray<NSString *> *fields = [each componentsSeparatedByString:@" "];
+            if (fields.count < 3 || fields[0].length != 40 || [each hasPrefix:@"\t"]) continue;
+            commitOf[[NSString stringWithFormat:@"%@:%@", relative, fields[2]]] = fields[0];
+        }
+    }
+    NSSet *mcp = [NSSet setWithArray:KeyMCPFiles()];
+    for (NSDictionary *find in finds) {
+        NSString *path = find[@"path"], *relative = find[@"relative"];
+        NSInteger line = [find[@"line"] integerValue];
         NSString *where = [NSString stringWithFormat:@"%@ · %@:%ld", name, relative, (long)line];
         NSString *group = @"files", *how = [tracked containsObject:relative] ? nil : @"git would add it";
         NSString *commit = nil;
         if (!how) {
-            NSString *blame = git(@[@"blame", @"--porcelain", @"-L",
-                                    [NSString stringWithFormat:@"%ld,%ld", (long)line, (long)line], @"--", relative]);
-            commit = [blame componentsSeparatedByString:@" "].firstObject;
-            if (commit.length != 40 || [commit stringByTrimmingCharactersInSet:
+            commit = commitOf[[NSString stringWithFormat:@"%@:%ld", relative, (long)line]];
+            if ([unsaid containsObject:relative])
+                how = @"git couldn't say whether it's pushed";
+            else if (commit.length != 40 || [commit stringByTrimmingCharactersInSet:
                                         [NSCharacterSet characterSetWithCharactersInString:@"0"]].length == 0) {
                 commit = nil;
                 how = @"not committed yet";
@@ -1612,8 +1641,8 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
                                         @"where": [NSString stringWithFormat:@"%@ · %@", where, how]} mutableCopy];
         if (commit) place[@"commit"] = [commit substringToIndex:7];
         if (![tracked containsObject:relative]) place[@"untracked"] = @YES;
-        AddPlace(keys, finding, last, ofProject(relative, place));
-    }];
+        AddPlace(keys, find[@"finding"], find[@"last"], ofProject(relative, place));
+    }
 
     // Its AI tools' files that git ignores (Aider's history), which hold what was said.
     for (NSDictionary *known in KeyAgentFilesInProjects()) {
@@ -1647,8 +1676,7 @@ static BOOL Inside(NSString *path, NSArray<NSString *> *roots) {
                 // The file as that commit left it: by its blob where the report names it (version 2), else by the
                 // commit and its path.
                 NSString *object = blob ?: [NSString stringWithFormat:@"%@:%@", commit, path];
-                NSDictionary *read = RunGit([GitReading(root) arrayByAddingObjectsFromArray:@[@"cat-file", @"blob",
-                                                                                              object]]);
+                NSDictionary *read = GitRead(root, @[@"cat-file", @"blob", object]);
                 NSData *found = LineOf(read[@"out"], AsNumber(at[@"end_line"]).integerValue);
                 NSString *last = LastFour(found, AsNumber(at[@"end_column"]).integerValue);
                 NSDictionary *key = WithLineFacts(finding, found);

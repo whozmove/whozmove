@@ -1,17 +1,21 @@
 // PluginInstall: Whozmove's hooks put into Claude Code, as its plugin, and kept up to date there.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Sessions run Claude Code's own copy of the plugin, which it makes from the folder its marketplace reads
-// (PluginFolder, in Whozmove's own folder), one copy per version: the hooks this app carries go there first, then
-// Claude Code is told with its own commands, run as the usage check runs `claude`. Nothing here edits Claude Code's
-// settings itself.
+// Claude Code runs the hooks from the folder they were added from (ClaudeCodeFacts.h): here PluginFolder, in Whozmove's
+// own folder. The hooks this app carries go there first, then Claude Code is told with its own commands, run as the
+// usage check runs `claude`. So a hook file changed there reaches open sessions at once, while hooks.json's wiring is
+// as each session started. Nothing here edits Claude Code's settings itself. The copy also says which Whozmove its
+// hooks answer to (hooks/panel-rule.json), from this program's own signature.
 #import "PluginInstall.h"
+#import <CommonCrypto/CommonDigest.h>
 #import <stdio.h>
+#include <unistd.h>
 #import "ClaudeCommand.h"
 #import "ClaudeCodeFacts.h"
 #import "Files.h"
 #import "Log.h"
 #import "Processes.h"
+#import "Signature.h"
 
 // How long one `claude plugin` command may take: about half a second each, but one can fetch.
 static const NSTimeInterval kCommandTime = 60;
@@ -26,21 +30,96 @@ static NSString *VersionOf(NSString *plugin) {
     return AsText(AsRecord(ReadJSON(manifest))[@"version"]);
 }
 
+#pragma mark Which Whozmove the hooks answer to
+
+// The rule in a copy of the plugin (hooks/whozmove_panel.py reads it).
+static NSString *RuleIn(NSString *plugin) {
+    return [plugin stringByAppendingPathComponent:@"hooks/panel-rule.json"];
+}
+
+NSDictionary *PanelRuleFor(NSDictionary *signature) {
+    NSString *cdhash = AsText(signature[@"cdhash"]), *requirement = SignerRequirement(signature);
+    if (!cdhash) return nil;
+    return requirement ? @{@"cdhash": cdhash, @"requirement": requirement} : @{@"cdhash": cdhash};
+}
+
+// This program's own rule, asked of the system once: the code it runs stays the same while it runs.
+static NSDictionary *OwnPanelRule(void) {
+    static NSDictionary *rule;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ rule = PanelRuleFor(RunningSignature(getpid())); });
+    return rule;
+}
+
+BOOL PanelRuleTakes(NSDictionary *rule, NSDictionary *own) {
+    NSString *requirement = AsText(own[@"requirement"]);
+    return [AsText(own[@"cdhash"]) isEqual:AsText(rule[@"cdhash"])]
+        || (requirement && [requirement isEqual:AsText(rule[@"requirement"])]);
+}
+
+BOOL HooksTakePanel(void) {
+    NSString *hooks = [PluginFolder() stringByAppendingPathComponent:@"hooks"];
+    // Hooks without whozmove_panel.py have no rule to read.
+    if (![NSFileManager.defaultManager fileExistsAtPath:[hooks stringByAppendingPathComponent:@"whozmove_panel.py"]])
+        return YES;
+    return PanelRuleTakes(AsRecord(ReadJSONKept(RuleIn(PluginFolder()))), OwnPanelRule());
+}
+
+// Eight hex digits of what a rule goes by: its requirement, so that builds by the same signer keep them, else the one
+// build's cdhash.
+static NSString *RuleMark(NSDictionary *rule) {
+    NSString *by = AsText(rule[@"requirement"]) ?: AsText(rule[@"cdhash"]) ?: @"";
+    NSData *data = [by dataUsingEncoding:NSUTF8StringEncoding];
+    uint8_t hash[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, hash);
+    return [NSString stringWithFormat:@"%02x%02x%02x%02x", hash[0], hash[1], hash[2], hash[3]];
+}
+
+static BOOL PutJSON(NSDictionary *value, NSString *path) {
+    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:NSJSONWritingPrettyPrinted
+                        | NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes error:nil];
+    return [data writeToFile:path atomically:YES];
+}
+
+// Puts the rule into a copy of the plugin, with `version` as that copy's version; with no rule, the copy has none.
+static BOOL PutRule(NSString *plugin, NSDictionary *rule, NSString *version) {
+    [NSFileManager.defaultManager removeItemAtPath:RuleIn(plugin) error:nil];
+    if (!rule) return YES;
+    NSString *manifest = [plugin stringByAppendingPathComponent:@".claude-plugin/plugin.json"];
+    NSMutableDictionary *said = [AsRecord(ReadJSON(manifest)) mutableCopy];
+    said[@"version"] = version;
+    return said && PutJSON(rule, RuleIn(plugin)) && PutJSON(said, manifest);
+}
+
+#pragma mark Putting them in
+
 // The copy Claude Code reads, made again from `hooks` when its version differs or it has gone (which also clears the
 // "failed to load" Claude Code lists a plugin with while its folder is missing), or `again` (Try Again): copied beside
 // it, then swapped in, so Claude Code never reads half of one. Whozmove's folder is yours alone, as Claude Code's own
 // is. Its hooks are dated as they go in, not as they were built, which a copy keeps: SessionHasHookPart goes by when a
-// part went in. Nil once it's there, else why not.
+// part went in. A copy already of that version whose rule names another build's cdhash has only that file replaced.
+// Nil once it's there, else why not.
 static NSString *CopyHooks(NSString *hooks, BOOL again) {
-    NSString *plugin = PluginFolder(), *want = VersionOf(hooks);
-    if (!want) return @"This copy of Whozmove carries no hooks";
-    if (!again && [VersionOf(plugin) isEqualToString:want]) return nil;
+    NSString *plugin = PluginFolder(), *built = VersionOf(hooks);
+    if (!built) return @"This copy of Whozmove carries no hooks";
+    // Claude Code takes an update only for a new version, so the version goes by the rule too.
+    NSDictionary *rule = OwnPanelRule();
+    NSString *want = rule ? [NSString stringWithFormat:@"%@.%@", built, RuleMark(rule)] : built;
+    if (!again && [VersionOf(plugin) isEqualToString:want]) {
+        // Builds signed by the same team share a version. The rule names this one's cdhash, which the hooks check at
+        // once, without asking codesign.
+        if (rule && ![AsText(AsRecord(ReadJSON(RuleIn(plugin)))[@"cdhash"]) isEqual:rule[@"cdhash"]]
+            && !PutJSON(rule, RuleIn(plugin)))
+            return @"Couldn't put the hooks in Whozmove's folder";
+        return nil;
+    }
     NSFileManager *files = NSFileManager.defaultManager;
     [files createDirectoryAtPath:AppDir(nil) withIntermediateDirectories:YES
                       attributes:@{NSFilePosixPermissions: @0700} error:nil];
     NSString *beside = [plugin stringByAppendingString:@".new"];
     [files removeItemAtPath:beside error:nil];
-    if (![files copyItemAtPath:hooks toPath:beside error:nil]) return @"Couldn't copy the hooks into Whozmove's folder";
+    if (![files copyItemAtPath:hooks toPath:beside error:nil] || !PutRule(beside, rule, want))
+        return @"Couldn't copy the hooks into Whozmove's folder";
     BOOL swapped = [files fileExistsAtPath:plugin]
         ? renamex_np(beside.fileSystemRepresentation, plugin.fileSystemRepresentation, RENAME_SWAP) == 0
         : rename(beside.fileSystemRepresentation, plugin.fileSystemRepresentation) == 0;

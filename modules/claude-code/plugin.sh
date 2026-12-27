@@ -3,9 +3,9 @@
 # copy in every build, and by this module's tests.
 # Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Claude Code keeps its own copy of an installed plugin, one per version, and makes a new one only for a new version,
-# so a hook or a skill changed under the same version never reaches a session. Each copy made here therefore gets a
-# version of its own, named after what it holds: <plugin.json's version>+<8 hex digits>. The same hooks and skills
+# Claude Code updates an installed plugin only for a new version, so a skill or hooks.json changed under the same
+# version isn't taken in (what a changed hook file does is in app/ClaudeCodeFacts.h). Each copy made here therefore gets
+# a version of its own, named after what it holds: <plugin.json's version>+<8 hex digits>. The same hooks and skills
 # always get the same version, so going back to an earlier build goes back to them too.
 #
 # A module's skills for Claude Code are folders of its own, modules/<module>/plugin/skills/<name>/ with a SKILL.md,
@@ -48,7 +48,8 @@ plugin_version() {
   # goes in the copy and what it holds.
   hash=$({ (cd "$from" && cat .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json \
               hooks/whozmove-claude.py hooks/whozmove-claude-permission.py hooks/whozmove-claude-words.sh \
-              hooks/whozmove-claude-words.py hooks/whozmove-claude-guard.sh hooks/whozmove-claude-guard.py)
+              hooks/whozmove-claude-words.py hooks/whozmove-claude-guard.sh hooks/whozmove-claude-guard.py \
+              hooks/whozmove_panel.py)
             cat "$PLUGIN_SCRIPT"
             plugin_skills | while read -r skill; do
               skill_files "$skill" | while read -r file; do
@@ -66,7 +67,7 @@ copy_plugin() {
   plugin_skills_apart || return 1
   mkdir -p "$1/.claude-plugin" "$1/hooks"
   install -S -m 644 "$from/.claude-plugin/plugin.json" "$from/.claude-plugin/marketplace.json" "$1/.claude-plugin/"
-  install -S -m 644 "$from/hooks/hooks.json" "$1/hooks/"
+  install -S -m 644 "$from/hooks/hooks.json" "$from/hooks/whozmove_panel.py" "$1/hooks/"
   install -S -m 755 "$from/hooks/whozmove-claude.py" "$from/hooks/whozmove-claude-permission.py" \
     "$from/hooks/whozmove-claude-words.sh" "$from/hooks/whozmove-claude-words.py" \
     "$from/hooks/whozmove-claude-guard.sh" "$from/hooks/whozmove-claude-guard.py" "$1/hooks/"

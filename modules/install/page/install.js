@@ -5,7 +5,8 @@
 
 // Each state's line. One without a × stays until things change: running from outside an Applications folder, which
 // nothing here can put right; Apple's developer tools, which your sessions can't be followed without; and macOS's
-// installer putting them in, which goes by itself. One that says all went well (`done`) has a tick before its words,
+// installer putting them in, which goes by itself; and hooks that don't take this Whozmove, so your sessions can't be
+// answered here. One that says all went well (`done`) has a tick before its words,
 // and puts itself away a few seconds after it shows (install-line.js).
 const INSTALL_LINES = {
   added: { text: 'Connected to Claude Code: sessions you start from now on show here in full.', close: true,
@@ -15,6 +16,10 @@ const INSTALL_LINES = {
   noTools: { text: "Install Apple's developer tools to see what each session is doing, and answer its requests "
     + 'here.', button: 'Install', action: 'tools' },
   installing: { text: "Waiting for Apple's developer tools to finish installing." },
+  agentNotTaken: { text: 'This Whozmove was built by an agent, so your sessions ask in their own tabs. Run ./build.sh '
+    + 'in your own terminal to answer them here.' },
+  notTaken: { text: "You can't answer your sessions here yet, so they ask in their own tabs.", button: 'Try Again',
+              action: 'retry', after: 'From a checkout, run ./build.sh in your own terminal.' },
   noCommand: { text: "Install Claude Code, or open Claude Desktop's Code tab once, to see your sessions here.",
                button: 'Get Claude Code', action: 'getAgent', close: true },
   removed: { text: "Add Whozmove's plugin back to see what each session is doing, and answer its requests here.",
@@ -148,6 +153,8 @@ function installLine(found, away) {
     text = `Couldn't connect to Claude Code (${said.replace(/[.!?]+$/, '')}), so sessions show only part of what they `
       + 'do.';
   }
+  // Try Again was pressed, and they still don't take it: what else to do, its button still there.
+  if (found.triedAgain && line.after) text += ` ${line.after}`;
   return { text, button: line.button || null, action: line.action || null, close: !!line.close, done: !!line.done,
            busy: !!found.busy, key: found.state, since: found.since, also: {} };
 }

@@ -216,9 +216,17 @@ def answer_ask(session, step, reply, seconds=60):
 
 def start_panel(kind):
     """The panel's end of the hook's line: the app's own (--print-hook-line, which answers every request "deny") or
-    the stand-in (stand-in-panel.py, which answers as the run says)."""
+    the stand-in (stand-in-panel.py, which answers as the run says). The installed hooks get a rule that names it: in
+    the folder the plugin was added from, which Claude Code runs it from, and in the copies it keeps."""
+    hooks = glob.glob(os.path.join(CONFIG, "plugins", "cache", "*", "whozmove", "*", "hooks"))
+    if not hooks:
+        raise CouldntCheck("Whozmove's plugin isn't where Claude Code keeps the plugins it installs")
+    for folder in hooks + [os.path.join(APPDIR, "plugin", "hooks")]:
+        with open(os.path.join(folder, "panel-rule.json"), "w") as f:
+            json.dump(S["rules"][kind], f)
     argv = S["hookLine"] if kind == "app" else S["standInPanel"]
-    process = subprocess.Popen(argv, env=dict(S["appEnv"]), stdout=open(os.path.join(OUT, f"panel-{kind}.txt"), "w"),
+    process = subprocess.Popen(argv, env=dict(S["appEnv"]), stdin=subprocess.DEVNULL,
+                               stdout=open(os.path.join(OUT, f"panel-{kind}.txt"), "w"),
                                stderr=subprocess.STDOUT, start_new_session=True)
     if kind != "app":
         # The stand-in is noted as the panel, as the app notes itself as it opens (the app's own print run does).

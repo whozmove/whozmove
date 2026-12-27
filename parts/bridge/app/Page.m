@@ -3,6 +3,7 @@
 #import "Page.h"
 #import "EditKeys.h"
 #import "Log.h"
+#import "OwnFiles.h"
 
 // WKWebView ignores the click that focuses a window; the panel is rarely focused, so take every click.
 @interface ClickThroughWebView : WKWebView
@@ -43,7 +44,8 @@ static NSURL *PageURL(void) {
 
 - (void)load {
     self.ready = NO;
-    [self.view loadFileURL:PageURL() allowingReadAccessToURL:PageURL().URLByDeletingLastPathComponent];
+    __weak typeof(self) weakSelf = self;
+    LoadOwnPage(self.view, PageURL(), PageURL().URLByDeletingLastPathComponent, ^{ return weakSelf.ready; });
 }
 
 // The panel only ever shows panel.html. A link or a file dropped on it would otherwise replace the page, and
@@ -57,10 +59,10 @@ static NSURL *PageURL(void) {
         decisionHandler(WKNavigationActionPolicyCancel);
         return;
     }
-    BOOL page = url.isFileURL
-                && [url.URLByStandardizingPath.path isEqualToString:PageURL().URLByStandardizingPath.path];
-    if (!page) PanelLog(@"kept the panel from loading a %@: page", url.scheme ?: @"?");
-    decisionHandler(page ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    OwnPageMove move = OwnPageMoveFor(url, PageURL(), action.navigationType);
+    if (move == OwnPageElsewhere) PanelLog(@"kept the panel from loading a %@: page", url.scheme ?: @"?");
+    decisionHandler(move == OwnPageGoes ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    if (move == OwnPageLoadsAgain) [self load];
 }
 
 // WebKit runs the page in a process of its own; if that one ends (a crash, memory pressure), the panel

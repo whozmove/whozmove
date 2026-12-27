@@ -36,7 +36,7 @@ what came while it was closed, but nothing it had already shown you.
 
 ## Quiet hours
 
-On One Task's page under Tools (Settings ▸ One Task), **Quiet hours** keeps Whozmove quiet at night, for everything
+On Your Move's page under Tools (Settings ▸ Your Move), **Quiet hours** keeps Whozmove quiet at night, for everything
 it says, not only tasks. It's off at first; once on, it runs from 22:00 to 08:00, and **Night** changes when it starts
 and ends. Use the Recommended Settings on that page puts back 22:00 to 08:00, and leaves it on or off as you set it.
 

@@ -4,8 +4,8 @@ Whozmove setting itself up each time it opens. An install from Homebrew only cop
 install script did happens here, as the app starts: it notes where it runs from, looks for the agent, waits for
 Apple's command line developer tools, which only the agent's sessions need, and puts its hooks into the agent (Claude
 Code's plugin) or brings them up to date there. When it needs something from you, a line under the header says so,
-with the button that does it, and the panel's back keeps the same buttons: on Git's page for the developer tools, and
-on the page the agent's settings go on for its hooks (Claude's, for Claude Code).
+with the button that does it where there is one, and the panel's back keeps the same buttons: on Git's page for the
+developer tools, and on the page the agent's settings go on for its hooks (Claude's, for Claude Code).
 
 ## Its pieces
 
@@ -40,9 +40,11 @@ on the page the agent's settings go on for its hooks (Claude's, for Claude Code)
      without it, and the developer tools are only needed for its sessions.
   5. Nothing more until Apple's developer tools are in: the agent may run git, which until then offers to install
      them each time it runs. While macOS couldn't be asked yet, it waits as `checking`, which asks you for nothing.
-  6. A build an agent made (build.json's `agent`, `BuiltByAgent` in parts/builds) leaves the hooks as they are.
+  6. A build an agent made (build.json's `agent`, `BuiltByAgent` in parts/builds) leaves the hooks as they are, and
+     says so where the hooks in place don't take it (the agent's `hooksTakePanel`): `agentNotTaken`.
   7. The agent puts the hooks in, or brings them up to date (`connect:before:from:`), from the copy this app carries
      (`Contents/Resources/plugin`), with your press on the line when it's the agent's (Add Back, Turn On, Try Again).
+     Where the agent says they're in and they still don't take this Whozmove, it's `notTaken`.
   It also has the words for its cards on the panel's back (`ToolsCard`, `PluginCard`).
 - `app/LoginItem.h/.m`: Open at Login, as a login item of its own, `~/Library/LaunchAgents/<bundle id>.plist`: what
   it holds (this app's program, run at load, restarted only after a crash, in your login session only, named for the
@@ -102,7 +104,8 @@ waits for with sample rows.
   panel's one-line message with the kit's × (controls.css). `module.json` lists them for tools/page.sh.
 
 `tests/test.sh` runs `--print-install`'s cases, each with stand-ins for where the app runs from, whether an agent
-made it, the agent, the developer tools and macOS's installer for them, and compares what each check found (and how
+made it, whether the hooks in place take it, the agent, the developer tools and macOS's installer for them, and
+compares what each check found (and how
 the tools stood, and whether since when it had been so was kept), what the agent was asked, how macOS was asked about
 the tools and what was noted with `tests/install.expected.txt`, with every card `--print-install-cards` prints and
 the way forward Whozmove Helper's line offers in each case (`--print-helper-notice`); and
@@ -123,6 +126,8 @@ link isn't Whozmove or can't be read, the command that puts it in again; and wha
 | `notInApplications` | Move Whozmove into your Applications folder, then open it again, to finish setting it up. | — | no |
 | `noTools` | Install Apple's developer tools to see what each session is doing, and answer its requests here. | Install | no |
 | `installing` | Waiting for Apple's developer tools to finish installing. | — | no |
+| `agentNotTaken` | This Whozmove was built by an agent, so your sessions ask in their own tabs. Run ./build.sh in your own terminal to answer them here. | — | no |
+| `notTaken` | You can't answer your sessions here yet, so they ask in their own tabs. (Once Try Again was pressed and you still can't: From a checkout, run ./build.sh in your own terminal.) | Try Again | no |
 | `noCommand` | Install Claude Code, or open Claude Desktop's Code tab once, to see your sessions here. | Get Claude Code | yes |
 | `removed` | Add Whozmove's plugin back to see what each session is doing, and answer its requests here. | Add Back | yes |
 | `turnedOff` | Turn Whozmove's plugin back on to see what each session is doing, and answer its requests here. | Turn On | yes |
@@ -164,6 +169,11 @@ isn't, or Homebrew's copy can't be found, it says "Whozmove 0.2.1 is installed, 
 brew reinstall --cask whozmove/tap/whozmove to put it in Applications.", with **Copy Command** and a ×. A × on "is out"
 never hides an installed line.
 
+`agentNotTaken` and `notTaken` stay until they're no longer so: the hooks answer only to the Whozmove that put them
+in, or one signed by the same team, and until then your sessions ask in their own tabs. Try Again puts this
+Whozmove's hooks in again; an agent's build has no button, as it leaves the hooks as they are. The card on the
+panel's back says Not answering, with the same words and button.
+
 `added` has a green tick before its words, and puts itself away 4 seconds after it shows, folding as it does for its
 ×. `ready`, `updated`, `checking` and `agentBuild` show no line of their own (but a new version's). A × keeps that
 state away, as the time it began, so the line comes back only once things have changed (its record keeps that time
@@ -184,7 +194,7 @@ box names the program that sends the request, most often the shell or `osascript
 
 ## Between the page and the app
 
-- The app calls `setInstall({state, detail, since, busy, reload, update})` (`update`: `{version, command}`, a newer
+- The app calls `setInstall({state, detail, triedAgain, since, busy, reload, update})` (`update`: `{version, command}`, a newer
   Whozmove out; `{version, installed}` once Homebrew has put it in, with `waits` (`request`, `session` or `switches`)
   for what holds the restart, `switches` (`[{name, session}]`) for each switch on that a restart turns off, `stillOld` and `own` once a
   restart came up old, or `elsewhere`, where Homebrew's copy is, for a copy it didn't replace, "" with `reinstall`
@@ -214,7 +224,7 @@ box names the program that sends the request, most often the shell or `osascript
 - An agent's build never puts its hooks in place: every session you start would run them.
 - Whozmove runs no git of its own before Apple's developer tools are there. Without them, `/usr/bin/git` (like
   `python3` and the other tools macOS keeps there) offers to install them each time it's run. So the app's git goes
-  through `RunGit`, and everything else it runs that runs git waits for `DeveloperToolsReady()` too: `gh` (`GhPath`),
+  through `GitRead`, and everything else it runs that runs git waits for `DeveloperToolsReady()` too: `gh` (`GhPath`),
   making a worktree, and Claude Code's usage check, as `claude` may. What you start yourself, a conversation or a
   Deploy, runs as it would from your terminal.
 - Apple's developer tools are asked for only once the agent is on this Mac, as only its sessions need them, and

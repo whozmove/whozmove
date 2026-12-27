@@ -169,8 +169,9 @@ installEl.addEventListener('mousedown', (e) => {
 
 // ---- What the app calls ----
 
-// How Whozmove's setting itself up stands: {state, detail, since, busy, reload} (modules/install/README.md has each
-// state, and what `reload` holds), whenever that changes, as a press sets something going, and when the page loads.
+// How Whozmove's setting itself up stands: {state, detail, triedAgain, since, busy, reload} (modules/install/README.md
+// has each state, and what `reload` holds), whenever that changes, as a press sets something going, and when the page
+// loads.
 window.setInstall = (found) => {
   state.install = found && typeof found === 'object' ? found : null;
   installDraw();

@@ -292,7 +292,7 @@ function oneTaskPage(page, item) {
   if (!page) return false;
   if (!item) {
     oneTaskTalkDraw(null, page);
-    return putHTML(page, state.tasksOn ? TASK_NOTHING : TASK_OFF);
+    return putHTML(page, state.tasksOn ? taskNothingHTML(taskElsewhere(state.kinds)) : TASK_OFF);
   }
   const ot = state.reading.ot, ui = ot.ui, typing = document.activeElement?.closest?.('.ot-note');
   const items = oneTaskItems(), rules = state.tasksRules, now = Date.now();
@@ -300,7 +300,7 @@ function oneTaskPage(page, item) {
   const why = rules.why ? taskWhyHTML(item, items, now) : '';
   const away = taskTurnedAwayWords(rules.turnedAway || [], state.last.sessions || []);
   const after = (rules.why ? taskAfterHTML(item, items, now) : '')
-    + (away ? `<p class="ot-hint ot-away">${esc(away)}. Only a team’s chief may, as One Task’s page under Tools `
+    + (away ? `<p class="ot-hint ot-away">${esc(away)}. Only a team’s chief may, as Your Move’s page under Tools `
       + 'says.</p>' : '');
   // A task its session took back has no talk: there's nothing left to talk about here.
   const body = taskBodyHTML(item, ui, item.takenBack ? null : oneTaskTalkTo(item)).replace(/<\/div>$/, `${after}</div>`)
@@ -352,7 +352,7 @@ function oneTaskSwap(body, how) {
     if (frame) oneTaskFrame(front, items, now);
     body.innerHTML = '<div class="ot-page"></div>';
     oneTaskPage(body.firstElementChild, front);
-    setText(reader.querySelector('.ot-say'), taskSayWords(front));
+    setText(reader.querySelector('.ot-say'), taskSayWords(front, taskElsewhere(state.kinds)));
     r.ready = true;
     fitReader();
     syncHover();
@@ -728,7 +728,7 @@ core.rowNotes.push((row) => {
   const ask = oneTaskAsks.get(row.s.sessionId);
   if (!ask) return null;
   const task = ask.item.task, words = `${taskKindWords[task.kind]}: ${task.title}`, word = ask.item.place?.word || '';
-  const label = `Open in One Task: ${word ? `${word}, ` : ''}${words}`;
+  const label = `Open in Your Move: ${word ? `${word}, ` : ''}${words}`;
   const name = row.name || row.s.name || base(row.s.cwd);
   const moreTip = `${ask.more} more from ${name} ${ask.more === 1 ? 'waits' : 'wait'}`;
   const attrs = ` data-one-task="${esc(ask.item.key)}" role="button" title="${esc(label)}"`;
@@ -737,7 +737,8 @@ core.rowNotes.push((row) => {
   const html = how.act === 'there' && !how.to?.sessionId ? ''
     : askActHTML(copied ? COPIED_ICON : TASK_ROW_ICONS[how.icon], copied ? 'Copied' : how.tip,
                  ` data-ot-act="${esc(oneTaskRowStep(ask.item))}"`);
-  return { text: words, html: askLineHTML(words, ask.more, moreTip, attrs, label, word), tone: 'turn', quiet: false,
+  return { text: words, html: askLineHTML(words, ask.more, moreTip, attrs, label, word, HAND_ICON), tone: 'turn',
+           quiet: false,
            cls: 'ask-note', line: true, look: taskLook(ask.item), act: { want: how.want, html } };
 });
 core.presses.push(['[data-one-task]', (el, e) => {

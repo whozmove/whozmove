@@ -10,6 +10,7 @@
 // lets clicks through but on the part of the card that shows, and never takes the keyboard.
 #import "UsageCard.h"
 #import "Log.h"
+#import "OwnFiles.h"
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 
@@ -166,17 +167,18 @@ static CGPathRef OutsidePanel(CGRect bounds, CGFloat left, CGFloat right, CGFloa
 
 - (void)load {
     self.ready = NO;
-    [self.view loadFileURL:CardPage() allowingReadAccessToURL:PageFolder()];
+    __weak typeof(self) weakSelf = self;
+    LoadOwnPage(self.view, CardPage(), PageFolder(), ^{ return weakSelf.ready; });
 }
 
 // The card only ever shows its own page: a link or a file dropped on it would otherwise replace it.
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURL *url = action.request.URL;
-    BOOL page = url.isFileURL
-                && [url.URLByStandardizingPath.path isEqualToString:CardPage().URLByStandardizingPath.path];
-    if (!page) PanelLog(@"kept the usage card from loading a %@: page", url.scheme ?: @"?");
-    decisionHandler(page ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    OwnPageMove move = OwnPageMoveFor(url, CardPage(), action.navigationType);
+    if (move == OwnPageElsewhere) PanelLog(@"kept the usage card from loading a %@: page", url.scheme ?: @"?");
+    decisionHandler(move == OwnPageGoes ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    if (move == OwnPageLoadsAgain) [self load];
 }
 
 // WebKit runs the page in a process of its own; if that one ends, the card loads again, and is told what's known.

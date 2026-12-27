@@ -151,3 +151,7 @@ button.ot-att.is-hover { background: var(--hover); }
 .ot-glance li > ul, .ot-glance li > ol { margin: 4px 0 0; }
 /* The talk's box at the foot, its session's chat's. */
 .ot-talkbox { display: flex; flex-direction: column; gap: 4px; }
+
+/* The head's mark before its name, the raised hand, as wherever Your Move is named (as Storage's head has its own). */
+.ot-head-mark { flex: none; width: 13px; height: 13px; }
+.ot-head-mark svg { display: block; width: 100%; height: 100%; }

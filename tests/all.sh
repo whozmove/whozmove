@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every test: the rows the app builds, the panel page's logic, build.sh, the Browser's rules, the panel's edge, the
 # edit keys, the switches kept while Whozmove runs, what the tests' own sandbox lets through, the checks that keep the
-# parts and the modules apart, what goes outside this Mac, and each part's and
+# parts and the modules apart, what goes outside this Mac, that Whozmove's own git runs nothing a project names, and each part's and
 # each module's own tests (parts/<name>/tests/test.sh, modules/<name>/tests/test.sh; Claude Code's run both hooks). The
 # app is built once for all of them, unless WHOZMOVE_APP already names a build (CI's, with every warning an error). A
 # build that fails fails the tests that run the app, and the others still run. Exits 1 if any output changed, and ends
@@ -31,10 +31,12 @@ run tests/edges.sh
 run tests/keys.sh
 run tests/ticked.sh
 run tests/sealed.sh
+run tests/own-files.sh
 run tests/sandbox.sh
 run tests/checks.sh
 run tests/outside.sh
 run tests/energy-tool.sh
+run tests/git-reads.sh
 for test in $(find parts modules -path '*/tests/test.sh' 2>/dev/null | LC_ALL=C sort); do
   run "$test"
 done

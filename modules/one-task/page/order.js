@@ -114,7 +114,7 @@ const TASK_KIND_ACTS = {
 // place. None of them answers it.
 function taskRowAct(item) {
   const task = item.task, kind = TASK_KIND_ACTS[task.kind];
-  if (!kind) return { act: 'reader', icon: 'answer', tip: 'Open in One Task' };
+  if (!kind) return { act: 'reader', icon: 'answer', tip: 'Open in Your Move' };
   const there = item.about?.s || taskThere(item), go = (tip) => ({ act: 'there', icon: kind.icon, tip, to: there });
   if (kind.does === 'there') {
     const own = task.kind === 'try' && there === item.s;
@@ -366,7 +366,14 @@ function taskNotice(items, newest, onKey) {
   return { key: 'waits', level: 'soon',
            text: item.pick ? `${taskFrom(item)}: ${what}` : `A task from ${taskWho(item.s)} waits: ${what}`,
            after: items.length > 1 ? `${items.length} waiting` : undefined, button: 'Open', since: String(newest || 0),
-           chip: `${items.length} waiting`, chipTitle: 'Open One Task' };
+           chip: `${items.length} waiting`, chipTitle: 'Open Your Move' };
+}
+
+// How many rows in the list wait on you while nothing waits here: a request, a question or a reply you haven't read,
+// each your move on its row and never in Your Move, so its empty view doesn't say nothing needs you. The same count
+// as the menu bar's, by what the list says each row is (`kinds`: state.kinds, by session).
+function taskElsewhere(kinds) {
+  return Object.values(kinds || {}).filter(waitsOnYou).length;
 }
 
 // ---- Something to do now while you're on a task ----

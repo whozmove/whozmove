@@ -3,6 +3,7 @@
 #import "AppDelegate.h"
 #import "Log.h"
 #import "Files.h"
+#import "OwnFiles.h"
 #import "Sealed.h"
 #import "Page.h"
 #import "PanelWindow.h"
@@ -15,6 +16,16 @@
 #import "Rows.h"
 #import "Focus.h"
 #import "Allowed.h"
+
+NSArray<NSString *> *FilesChangedWords(BOOL gone) {
+    return gone ? @[@"Whozmove isn't where it was opened from.",
+                    @"Open it again from where it is now, or install it again."]
+                : @[@"This copy of Whozmove was changed after it was made.", @"Install it again to use it."];
+}
+
+BOOL OpenedFromIsGone(void) {
+    return ![NSFileManager.defaultManager fileExistsAtPath:NSBundle.mainBundle.bundlePath];
+}
 
 @interface AppDelegate ()
 @property (strong) Page *page;
@@ -36,6 +47,16 @@
     [NSFileManager.defaultManager createDirectoryAtPath:home withIntermediateDirectories:YES
                                              attributes:@{NSFilePosixPermissions: @0700} error:nil];
     [NSFileManager.defaultManager setAttributes:@{NSFilePosixPermissions: @0700} ofItemAtPath:home error:nil];
+    // Only Whozmove as it was signed speaks for you. One whose files were changed since goes no further than saying so:
+    // it shows no page and listens to no session, whose hooks then ask in its own tab. Its pages look again each time
+    // they load (LoadOwnPage).
+    NSString *changed = WhyOwnFilesChanged();
+    if (changed) {
+        LogProblem([@"Whozmove's own files aren't as they were signed, so it doesn't start: "
+                       stringByAppendingString:changed]);
+        [self sayFilesChanged];
+        return;
+    }
     // The permission hook asks here only while the panel runs; this tells it the panel does.
     [[NSString stringWithFormat:@"%d", getpid()] writeToFile:AppDir(@"panel.pid") atomically:YES
                                                  encoding:NSUTF8StringEncoding error:nil];
@@ -71,9 +92,33 @@
         if (![weakSelf.core.modules route:type message:msg])
             LogProblem([@"a message nothing answers: " stringByAppendingString:type]);
     };
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(ownFilesChanged:) name:OwnFilesChanged
+                                             object:nil];
     [self.page load];
     [self.window show];
     [self.core.rows start];
+}
+
+// Its files were changed while it ran: it stops listening to sessions, as each module does by itself, and puts its panel
+// away. It says so after this turn of the run loop, so every one of them has stopped before the alert waits for you.
+- (void)ownFilesChanged:(NSNotification *)note {
+    [self.core.asks stop];
+    [self.window putAway];
+    [self performSelector:@selector(sayFilesChanged) withObject:nil afterDelay:0];
+}
+
+// In front of every window, the panel's too, but never taking the keyboard from the app you're typing in. Quitting it
+// another way (Homebrew's quit, a log out, a restart) works while it's up.
+- (void)sayFilesChanged {
+    NSAlert *alert = [NSAlert new];
+    NSArray<NSString *> *words = FilesChangedWords(OpenedFromIsGone());
+    alert.messageText = words[0];
+    alert.informativeText = words[1];
+    [alert addButtonWithTitle:@"Quit"];
+    alert.window.level = NSModalPanelWindowLevel;
+    alert.window.preventsApplicationTerminationWhenModal = NO;
+    [alert runModal];
+    [NSApp terminate:nil];
 }
 
 - (void)applicationWillTerminate:(NSNotification *)note {

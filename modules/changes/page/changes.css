@@ -23,7 +23,7 @@
 .k-meta { font-size: var(--size-meta); font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
 .k-head { display: flex; flex-direction: column; gap: 2px; padding: 12px 18px 10px; border-bottom: 1px solid var(--rule); }
 .k-head .k-subject { font-size: var(--size-title); }
-.k-head ~ .k-head { margin-top: 16px; }
+.c-block + .k-head { margin-top: 16px; }
 .c-file { grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; }
 .c-file .r-meta { grid-column: 2 / 4; }
 /* Git's letter for a file (the kit's tag, as a mark), beside both its lines. */

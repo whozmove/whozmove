@@ -17,6 +17,14 @@ NSArray<NSDictionary *> *ParseDiff(NSString *diff);
 // anyway. Plain, for the tests.
 BOOL ChangesCountDue(BOOL watched, BOOL changed, BOOL editsMoved, NSTimeInterval since, NSTimeInterval sinceChange,
                      NSTimeInterval sinceFirstUnread, NSTimeInterval quietEvery);
+// Whether what git couldn't say, last asked at `failedAt` (0: it could), is asked again now though nothing it's read
+// from has changed, as what it lacked can come with nothing changing: a minute after while its view is `open`, else a
+// minute after the first of the `times` in a row it couldn't, then twice as long each time, half an hour at most. Never
+// for what took too long or was too much, which would only be so again. Plain, for the tests.
+BOOL ChangesFailedAgain(NSTimeInterval failedAt, NSInteger times, BOOL open, NSTimeInterval now);
+// Whether a run of git failed: it didn't run, or ended with an error, but wasn't stopped for its time. Plain, for the
+// tests.
+BOOL ChangesGitFailed(NSDictionary *run);
 // Whether a checkout only visited (its row's checkout says `visited`) is due a count, `since` seconds after its last:
 // once it has been read since (`readSince`, its git status, as the git module reads such a checkout only when a session
 // edits there, ends a turn there while something there isn't committed, pushed or in a pull request, its branch

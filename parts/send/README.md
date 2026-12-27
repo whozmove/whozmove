@@ -37,7 +37,7 @@ the install module's reloads, side chat and Compact at Breaks.
   the session you're on, and never Claude Desktop, which comes forward only for your press (`WordsGoByThemselves`).
   Its terminal is the one the panel would type into (`ReachGoesByItself` and `ReachTerminalInFront`, from the reach's
   `typing`), never only an app that keeps it as a conversation of its own (`hostHolding:`, which no terminal answers),
-  and Side Chat's and One Task's held words ask these two, so one rule decides for both. Words going in by themselves
+  and Side Chat's and Your Move's held words ask these two, so one rule decides for both. Words going in by themselves
   stop at the next key once you've come to the session (`stillAway:`, as `say:`'s `also:`).
 - **Every reason offers a way forward where there is one:** a button past the terminal's own reason (`WayPast`), on
   the menu, card or step's note that says it.

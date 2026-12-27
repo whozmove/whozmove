@@ -329,7 +329,7 @@
             "help" : "The one thing that needs you most, beside the list. While it's off, a session that hands you a task is told so.",
             "key" : "oneTask",
             "kind" : "switch",
-            "title" : "One Task"
+            "title" : "Your Move"
           }
         ],
         "shown" : "always",
@@ -455,7 +455,7 @@
     "lists" : [
 
     ],
-    "name" : "One Task",
+    "name" : "Your Move",
     "order" : 205,
     "permission" : null,
     "statuses" : [

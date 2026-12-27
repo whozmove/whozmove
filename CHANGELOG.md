@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.3 - 2026-12-27
+
+### Installing and setting up
+
+- **Whozmove checks its own files before it shows anything.** A copy whose files were changed after it was made says to
+  install it again, with **Quit**, and your sessions ask in their own tabs meanwhile.
+  ([install.md](docs/using/install.md#when-somethings-wrong))
+
+### The panel
+
+- **One Task is now Your Move**, the one thing your agents need you to do, beside the list. A raised hand marks it,
+  beside its name at its head, on a row's line for a task and on its tile in Settings, and the pawn menu says **Your
+  Move · 3**. With nothing waiting, it says how many rows in the list still wait on you,
+  as a request for your OK stays on its row. Your settings for it stay as they were.
+
+### Requests and messages
+
+- **A session's hooks talk only to the Whozmove that put them in,** or to one signed by the same team, so the sessions
+  you have open carry on after an update. While you can't answer your sessions here, the line under the header says that
+  they ask in their own tabs, with **Try Again** or, for a build an agent made, what to run.
+
+### Your projects
+
+- **Whozmove's own looks at a project start only git, `gh` and the programs Whozmove carries**, whatever the project's
+  git settings name. It needs git 2.33 or later: with an older one, Git's page on the panel's back says **Too old**,
+  with **Software Update**. Git LFS files show as before; where a project uses another git filter, a file only touched
+  can show as changed.
+- **Outgoing, in the changes view, lists a commit it can't show too.** One with too many changes to show, or that git
+  couldn't read, says so, with the command to run in your terminal to see it.
+
 ## 0.4.2 - 2026-12-22
 
 ### Installing and setting up
@@ -13,6 +43,12 @@
   session. It restarts by itself once per version: should the copy that opens still be the old one, the line says so,
   with **Restart**. A copy running from another folder than Homebrew's says where Homebrew's is, with **Open It**, or,
   when Whozmove isn't there, the command that puts it in again, with **Copy Command**.
+- **Whozmove Helper asks for your projects' folders.** For a project in Documents, Desktop or Downloads, or on an
+  external drive, macOS asks once for that folder, naming Whozmove Helper, which runs git, your Deploy command and the
+  other programs Whozmove starts for a project ([Installing](docs/using/install.md#permissions)). What it runs can't
+  control other apps, nor run a program that takes more rights than yours to run other commands, such as `sudo` or
+  `crontab`; the read-only tools `ps`, `top`, `quota` and `traceroute` work there, and a step that needs `sudo` is one
+  to run yourself in Terminal ([Deploy](docs/using/deploy.md#a-project-in-documents-desktop-or-downloads)).
 
 ### The panel
 
@@ -150,12 +186,6 @@
 - **Opens without Open Anyway.** Whozmove is signed by its developer and notarised by Apple, so macOS only asks, the
   first time, whether to open an app downloaded from the internet. Built from source, `./build.sh` can sign your own
   builds with your Developer ID ([Signing your own builds](docs/guides/signing.md)).
-- **Whozmove Helper asks for your projects' folders.** For a project in Documents, Desktop or Downloads, or on an
-  external drive, macOS asks once for that folder, naming Whozmove Helper, which runs git, your Deploy command and the
-  other programs Whozmove starts for a project ([Installing](docs/using/install.md#permissions)). What it runs can't
-  control other apps, nor run a program that takes more rights than yours to run other commands, such as `sudo` or
-  `crontab`; the read-only tools `ps`, `top`, `quota` and `traceroute` work there, and a step that needs `sudo` is one
-  to run yourself in Terminal ([Deploy](docs/using/deploy.md#a-project-in-documents-desktop-or-downloads)).
 
 ### The panel
 

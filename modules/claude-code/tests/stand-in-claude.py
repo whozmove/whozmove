@@ -94,13 +94,16 @@ class Claude:
         self.async_hooks = []
         self.status("idle")
         self.hooks = {}
-        for entry in load(PLUGINS, {"installed": {}})["installed"].values():
+        plugins = load(PLUGINS, {"marketplaces": {}, "installed": {}})
+        for name, entry in plugins["installed"].items():
             if entry["enabled"]:
-                for event, groups in load(os.path.join(entry["path"], "hooks", "hooks.json"), {}).get("hooks",
-                                                                                                    {}).items():
+                # A plugin from a marketplace that's a folder runs from that folder, as Claude Code runs it.
+                folder = plugins["marketplaces"].get(name.split("@")[1], "")
+                root = folder if os.path.isdir(folder) else entry["path"]
+                for event, groups in load(os.path.join(root, "hooks", "hooks.json"), {}).get("hooks", {}).items():
                     for group in groups:
                         for hook in group["hooks"]:
-                            self.hooks.setdefault(event, []).append((entry["path"], hook))
+                            self.hooks.setdefault(event, []).append((root, hook))
 
     def status(self, status):
         if status == "idle" and self.background and self.background.poll() is None:

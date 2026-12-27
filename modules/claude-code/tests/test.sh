@@ -23,6 +23,11 @@
 # going on from it reads only what's new and comes to a read from the start (Whozmove --print-reads), compared with
 # reads.expected.txt; and its part of the page (page-cases.js), compared with page.expected.txt.
 #
+# The hooks that talk to the panel answer only to the Whozmove that put them in (hooks/whozmove_panel.py), by the rule
+# beside them (panel-rule.json), so they're run from copies of the plugin, each with a rule naming the panel its cases
+# run: the stand-in's, or the app's where a print run is the panel. Such a rule also names the arguments that one is
+# started with ("arguments"), as a panel is otherwise one started with none.
+#
 # Prints the difference and exits 1 if anything changed.
 #   modules/claude-code/tests/test.sh            run and compare
 #   modules/claude-code/tests/test.sh --update   run and save the output as the new expected (after a change you meant)
@@ -36,7 +41,6 @@ PLUGIN="$REPO/modules/claude-code/plugin"
 # git here ignores your personal git settings (signing, hooks, …), so the sample repo's commit always works.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 H="$PLUGIN/hooks/whozmove-claude.py"
-P="$PLUGIN/hooks/whozmove-claude-permission.py"
 # The Python the hooks run on here (HOOKS_PYTHON is set for the second run).
 PY=${HOOKS_PYTHON:-python3}
 # Whozmove's own folder and process name, taken from the app itself (AppDir in Files.m, CFBundleExecutable
@@ -72,7 +76,34 @@ git -C "$T/repo" init -q -b main && git -C "$T/repo" -c user.email=t@t -c user.n
 git -C "$T/repo" worktree add -q -b side "$T/side"
 # The permission hook asks only while a process with the app's name (the panel) is running, and only over a line to the
 # panel's own process: the stand-in for it (stand-in-app.c), compiled under that name.
-clang -o "$T/$EXE" "$REPO/$HERE/stand-in-app.c" || exit 1
+clang -o "$T/$EXE" "$REPO/$HERE/stand-in-app.c" && codesign -f -s - "$T/$EXE" 2>/dev/null || exit 1
+# Another program with the panel's name, which the hooks' rule doesn't name: the same one, signed under another
+# identifier, so its cdhash is another.
+mkdir -p "$T/other" && cp "$T/$EXE" "$T/other/$EXE" \
+  && codesign -f -s - -i com.example.other "$T/other/$EXE" 2>/dev/null || exit 1
+# A program's cdhash, as codesign says it.
+cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
+STAND_IN_HASH=$(cdhash "$T/$EXE") OTHER_HASH=$(cdhash "$T/other/$EXE")
+[ -n "$STAND_IN_HASH" ] && [ -n "$OTHER_HASH" ] && [ "$STAND_IN_HASH" != "$OTHER_HASH" ] \
+  || { echo "Couldn't read the stand-in panels' cdhashes"; exit 1; }
+# The rule beside the hooks of a copy of the plugin: $1 the copy, $2 the cdhash, $3 the requirement ("" for none), and
+# the rest the arguments the panel's begin with (none of them for a rule without "arguments", as the app writes it).
+put_rule() {
+  python3 -c 'import json, sys
+copy, cdhash = sys.argv[1], sys.argv[2]
+requirement, arguments = (sys.argv[3], sys.argv[4:]) if len(sys.argv) > 3 else ("", [])
+rule = {"cdhash": cdhash}
+if requirement:
+    rule["requirement"] = requirement
+if arguments:
+    rule["arguments"] = arguments
+json.dump(rule, open(copy + "/hooks/panel-rule.json", "w"))' "$@"
+}
+. "$REPO/modules/claude-code/plugin.sh"
+# The copy the hooks run from against the stand-in panel.
+COPY="$T/plugin-stand-in"
+copy_plugin "$COPY" && put_rule "$COPY" "$STAND_IN_HASH" "" "$D/hook.sock" || exit 1
+P="$COPY/hooks/whozmove-claude-permission.py"
 # The stand-in panel mirrors a request away a moment after its hook's line closes: what's left is counted once it has.
 settled() { for i in $(seq 1 100); do [ -z "$(ls "$L/asks" 2>/dev/null)" ] && break; sleep 0.05; done; }
 # The request the hook has put to the stand-in panel: $f where its answer and hold go, and $fs what it asked, which
@@ -110,11 +141,19 @@ answer_request() {  # $1 = the answer json
   echo "$1" > "${f%.json}.answer.json"
 }
 hold_request() { [ -n "$f" ] && touch "${f%.json}.held"; }
-# The stand-in panel: listening on the panel's socket, mirroring into $L (or the folder given).
+# Runs a program with a socket as its file $1 (0, 1 or 2), the socket's other end kept open beside it.
+AS_SOCKET='import os, socket, sys
+one, other = socket.socketpair()
+other.set_inheritable(True)
+os.dup2(one.fileno(), int(sys.argv[1]))
+os.execv(sys.argv[2], sys.argv[2:])'
+# The stand-in panel: listening on the panel's socket, mirroring into $L (or the folder given), run as $2 (the stand-in
+# app, or the other program) with $3 in its environment, and with a socket as its file $4, if any.
 panel() {
-  local pid
-  pid=$(detached env STAND_IN_LOG="${1:-$L}/log" "$T/$EXE" "$D/hook.sock" python3 "$REPO/$HERE/stand-in-panel.py" \
-    "${1:-$L}")
+  local pid through=()
+  [ -z "${4:-}" ] || through=(python3 -c "$AS_SOCKET" "$4")
+  pid=$(detached env STAND_IN_LOG="${1:-$L}/log" ${3:+"$3"} ${through[@]+"${through[@]}"} "${2:-$T/$EXE}" \
+    "$D/hook.sock" python3 "$REPO/$HERE/stand-in-panel.py" "${1:-$L}")
   for i in $(seq 1 40); do [ -d "${1:-$L}/asks" ] && break; sleep 0.1; done
   echo $pid
 }
@@ -427,8 +466,9 @@ PY
 }
 # Which program a process runs (program_of), asked of macOS, and by ps on a Python without ctypes: the same answer.
 echo "== P1b the panel's program, with ctypes and without it"
-"$PY" - "$P" <<'PY'
+"$PY" - "$COPY/hooks/whozmove_panel.py" <<'PY'
 import importlib.util, os, sys
+sys.dont_write_bytecode = True
 def hook():
     spec = importlib.util.spec_from_file_location("hook", sys.argv[1])
     module = importlib.util.module_from_spec(spec)
@@ -648,7 +688,7 @@ rm "$D/dont-wait/s1.json"
 # The words hook (whozmove-claude-words.sh, then .py): your words from a side chat, handed in as a session's tool calls
 # finish or its turn ends, as the panel hands them, and nothing otherwise. Before J2, whose listener takes the panel's
 # socket.
-W="$PLUGIN/hooks/whozmove-claude-words.sh"
+W="$COPY/hooks/whozmove-claude-words.sh"
 words_hook() {  # $1 = the event json; what it prints, and what the stand-in panel was asked
   rm -f "$L/words/"*.asked.json
   echo "$1" | HOME="$T" PATH="$(dirname "$(command -v "$PY")"):$PATH" /bin/sh "$W"; echo "   exit=$?"
@@ -683,7 +723,7 @@ rm -f "$D/words-waiting"
 # The guard hook (whozmove-claude-guard.sh, then .py): a message you send with a key in it, held back while Keys holds
 # messages, in the panel's own words for it; and the message sent as usual when nothing's held, when the panel finds
 # none or gives no words for it, when there's no panel, or when it doesn't answer in time.
-G="$PLUGIN/hooks/whozmove-claude-guard.sh"
+G="$COPY/hooks/whozmove-claude-guard.sh"
 guard_hook() {  # $1 = the event json; what it prints, how long it took, and what the stand-in panel was asked
   rm -f "$L/keys/"*.asked.json
   local start=$SECONDS
@@ -734,6 +774,137 @@ rm -rf "$D/asks"
 echo "== J2 a listener at the panel's socket that isn't the panel: the hook asks it nothing, and steps aside"
 FAKE=$(panel "$T/elsewhere"); step_aside "$BASH_ASK"
 echo "   asked of it: $(ls "$T/elsewhere/asks" | wc -l | tr -d ' ')"; kill $FAKE
+
+# Which panel the hooks take (hooks/whozmove_panel.py): the Whozmove that put them in, as the rule beside them says.
+# Each case runs all three hooks against a stand-in panel: what each printed, and what that panel got of them.
+: > "$D/words-waiting"; : > "$D/guard/hold"
+STAND_IN_L=$L RULED=
+# A new stand-in panel noted as the panel, mirroring into the folder $1, which the helpers then look in ($2, $3, $4: as
+# panel's).
+new_panel() {
+  [ -z "$RULED" ] || kill "$RULED" 2>/dev/null
+  L="$T/$1"; rm -rf "$L"
+  RULED=$(panel "$L" "${2:-}" "${3:-}" "${4:-}"); echo "$RULED" > "$D/panel.pid"
+  mkdir -p "$L/words" "$L/keys"
+}
+# The same, the stand-in started with no arguments, as the panel is.
+bare_panel() {
+  [ -z "$RULED" ] || kill "$RULED" 2>/dev/null
+  L="$T/$1"; rm -rf "$L"
+  RULED=$(detached env STAND_IN_LOG="$L/log" STAND_IN_SOCKET="$D/hook.sock" \
+    STAND_IN_PANEL="$REPO/$HERE/stand-in-panel.py" STAND_IN_MIRROR="$L" "$T/$EXE")
+  for i in $(seq 1 40); do [ -d "$L/asks" ] && break; sleep 0.1; done
+  echo "$RULED" > "$D/panel.pid"
+  mkdir -p "$L/words" "$L/keys"
+}
+# What the stand-in's log says of the lines opened to it: how many, and the bytes their hooks sent, once each is done.
+# With a number, only whether there were more lines than that: a program the rule doesn't name is looked at again, on a
+# new line each time, as many times as fit.
+got() {
+  local opened ended
+  for i in $(seq 1 40); do
+    opened=$(grep -c 'app: line [0-9]* accepted' "$L/log" 2>/dev/null)
+    ended=$(grep -c "done, from the hook's end" "$L/log" 2>/dev/null)
+    [ "${opened:-0}" = "${ended:-0}" ] && break
+    sleep 0.05
+  done
+  [ -z "${1:-}" ] || opened=$([ "${opened:-0}" -gt "$1" ] && echo "more than $1" || echo "${opened:-0}")
+  echo "   the panel got: ${opened:-0} lines, $(awk "/done, from the hook's end/ { total += \$(NF - 3) }
+    END { print total + 0 }" "$L/log" 2>/dev/null) bytes from the hooks"
+  : > "$L/log"
+}
+# Whether the stand-in became the other program and that one wrote the answer.
+became() {
+  echo "   answered by the program it became: $(grep -q 'by the program it became: written' "$L/log" && echo True ||
+    echo False)"
+}
+words_and_guard() {
+  printf 'Words for s1.' > "$L/words/s1.txt"; echo "$HELD" > "$L/keys/s1.json"
+  echo "   words:"; words_hook '{"hook_event_name":"PostToolBatch","session_id":"s1"}'
+  echo "   guard:"; guard_hook "$SENT"
+}
+three() {
+  : > "$L/log"
+  echo "   permission: $(echo "$BASH_ASK" | HOME="$T" perl -e 'alarm 8; exec @ARGV' "$PY" "$P") exit=$?"
+  words_and_guard
+  got "${1:-}"
+}
+echo "== R1 a program named Whozmove with another cdhash: it gets nothing, and Claude Code is left to ask"
+new_panel other-line "$T/other/$EXE"; three 3
+note claude-sonnet-5-5
+echo "   model switch: $(switch_event claude-sonnet-5-5 true | HOME="$T" perl -e 'alarm 8; exec @ARGV' "$PY" "$P")"
+got 1
+new_panel ruled-line
+echo "== R2 no rule beside the hooks"; rm "$COPY/hooks/panel-rule.json"; three
+echo "== R3 a rule that isn't of its shape"
+# The stand-in's own cdhash and arguments, so each of these is refused for its one fault.
+WITH="\"cdhash\": \"$STAND_IN_HASH\", \"arguments\": [\"$D/hook.sock\"]"
+for rule in 'not json' '[]' '{"cdhash": 5}' '{"cdhash": "abc"}' "{$WITH, \"requirement\": 1}" \
+            "{$WITH, \"extra\": true}" "{\"cdhash\": \"$STAND_IN_HASH\", \"arguments\": []}" \
+            "{\"cdhash\": \"$STAND_IN_HASH\", \"arguments\": \"$D/hook.sock\"}" \
+            "{\"cdhash\": \"$STAND_IN_HASH\", \"arguments\": [\"$D/hook.sock\", 1]}" \
+            "{\"cdhash\": \"$STAND_IN_HASH\", \"arguments\": null}"; do
+  echo "$rule" > "$COPY/hooks/panel-rule.json"
+  echo "   -- $rule" | sed -e "s|$STAND_IN_HASH|<the stand-in's>|" -e "s|$D/hook.sock|<its socket>|g"; three
+done
+echo "== R4 another build's cdhash, and a requirement the panel doesn't meet"
+put_rule "$COPY" "$OTHER_HASH" 'identifier "com.example.nobody"' "$D/hook.sock"; three 3
+echo "== R5 another build's cdhash, but the panel meets the requirement: all three take it"
+put_rule "$COPY" "$OTHER_HASH" "cdhash H\"$STAND_IN_HASH\"" "$D/hook.sock"
+answer "$BASH_ASK" '{"behavior":"allow"}'
+words_and_guard
+# Met by the requirement, so codesign's look comes before the check of what's there to read, and what the panel said
+# is surely there by then.
+echo "== R6 a line that says something before it's asked: nothing sent on it, and nothing said of the panel"
+new_panel speaking-line "" STAND_IN_SPEAKS=1; three
+echo "== R7 answered by another process than the one checked (a child of the panel's writes): not taken"
+put_rule "$COPY" "$STAND_IN_HASH" "" "$D/hook.sock"
+new_panel child-line "" STAND_IN_ANSWERS_FROM_CHILD=1
+echo "   permission:"; mark_request
+(echo "$BASH_ASK" | HOME="$T" perl -e 'alarm 20; exec @ARGV' "$PY" "$P" > "$T/out" 2>&1; echo "exit=$?" >> "$T/out") &
+HP=$!
+await_request || echo "   no request came"
+answer_request '{"behavior":"allow"}'; wait $HP; settled; cat "$T/out"
+words_and_guard
+echo "   model switch:"; switch_answer '{"allow":true}'
+echo "== R7b the process checked becomes another program before it answers (the same pid): not taken"
+new_panel became-permission "" "STAND_IN_BECOMES=$T/other/$EXE"
+echo "   permission:"; mark_request
+(echo "$BASH_ASK" | HOME="$T" perl -e 'alarm 20; exec @ARGV' "$PY" "$P" > "$T/out" 2>&1; echo "exit=$?" >> "$T/out") &
+HP=$!
+await_request || echo "   no request came"
+answer_request '{"behavior":"allow"}'; wait $HP; cat "$T/out"; became
+new_panel became-words "" "STAND_IN_BECOMES=$T/other/$EXE"
+printf 'Words for s1.' > "$L/words/s1.txt"
+echo "   words:"; words_hook '{"hook_event_name":"PostToolBatch","session_id":"s1"}'; became
+new_panel became-guard "" "STAND_IN_BECOMES=$T/other/$EXE"
+echo "$HELD" > "$L/keys/s1.json"
+echo "   guard:"; guard_hook "$SENT"; became
+echo "== R8 a Whozmove that has just started, its rule put in a moment later: looked at again, and taken"
+put_rule "$COPY" "$OTHER_HASH" "" "$D/hook.sock"
+mkdir -p "$T/next-rule/hooks"; put_rule "$T/next-rule" "$STAND_IN_HASH" "" "$D/hook.sock"
+new_panel late-rule; printf 'Words for s1.' > "$L/words/s1.txt"
+(for i in $(seq 1 100); do grep -q 'app: line [0-9]* accepted' "$L/log" 2>/dev/null && break; sleep 0.05; done
+  mv "$T/next-rule/hooks/panel-rule.json" "$COPY/hooks/panel-rule.json") &
+RULE_IN=$!
+echo "   words:"; words_hook '{"hook_event_name":"PostToolBatch","session_id":"s1"}'; wait $RULE_IN; got 1
+put_rule "$COPY" "$STAND_IN_HASH" "" "$D/hook.sock"
+echo "== R9 a rule with no \"arguments\", as the app writes it: a panel started with none is taken"
+put_rule "$COPY" "$STAND_IN_HASH" ""
+bare_panel bare-line; answer "$BASH_ASK" '{"behavior":"allow"}'; words_and_guard
+echo "== R10 the same rule, a panel started with arguments: not taken"
+new_panel given-line; three
+echo "== R11 arguments the panel's don't begin with: not taken"
+put_rule "$COPY" "$STAND_IN_HASH" "" "--print-hook-line"; three
+echo "== R12 a socket as the panel's standard input, output or error: not taken, though all else is right"
+put_rule "$COPY" "$STAND_IN_HASH" "" "$D/hook.sock"
+for file in 0 1 2; do
+  echo "   -- as file $file"; new_panel "socket-$file" "" "" "$file"; three
+done
+kill "$RULED"; RULED=; L=$STAND_IN_L; echo $PANEL > "$D/panel.pid"
+put_rule "$COPY" "$STAND_IN_HASH" "" "$D/hook.sock"
+rm -f "$D/words-waiting" "$D/guard/hold" "$L/words/s1.txt" "$L/keys/s1.json"
+echo "== the hooks left nothing in their folder: $(find "$COPY" -name __pycache__ | wc -l | tr -d ' ') __pycache__"
 
 # How the plugin wires the hooks (hooks/hooks.json), that the permission hook gives up waiting before Claude Code
 # would stop it, and that the plugin carries the app's version.
@@ -815,10 +986,8 @@ fi
 plugin_cases() {
   . modules/claude-code/plugin.sh
   copy_plugin "$T/hooks"
-  local new mine off
-  new=$(plutil -extract version raw -o - "$T/hooks/.claude-plugin/plugin.json")
-  mine="{\"id\": \"whozmove@whozmove\", \"version\": \"$new\", \"enabled\": true}"
-  off="{\"id\": \"whozmove@whozmove\", \"version\": \"$new\", \"enabled\": false}"
+  local built new mine off
+  built=$(plutil -extract version raw -o - "$T/hooks/.claude-plugin/plugin.json")
   mkdir -p "$T/bin"
   cat > "$T/bin/claude" <<'SH'
 #!/bin/bash
@@ -849,6 +1018,11 @@ SH
   }
   echo "== 1 the first time: the marketplace is added from Whozmove's folder, then the plugin"
   case_home "[]"; connect
+  # The version a copy goes in with: the build's, and a mark of the rule its hooks have (checked in 15).
+  new=$(plutil -extract version raw -o - \
+    "$T/home/Library/Application Support/Whozmove/plugin/.claude-plugin/plugin.json")
+  mine="{\"id\": \"whozmove@whozmove\", \"version\": \"$new\", \"enabled\": true}"
+  off="{\"id\": \"whozmove@whozmove\", \"version\": \"$new\", \"enabled\": false}"
   echo "== 2 there already, this version: nothing to do"
   case_home "[$mine]"; connect
   echo "== 3 an older version there: the marketplace, then the plugin, are updated"
@@ -888,6 +1062,38 @@ SH
   echo "   its hooks.json: $([ -f "$copy/hooks/hooks.json" ] && echo "there again" || echo missing)"
   echo "== 14 Try Again, and it still can't load: what it says now"
   case_home "$failing"; connect --before --answer retry
+  echo "== 15 the rule the hooks go in with, for a build signed ad hoc: its cdhash alone, and a version that goes by it;"
+  echo "   a second copy keeps both"
+  local rule="$copy/hooks/panel-rule.json" hash mark
+  version() { plutil -extract version raw -o - "$copy/.claude-plugin/plugin.json"; }
+  case_home "[]"; connect > /dev/null
+  hash=$(cdhash "$APP"); mark=$(printf %s "$hash" | shasum -a 256 | cut -c1-8)
+  python3 -c 'import json, sys
+rule = json.load(open(sys.argv[1]))
+print("   the rule holds:", sorted(rule), "· this build\x27s cdhash:", rule["cdhash"] == sys.argv[2],
+      "· no \"arguments\":", "arguments" not in rule)' "$rule" "$hash"
+  echo "   the version is the build's and the rule's mark: $([ "$(version)" = "$built.$mark" ] && echo True || echo False)"
+  printf '%s\n' "[$mine]" > "$T/home/list.json"
+  cp "$rule" "$T/rule-first"
+  connect --before --answer retry > /dev/null
+  echo "   after a second copy: the same rule: $(cmp -s "$rule" "$T/rule-first" && echo True || echo False)" \
+    "· the same version: $([ "$(version)" = "$built.$mark" ] && echo True || echo False)"
+  echo "== 16 this version there already, its rule naming another build's cdhash: that file alone is written again, and"
+  echo "   Claude Code is asked nothing for it"
+  # Every other file of the copy, by its number on the disk and when it was last written.
+  others() { (cd "$copy" && find . -type f ! -name panel-rule.json -exec stat -f '%N %i %Fm' {} + | LC_ALL=C sort); }
+  others > "$T/others-first"; rm "$T/home/asked"
+  put_rule "$copy" "$OTHER_HASH"
+  connect --before
+  echo "   the rule is this build's again: $(cmp -s "$rule" "$T/rule-first" && echo True || echo False)" \
+    "· no other file written: $([ "$(others)" = "$(cat "$T/others-first")" ] && echo True || echo False)"
+  echo "== 17 which Whozmove the hooks answer to, and whether the ones in Whozmove's folder take this one"
+  HOME="$T/no-hooks" "$APP" --print-panel-rule
+  takes() { HOME="$T/home" "$APP" --print-panel-rule | tail -1; }
+  echo "   this build's rule:"; takes
+  put_rule "$copy" "$OTHER_HASH"; echo "   another build's:"; takes
+  rm "$rule"; echo "   no rule beside them:"; takes
+  rm "$copy/hooks/whozmove_panel.py"; echo "   hooks without whozmove_panel.py:"; takes
 }
 . "$REPO/tests/lib.sh"
 APP=$(built_app "$T") || exit 1
@@ -909,7 +1115,8 @@ skill_cases() {
   local own_only
   own_only=$({ (cd modules/claude-code/plugin && cat .claude-plugin/plugin.json .claude-plugin/marketplace.json \
     hooks/hooks.json hooks/whozmove-claude.py hooks/whozmove-claude-permission.py hooks/whozmove-claude-words.sh \
-    hooks/whozmove-claude-words.py hooks/whozmove-claude-guard.sh hooks/whozmove-claude-guard.py); \
+    hooks/whozmove-claude-words.py hooks/whozmove-claude-guard.sh hooks/whozmove-claude-guard.py \
+    hooks/whozmove_panel.py); \
     cat app/ask-panel.sh; } \
     | shasum | cut -c1-8)
   [ "${none##*+}" = "$own_only" ] && echo "   the same version" || echo "   a new version"
@@ -949,6 +1156,7 @@ skill_cases() {
 # The hooks' base version becomes <version>, as each release changes it and this output shouldn't need recording again.
 release=$(plutil -extract version raw -o - "$PLUGIN/.claude-plugin/plugin.json")
 plugin=$({ plugin_cases; skill_cases; } 2>&1 | sed -e "s|$T|T|g" -e 's/+[0-9a-f]\{8\}/+<hash>/g' \
+                                                  -e 's/+<hash>\.[0-9a-f]\{8\}/+<hash>.<rule>/g' \
                                                   -e "s/${release//./\\.}+<hash>/<version>+<hash>/g")
 compare "Whozmove's plugin" "$REPO/$HERE/plugin.expected.txt" "$plugin" "${1:-}" || status=1
 
@@ -958,28 +1166,63 @@ compare "Whozmove's plugin" "$REPO/$HERE/plugin.expected.txt" "$plugin" "${1:-}"
 # Claude asks itself; and a second line asking with the id of a request still waiting is refused, so a press on one
 # row can't answer another's. The stand-in session runs the hook with the event in `go`, or the script in `raw`.
 line_cases() {
-  local home="$T/lh" real other print
-  mkdir -p "$home/.claude/sessions" "$home/$APPDIR"
+  local home="$T/lh" real other print installed
+  mkdir -p "$home/.claude/sessions" "$home/$APPDIR/guard"
+  # The hooks as this build puts them in, with its own rule for them (the stand-in claude of the plugin's cases asked).
+  HOME="$home" INSTALL_PATH="$T/bin" "$APP" --print-plugin-install "$T/hooks" > /dev/null
+  installed="$home/$APPDIR/plugin/hooks"
   # shellcheck disable=SC2016
   real=$(detached bash -c 'while :; do
     if [ -e "$1/go" ]; then ev=$(cat "$1/go"); rm "$1/go"; echo "$ev" | HOME="$1" "$2" "$3" > "$1/said" 2>&1
       touch "$1/went"; fi
     if [ -e "$1/raw" ]; then HOME="$1" "$2" "$1/raw" > "$1/said" 2>&1; rm "$1/raw"; touch "$1/went"; fi
+    if [ -e "$1/sh" ]; then HOME="$1" PATH="$(dirname "$(command -v "$2")"):$PATH" /bin/sh "$1/sh" > "$1/said" 2>&1
+      rm "$1/sh"; touch "$1/went"; fi
     sleep 0.1
-  done' real "$home" "$PY" "$P")
+  done' real "$home" "$PY" "$installed/whozmove-claude-permission.py")
   other=$(detached sleep 600)
   echo "{\"pid\": $real, \"sessionId\": \"s-real\", \"kind\": \"interactive\", \"status\": \"busy\",
          \"startedAt\": $(python3 -c 'import time; print(int(time.time() * 1000))')}" > "$home/.claude/sessions/$real.json"
   echo "{\"pid\": $other, \"sessionId\": \"s-other\", \"kind\": \"interactive\", \"status\": \"busy\",
          \"startedAt\": $(python3 -c 'import time; print(int(time.time() * 1000))')}" > "$home/.claude/sessions/$other.json"
-  HOME="$home" "$APP" --print-hook-line 60 > "$T/line.txt" 2>&1 & print=$!
-  for i in $(seq 1 100); do [ -S "$home/$APPDIR/hook.sock" ] && break; sleep 0.1; done
+  listen() {  # $1 = where what the panel's end says goes
+    rm -f "$home/$APPDIR/hook-line.done"
+    HOME="$home" "$APP" --print-hook-line 60 > "$1" 2>&1 < /dev/null & print=$!
+    for i in $(seq 1 100); do [ -S "$home/$APPDIR/hook.sock" ] && break; sleep 0.1; done
+  }
+  # The words and guard hooks, run from inside s-real.
+  words_and_guard_inside() {
+    : > "$home/$APPDIR/words-waiting"; : > "$home/$APPDIR/guard/hold"; rm -f "$home/went"
+    cat > "$home/sh.tmp" <<SH
+echo '{"hook_event_name":"PostToolBatch","session_id":"s-real"}' | sh "$installed/whozmove-claude-words.sh"
+echo "exit=\$?"
+echo '{"hook_event_name":"UserPromptSubmit","session_id":"s-real","prompt":"A made-up key"}' \\
+  | sh "$installed/whozmove-claude-guard.sh"
+echo "exit=\$?"
+SH
+    mv "$home/sh.tmp" "$home/sh"
+    for i in $(seq 1 100); do [ -e "$home/went" ] && break; sleep 0.1; done
+    cat "$home/said"
+    rm -f "$home/$APPDIR/words-waiting" "$home/$APPDIR/guard/hold"
+  }
   ask() {  # $1 = the session the request names
     rm -f "$home/went"
     echo "{\"session_id\":\"$1\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"ls\"}}" > "$home/go"
     for i in $(seq 1 100); do [ -e "$home/went" ] && break; sleep 0.1; done
     echo "   the hook printed: [$(cat "$home/said")]"
   }
+  echo "== L0 the rule as the app put it in, and the same build as a print run: no hook takes it"
+  listen "$T/line0.txt"
+  ask s-real
+  words_and_guard_inside
+  touch "$home/$APPDIR/hook-line.done"; wait $print
+  echo "   the panel's end was asked: $(grep -c . "$T/line0.txt") things"
+  # The rule for the cases below: the same, naming this print run's arguments.
+  python3 -c 'import json, sys
+rule = json.load(open(sys.argv[1]))
+rule["arguments"] = ["--print-hook-line"]
+json.dump(rule, open(sys.argv[1], "w"))' "$installed/panel-rule.json"
+  listen "$T/line.txt"
   echo "== L1 from inside s-real, naming s-real: taken, and answered"; ask s-real
   echo "== L2 from inside s-real, naming s-other: refused, and the hook steps aside"; ask s-other
   echo "== L3 from inside s-real, a second line asking with the id of one still waiting: refused"
@@ -998,6 +1241,30 @@ print("   the second is told:", second.recv(4096).decode().strip())
 PY
   mv "$home/raw.tmp" "$home/raw"
   for i in $(seq 1 100); do [ -e "$home/went" ] && break; sleep 0.1; done
+  cat "$home/said"
+  echo "== L4 the words and guard hooks from inside s-real: each takes the panel's answer"
+  words_and_guard_inside
+  echo "== L5 an answered words or keys line: left for its hook to close, can't ask again, closed a few seconds later"
+  rm -f "$home/went"
+  cat > "$home/raw.tmp" <<'PY'
+import json, os, select, socket, time
+path = os.path.expanduser("~/Library/Application Support/Whozmove/hook.sock")
+for kind, asked in (("words", {"sessionId": "s-real", "event": "Stop"}), ("keys", {"sessionId": "s-real", "text": "x"})):
+    line = socket.socket(socket.AF_UNIX)
+    line.connect(path)
+    panel = line.getsockopt(0, 2)
+    line.sendall((json.dumps({kind: asked}) + "\n").encode())
+    answer = line.recv(4096)
+    answered = time.time()
+    still = not select.select([line], [], [], 0.5)[0] and line.getsockopt(0, 2) == panel
+    print(f"   {kind}: answered {bool(answer)}, then left open, the panel still at its end: {still}")
+    line.sendall((json.dumps({kind: asked}) + "\n").encode())
+    print("   asked again: nothing more said:", not select.select([line], [], [], 1)[0])
+    closed = bool(select.select([line], [], [], 10)[0]) and line.recv(4096) == b""
+    print("   left unclosed: the panel closes it after about 5 s:", closed and 3 < time.time() - answered < 9)
+PY
+  mv "$home/raw.tmp" "$home/raw"
+  for i in $(seq 1 200); do [ -e "$home/went" ] && break; sleep 0.1; done
   cat "$home/said"
   touch "$home/$APPDIR/hook-line.done"; wait $print
   echo "== what the panel's end says of each"; sed 's/answered [0-9a-f]*/answered <id>/' "$T/line.txt"
@@ -1091,6 +1358,9 @@ answer_cases() {
   # Whozmove's hooks in place, before any session starts, so each session has every part of them.
   mkdir -p "$home/$APPDIR/plugin/hooks"
   cp "$P" "$home/$APPDIR/plugin/hooks/"
+  # The sessions' hooks run from a copy whose rule names the app, which is the panel here.
+  copy_plugin "$T/plugin-app" && put_rule "$T/plugin-app" "$(cdhash "$APP")" "" "--print-answer-for" || return 1
+  local P="$T/plugin-app/hooks/whozmove-claude-permission.py"
   sleep 1
   git -C "$home" init -q -b main other
   now=$(python3 -c 'import time; print(int(time.time() * 1000))')

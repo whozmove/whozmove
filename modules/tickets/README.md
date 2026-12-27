@@ -17,7 +17,7 @@ This module never names a tracker. It finds the trackers through the core (`modu
 app/contracts/Tracker.h) and talks to them only through that contract, so a tracker (modules/jira) brings its own
 sign-in, keys, links and calls, and nothing here knows what a status is called, nor what a priority is: a ticket
 carries its tracker's word for its priority, and its place in that tracker's own list (`priorityAt` of `priorities`,
-Ticket.h), which One Task orders by.
+Ticket.h), which Your Move orders by.
 
 ## Its pieces
 

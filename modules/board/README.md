@@ -2,7 +2,7 @@
 
 Up next and Team Board, beside the list, for a team a session leads: Up next, every session working now and what
 waits in the lead's order, by goal; and Team Board, what's moving, who's on what, its goals and what's done this week,
-with what needs you as one line that opens One Task, which answers it
+with what needs you as one line that opens Your Move, which answers it
 ([docs/using/team-board.md](../../docs/using/team-board.md)). It reads each team whole from the team module
 (`TeamFacts`, app/contracts/Module.h), never the team file itself, and writes nothing.
 
@@ -42,7 +42,7 @@ with what needs you as one line that opens One Task, which answers it
     what Take Me There opens beside Not started and an empty view (`boardOpensLead`), whose title line carries Up
     next (`boardLineFor`: the chief's, else the lead's while the chief isn't in the list), which view shows for a goal
     (`boardGoalShown`), each goal's number (`boardNumbers`), and which rows slide as it's drawn again (`boardKept`);
-  - the kinds of what needs you (`boardKinds`), how many of those the lead has sent One Task (`boardInOneTask`), what
+  - the kinds of what needs you (`boardKinds`), how many of those the lead has sent Your Move (`boardInOneTask`), what
     Take Me There opens (`boardTakeMe`: the session holding the member's seat, else the one recorded for it, else the
     lead's, else why neither), how many lines a group shows (`boardShown`) and in what order (`boardOrder`: the most
     pressing, Critical, P0, P1 then P2, a job with a priority it doesn't have as P1, then the smallest, then the least
@@ -51,7 +51,7 @@ with what needs you as one line that opens One Task, which answers it
     `core.teamJob.doNow` for Critical and P0, drawn in the colour of something to put right).
 - `page/board-view.js`, the drawing:
   - the reader's `board` mode (`core.readerModes.board`): Glance (`boardGlanceHTML`: what needs you, `boardYouHTML`,
-    which opens One Task by its view's name while it's in the panel; the figure, `boardHeroHTML`; the strip of stages,
+    which opens Your Move by its view's name while it's in the panel; the figure, `boardHeroHTML`; the strip of stages,
     `boardStagesHTML`, in the kit's chips, the one open pressed (`boardPage.stage`, by its word) with its jobs under it
     and a line saying their order; who's on what, `boardTeamHTML` and `boardMemberHTML`; the tiles, `boardTileHTML`; and
     `boardDoneHTML`), Up next for all goals or one, with its goals down the reader's shelf (`boardQueueHTML`,
@@ -78,14 +78,14 @@ with what needs you as one line that opens One Task, which answers it
   nor sends the lead
   anything.
 - **Neutral words.** A job is where it is in the board's own plain words (Needs you, Moving, Waiting, Up next, On hold,
-  Done), which the team's rows use too, and a kind in One Task's words; never the file's own stage names or role words.
+  Done), which the team's rows use too, and a kind in Your Move's words; never the file's own stage names or role words.
   A step's word is the file's, as its track and the strip of stages show it.
 - **No flows of its own.** The stages are the steps the file gives, in their order; nothing here knows a step by its
   id or word.
 - **Take Me There finds a member by its session:** the one its lead leads for that member, by the name the team
   module gives its row, else the one the file records, never a tab's name, and opens it as a row's press does
   (`openSession`).
-- **It answers nothing.** What needs you is One Task's to answer; the board only says how many, and opens it.
+- **It answers nothing.** What needs you is Your Move's to answer; the board only says how many, and opens it.
 - **The list's colours for where a job stands:** at work `--busy`, your move `--turn` (words `--turn-words`, or
   `--needs-text` for a Critical or P0 job's step, as `core.teamJob.doNow` says), done `--pr` (words `--done-text`),
   up next, waiting and on hold `--idle`; blue only for what you press.

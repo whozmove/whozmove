@@ -115,7 +115,11 @@ ending() {
   exit "$2"
 }
 APP=$(built_app "$T") || ending "couldn't check: the app didn't compile" 3
-clang -o "$T/$EXE" "$REPO/$HERE/stand-in-app.c" || ending "couldn't check: the stand-in for the panel didn't compile" 3
+clang -o "$T/$EXE" "$REPO/$HERE/stand-in-app.c" && codesign -f -s - "$T/$EXE" 2>/dev/null ||
+  ending "couldn't check: the stand-in for the panel didn't compile" 3
+# The hooks answer only to the panel their rule names, by its cdhash and the arguments it's started with: the run gives
+# the installed plugin a rule for each panel before its steps (pty-driver.py).
+cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
 if [ $stand_in = yes ]; then
   printf '#!/bin/sh\nexec /usr/bin/python3 -I %q "$@"\n' "$REPO/$HERE/stand-in-claude.py" > "$T/bin/claude"
   chmod 755 "$T/bin/claude"
@@ -161,6 +165,8 @@ json.dump({
                       DISABLE_AUTOUPDATER="1", CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL="1"),
     "appEnv": base,
     "hookLine": ["$APP", "--print-hook-line", "25"], "hookLineSeconds": 25,
+    "rules": {"app": {"cdhash": "$(cdhash "$APP")", "arguments": ["--print-hook-line"]},
+              "stand-in": {"cdhash": "$(cdhash "$T/$EXE")", "arguments": ["$D/hook.sock"]}},
     "standInPanel": ["$T/$EXE", "$D/hook.sock", "python3", "$REPO/$HERE/stand-in-panel.py", "$T/mirror"],
 }, open(sys.argv[1], "w"), indent=2)
 PY

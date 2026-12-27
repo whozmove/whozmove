@@ -33,6 +33,12 @@ tests/sealed.sh       # the seal on the switches kept in files: one another prog
                       # under another key, or an older copy put back, counts for nothing, at once and after a restart,
                       # and its row says so; a key Whozmove can't use replaced quietly, once, what was sealed before
                       # offered back; nothing replaced while the Keychain is locked, vs tests/sealed.expected.txt
+tests/own-files.sh    # Whozmove's pages load only while its own files are as they were signed: sample apps with a page
+                      # changed, a file added, taken away or behind a link, or a program they carry changed, are
+                      # refused, once; whole ones pass, with a tag, an icon or a download's mark on them, and with
+                      # another build put in their place as they run; a load that ends without its page is made
+                      # again, a few times at most; where a page goes on Reload; and what it says
+                      # then, vs tests/own-files.expected.txt
 tests/sandbox.sh      # what the sandbox every test runs in lets a test reach over a Unix socket: one in a folder of its
                       # own, and none in another it may write in; and which programs that take more rights than yours
                       # start there, as in Whozmove Helper's: the read-only tools, never sudo, crontab or at,
@@ -50,7 +56,8 @@ tests/checks.sh       # the checks that keep the parts and modules apart, each a
                       # tests/real-home.txt lists, each outside app's bundle id or folder in its module's Facts header
                       # but for what tests/facts-by-hand.txt lists, each Facts header named in docs/using/install.md's
                       # "What it's tested with", no Jira site or ticket key but made-up ones (acme, PAY-142) and no
-                      # code that decides by a status's name, the README with ten features at most, each <picture>
+                      # code that decides by a status's name, no page of Whozmove's own loaded but through
+                      # app/shared/OwnFiles.h, the README with ten features at most, each <picture>
                       # in a dark and a light version, and every link and anchor in it, SECURITY.md, CONTRIBUTING.md
                       # and docs/ there, docs/reference/rows.md describing exactly the fields a row has, the README
                       # naming each macOS permission the app asks for and no file naming one it doesn't, and no test
@@ -59,8 +66,13 @@ tests/outside.sh      # what goes outside this Mac, the files that start program
                       # against tests/outside.txt (--update takes off the ones gone), and none of what's never
                       # allowed: a certificate check turned off, a plain http:// address, a program started outside
                       # app/shared/Processes.m and Whozmove Helper (app/helper/main.c), an action not GitHub's own
-                      # and pinned, an import from outside Python's own library; it needs no build, and checks itself
-                      # on made-up files first, vs tests/outside.expected.txt
+                      # and pinned, an import from outside Python's own library and the files beside it; it needs no
+                      # build, and checks itself on made-up files first, vs tests/outside.expected.txt
+tests/git-reads.sh    # Whozmove's own git reads run nothing a project names (app/shared/GitReads.h): sample checkouts whose
+                      # settings name programs that leave a mark, read by plain git, then by the rows, the changes view,
+                      # Storage's map, Clean up, Keys and a side question's git; and what those say of Git LFS files,
+                      # submodules and a checkout git can't read whole; the same with the newest git here (NEW_GIT names
+                      # another), and no setting naming a program that isn't known, vs tests/git-reads.expected.txt
 tests/energy-tool.sh  # tools/energy.sh against a stand-in app: its helpers built with every warning an error, the
                       # programs it starts named with the folder each git and gh ran in, never another of their
                       # arguments; a made-up week's power log; each report's figures against their targets;

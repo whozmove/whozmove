@@ -79,7 +79,7 @@
     "order" : 30,
     "page" : null,
     "style" : null,
-    "title" : "One Task"
+    "title" : "Your Move"
   },
   {
     "glyph" : "list",

@@ -9,7 +9,8 @@
 #   - a program started by the app's own code anywhere but app/shared/Processes.m, or Whozmove Helper's one program
 #     (app/helper/main.c), which Processes.m starts the others through, or code loaded while it runs;
 #   - a GitHub Action that isn't GitHub's own, or isn't pinned by its full commit; a framework that isn't Apple's;
-#   - a Python import from outside Python's own library, in any Python the repo has (tests' too);
+#   - a Python import from outside Python's own library, in any Python the repo has (tests' too), unless it's a file of
+#     the project's own beside the one importing it;
 #   - a code file without the project's licence line that the list doesn't name as not the project's own.
 # It first runs itself over made-up files with one of each in them (tests/outside-samples.txt, kept as data), and
 # compares what it says with tests/outside.expected.txt, so a narrowed pattern shows. Its own patterns are written so
@@ -52,8 +53,8 @@ NETWORK = {
     "python": re.compile(r"\burllib\b|\bhttp\.client\b|^\s*(?:import|from)\s+ssl\b|\bAF_INET6?\b"),
 }
 STARTS = {
-    "native": re.compile(r"\b(?:RunTool|RunBriefly|RunConversation(?:On)?|RunInCheckout|SpawnDetached)\(|\bNSTask\b"
-                         r"|\bposix_spawnp?\(|\bpopen\(|\bsystem\(|\bexec[lv]p?e?\("),
+    "native": re.compile(r"\b(?:RunTool(?:Within)?|RunBriefly|RunConversation(?:On)?|RunInCheckout|SpawnDetached)\("
+                         r"|\bNSTask\b|\bposix_spawnp?\(|\bpopen\(|\bsystem\(|\bexec[lv]p?e?\("),
     "python": re.compile(r"\bsubprocess\b|\bos\.(?:system|popen|exec\w*|spawn\w*)\("),
 }
 OWN_DOOR = re.compile(r"\bNSTask\b|\bposix_spawnp?\(|\bpopen\(|\bsystem\(|\bexec[lv]p?e?\(|\bdlopen\(")
@@ -207,7 +208,10 @@ def look(root, paths, all_paths):
                 modules = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                     [node.module] if isinstance(node, ast.ImportFrom) and node.module and not node.level else []
                 for module in modules:
-                    if not python_own(module.split(".")[0]):
+                    top = module.split(".")[0]
+                    # A file of the project's own beside the one importing it, looked through like any other.
+                    beside = os.path.join(os.path.dirname(path), top + ".py")
+                    if not python_own(top) and beside not in paths:
                         problems.append("%s:%d imports %s, which isn't in Python's own library"
                                         % (path, first + node.lineno - 1, module))
     compile_line = os.path.join(root, "tools/compile.sh")

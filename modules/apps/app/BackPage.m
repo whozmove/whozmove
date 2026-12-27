@@ -6,6 +6,7 @@
 // type in, so the page gets no mouse moves: the module tells it where the pointer is.
 #import "BackPage.h"
 #import "Log.h"
+#import "OwnFiles.h"
 #import <WebKit/WebKit.h>
 
 // The back's page, and the folder it may read from: the bundle's page folder, as the panel's own tokens, styles and
@@ -56,17 +57,18 @@ static NSString *JSONText(id value) {
 
 - (void)load {
     self.ready = NO;
-    [self.web loadFileURL:BackFile() allowingReadAccessToURL:PageFolder()];
+    __weak typeof(self) weakSelf = self;
+    LoadOwnPage(self.web, BackFile(), PageFolder(), ^{ return weakSelf.ready; });
 }
 
 // The back only ever shows its own page: a link or a file dropped on it would otherwise replace it.
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURL *url = action.request.URL;
-    BOOL page = url.isFileURL
-                && [url.URLByStandardizingPath.path isEqualToString:BackFile().URLByStandardizingPath.path];
-    if (!page) PanelLog(@"kept the panel's back from loading a %@: page", url.scheme ?: @"?");
-    decisionHandler(page ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    OwnPageMove move = OwnPageMoveFor(url, BackFile(), action.navigationType);
+    if (move == OwnPageElsewhere) PanelLog(@"kept the panel's back from loading a %@: page", url.scheme ?: @"?");
+    decisionHandler(move == OwnPageGoes ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    if (move == OwnPageLoadsAgain) [self load];
 }
 
 // WebKit runs the page in a process of its own; if that one ends, the back loads again, and is told what's known.

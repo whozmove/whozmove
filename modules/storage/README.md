@@ -151,11 +151,12 @@ through), with **Allow Access**.
   nothing.
 - `app/KeyScan.{h,m}`: Keys' looking, on a queue of its own in the background, one look at a time, with the Betterleaks
   the app carries (`Contents/Helpers/betterleaks`): each checkout the sessions are in (the files git has or would add,
-  each key's line asked of `git blame` to tell whether it's committed and whether a remote has that commit; its commits
-  not pushed yet, past the upstream, else the base branch's GitHub copy, as a row's ↑N counts them; its remotes'
-  addresses; and Aider's history, which git ignores); the credential files others can read (Docker's only when it holds
-  a sign-in: one that names only where macOS keeps them holds none); shell histories, your shell's settings
-  (KeyShellStartupFiles, each key with Open at the line, and Make it yours only when others can read the file) and, with
+  each key's line asked of `git blame`, a file's all at once, to tell whether it's committed and whether a remote
+  has that commit; its commits not pushed yet, past the upstream, else the base branch's GitHub copy, as a row's ↑N
+  counts them; its remotes' addresses; and Aider's history, which git ignores); the credential files others can read
+  (Docker's only when it holds a sign-in: one that names only where macOS keeps them holds none); shell histories, your
+  shell's settings (KeyShellStartupFiles, each key with Open at the line, and Make it yours only when others can read
+  the file) and, with
   Full Disk Access, Downloads; AI tools' records, the agents' own (AgentRecords: Claude Code's, each part tied to its
   session and its project's folder, a folder known for a session in one record standing for it in the rest) and other
   tools' (Codex's, Gemini CLI's), each read on from where the last look stopped while it has only grown, its JSON taken
@@ -299,8 +300,8 @@ Betterleaks:
   map's rows say what to do if macOS hasn't listed Whozmove. Allow Access has macOS refuse Whozmove the folders it keeps
   its permissions in, which lists Whozmove with nothing on screen, and never touches another app's folder.
 - git is asked about every checkout the map finds, wherever it is (without Full Disk Access, where
-  GitMayLookWithoutAccess lets it), so it's never let run a program that checkout's own
-  settings name (`core.fsmonitor`). It's only ever the developer tools' own git (RunGit), and xcrun is asked about
+  GitMayLookWithoutAccess lets it), and nothing that checkout's own
+  settings name runs (`GitRead`). It's only ever the developer tools' own git, and xcrun is asked about
   simulators only once Apple's developer tools are there: /usr/bin/git and xcrun offer to install them when they
   aren't. Until then the map's checkouts keep all they hold, saying why, and Clean up offers no worktree, saying why
   the same way. **Install** is offered, and the tools named, only once macOS says they aren't there: in a Mac's first

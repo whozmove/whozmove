@@ -42,7 +42,9 @@ NSArray<NSString *> *BetterleaksArguments(NSInteger major, NSString *mode, NSDic
                                        [@"--gitleaks-ignore-path=" stringByAppendingString:with[@"empty"] ?: @""]]
                                      mutableCopy];
         if (files || git) [arguments addObject:LargestFileFlag(@"max-target-megabytes")];
-        if (git) [arguments addObject:[@"--log-opts=" stringByAppendingString:with[@"range"] ?: @""]];
+        // git log's own options: what's in a file as git keeps it, and no signatures checked, as for GitRead.
+        if (git) [arguments addObject:[@"--log-opts=--no-textconv --no-ext-diff --no-show-signature "
+                                       stringByAppendingString:with[@"range"] ?: @""]];
         return arguments;
     }
     NSMutableArray *arguments = [@[mode, @"--no-banner", @"--no-color", @"--log-level=error", kBetterleaksMatcher,

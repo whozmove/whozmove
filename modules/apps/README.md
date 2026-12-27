@@ -61,7 +61,7 @@ Mac, as the page for Claude as a whole (with Track Claude Desktop app sessions, 
 Ghostty's, iTerm2's, Terminal's and Spotify's list their own, the git module lists Git (with Show Next Steps), Deploy
 and new conversations add their switches to Git's and the terminals' pages, and the install module adds its cards:
 Apple's command line developer tools to Git's page, and Whozmove's plugin, under Claude Code, to Claude's, where Claude
-Code's settings go; the notifications module adds Quiet hours, a group of its own, to One Task's page. A card with
+Code's settings go; the notifications module adds Quiet hours, a group of its own, to Your Move's page. A card with
 nothing to say now (its `now` gives nil) isn't sent. Each tool is its module's too: the storage module lists Storage,
 with its card and its tile's hint. Each list is its module's: the sessions module
 adds Sessions to every terminal's page and Claude's.

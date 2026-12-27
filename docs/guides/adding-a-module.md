@@ -51,9 +51,9 @@ A module that shows nothing has no `page/` and no `module.json` (Terminal's has 
 no `app/` (the reader's).
 
 A skill in `plugin/skills/` goes into Whozmove's Claude Code plugin with every build, where sessions find it as
-`whozmove:<name>`; its name has to be one no other module's skill has, or the build stops, naming both. Like the
-hooks, it reaches only sessions started after a build that carries it, and it's text anyone can read, so it says what
-the module does in plain words.
+`whozmove:<name>`; its name has to be one no other module's skill has, or the build stops, naming both. It reaches
+only sessions started after a build that carries it, and it's text anyone can read, so it says what the module does in
+plain words.
 
 ## 3. Its native face
 

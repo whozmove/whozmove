@@ -110,13 +110,14 @@ Code holds back, says what to type in it, and the line takes you there.
 When setting up needs something from you, a line under the header says what, with the button that does it:
 **Install** for the developer tools (macOS installs them in its own window; the line stays until they're in, and
 carries on by itself once they are), **Get Claude Code** when it isn't on this Mac, **Add Back** or **Turn On** when
-Whozmove's plugin was taken out of Claude Code or turned off there, and **Try Again** when connecting failed; and once
-it's connected, it says so with a tick for a few seconds, then folds away (or, with sessions open from before, offers
-Reload Them). Whozmove's plugin turned off or taken out of Claude Code while Whozmove runs shows there within a few
-seconds, or at Whozmove's hourly look when it's turned off in one project's own settings. The line's × puts it away
-until things change, and Git's and Claude's pages on
+Whozmove's plugin was taken out of Claude Code or turned off there, and **Try Again** when connecting failed, or while
+you can't answer your sessions here yet; and once it's connected, it says so with a tick for a few seconds, then folds
+away (or, with sessions open from before, offers Reload Them). Whozmove's plugin turned off or taken out of Claude Code
+while Whozmove runs shows there within a few seconds, or at Whozmove's hourly look when it's turned off in one project's
+own settings. The line's × puts it away until things change, and Git's and Claude's pages on
 [the panel's back](the-back-and-look.md) keep the same buttons. In the first seconds on a new Mac, before macOS has said
-whether the developer tools are in, there's no line for them, and those pages say Checking….
+whether the developer tools are in, there's no line for them, and those pages say Checking…. Whozmove needs git 2.33 or
+later: with an older one it runs no git, and Git's page says **Too old**, with **Software Update**.
 
 ## Permissions
 
@@ -151,11 +152,12 @@ cd whozmove
 ```
 
 After changing anything in `app/`, `modules/`, `panel/`, `icon/` or the hooks, run `./build.sh` again in your
-terminal. It puts the app in place and restarts it, and the app brings its hooks up to date as it starts (a hook change
-reaches sessions started after that). Run inside Claude Code, by an agent or by you with `!`, the hooks are left as
-they are, since every session you start would run them; and once you've set up Deploy for Whozmove in the panel, it
-only compiles while the panel runs with Deploy's button showing, and Deploy on the session's row puts it in place when
-you press it. Running `./install.sh` again updates the hooks too.
+terminal. It puts the app in place and restarts it, and the app brings its hooks up to date as it starts (a changed
+hook file reaches open sessions at once, a change to which hooks run only sessions started after that). Run inside
+Claude Code, by an agent or by you with `!`, the hooks are left as they are, since every session you start would run
+them; and once you've set up Deploy for Whozmove in the panel, it only compiles while the panel runs with Deploy's
+button showing, and Deploy on the session's row puts it in place when you press it. Running `./install.sh` again
+updates the hooks too.
 
 The first build fetches Betterleaks, which Storage's Keys looks with, from its GitHub release into
 `~/Library/Caches/Whozmove-build`, and later builds use that copy, checked against the SHA-256 `tools/betterleaks.txt`
@@ -177,6 +179,13 @@ source, `./install.sh --uninstall` removes the app, its login item and the plugi
 folder.
 
 ## When something's wrong
+
+Whozmove checks its own files against its signature before it shows its panel, its back or the usage card. When they
+were changed after it was made, it shows none of them, takes nothing from your sessions, which ask in their own tabs, and
+says **This copy of Whozmove was changed after it was made. Install it again to use it.**, with **Quit**. Press Quit,
+then put Whozmove in again the way you first did: `brew reinstall --cask whozmove/tap/whozmove`, or `./build.sh` in its
+checkout. A tag or an icon you give the app in Finder changes nothing here. Moved to another folder while it runs,
+Whozmove may say **Whozmove isn't where it was opened from.** instead: press Quit, and open it from where it is now.
 
 Whozmove's log is `~/Library/Application Support/Whozmove/panel.log`.
 

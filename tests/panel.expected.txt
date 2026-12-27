@@ -1344,6 +1344,14 @@ a little colour for code: ["  <span class=\"c-cm\">// a &lt;note&gt;</span>","sa
         <span class="diff c-nums"><span class="add">+0</span> <span class="del">−0</span></span>
         
       </button>
+-- …a commit with too much in it to show, and one git couldn't read: listed all the same, each with why
+<div class="k-commit"><span class="k-subject">Bring in the price list</span><span class="k-meta">5e2c7a9 · 12m</span></div><button class="r-item c-file on" data-key="5e2c7a9cc"><span class="r-meta">Too many changes to show</span></button><div class="k-commit"><span class="k-subject">Round the totals</span><span class="k-meta">0b8d4f3 · 30m</span></div><button class="r-item c-file" data-key="0b8d4f3dd"><span class="r-meta">Git couldn&#39;t read it</span></button>
+<section class="c-block" data-block="5e2c7a9cc"><div class="k-head"><span class="k-subject">Bring in the price list</span><span class="k-meta">5e2c7a9 · 12m</span></div><div class="c-aside">Too many changes to show here. Run git show 5e2c7a9 there in your terminal to see them.</div></section>
+<section class="c-block" data-block="0b8d4f3dd"><div class="k-head"><span class="k-subject">Round the totals</span><span class="k-meta">0b8d4f3 · 30m</span></div><div class="c-aside">Git couldn&#39;t read this commit. Run git show 0b8d4f3 there in your terminal: it says why, or brings what&#39;s missing on this Mac.</div></section>
+-- …one at a time: the one picked lit in the list, and shown with what to run
+<div class="k-commit"><span class="k-subject">Bring in the price list</span><span class="k-meta">5e2c7a9 · 12m</span></div><button class="r-item c-file" data-key="5e2c7a9cc"><span class="r-meta">Too many changes to show</span></button><div class="k-commit"><span class="k-subject">Round the totals</span><span class="k-meta">0b8d4f3 · 30m</span></div><button class="r-item c-file on" data-key="0b8d4f3dd"><span class="r-meta">Git couldn&#39;t read it</span></button>
+<section class="c-block" data-block="0b8d4f3dd"><div class="k-head"><span class="k-subject">Round the totals</span><span class="k-meta">0b8d4f3 · 30m</span></div><div class="c-aside">Git couldn&#39;t read this commit. Run git show 0b8d4f3 there in your terminal: it says why, or brings what&#39;s missing on this Mac.</div></section>
+…and counted: Ahead of origin/retry by 2 commits
 while a tab's view is on its way: where it's coming from: ["Reading the changes in app from git…","Reading what's staged in app from git…","Reading the 2 commits not on GitHub yet from git…"]
 …while git is still counting the changes: Still counting the changes in app with git…
 …and no list down the side meanwhile: 

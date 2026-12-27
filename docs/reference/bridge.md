@@ -112,15 +112,15 @@ turned on), and Clean up's `storageCleanUp` (its list),
 `keysAgain`, Messages' `messagesOpen` and `messagesClosed` (it shows beside the list, or no longer does: only while it
 shows is it sent what changed) and `messagesCopy` (`{id}`, a message that didn't get there: the app copies the words
 it holds for that id), and the notifications line's `noticePress` (`{id}`, its button: the sender's own press), `noticeAway` (`{id}`, its ×, or a line
-that says all went well gone by itself once seen), and One
-Task's `taskAnswer` (`{sessionId, id, sent, answer, note}`, your answer to the task in front as it was sent when it
+that says all went well gone by itself once seen), and Your
+Move's `taskAnswer` (`{sessionId, id, sent, answer, note}`, your answer to the task in front as it was sent when it
 showed, `sent` being when: one its kind has, docs/reference/task.md), `taskLetGo` (`{sessionId, id}`, a task its session took back, let go
 once you're not on it), `taskPutBack` (`{sessionId, id, sent}`, Can't
 Now), `taskSeen` (`{sessionId, id, sent}`, you've come to a task you've read: kept with it as `seenAt`, the newest,
 through its next steps and a restart), `taskCopy` (`{sessionId, id, sent}`, its command put on the clipboard), `taskOpen` (`{sessionId, id, sent, at}`,
 the link or page attached at `at`, in your browser; the app takes each from the task as it was checked, never from the
 page), `taskWordsCopy` (`{words}`, your own words about a task taken back while you were away, Copy
-Your Words, on one line, never run), `oneTaskWaiting` (`{count}`, how many wait, for the pawn menu's One Task), side chat's `sideChatSend` (`{sessionId, words, aside, opening}`, your words to a session, going in between its steps while it works, or typed in while it's idle; `aside`, when a side question the copy couldn't answer is sent this way with Send's words, the time it was asked; `opening`, the words that open yours where the chat is drawn, One Task's task and step, checked as one plain line, or nothing goes), `sideChatTakeBack` (`{sessionId, at}`, words sent at `at` taken back before they go in), `sideChatSendNow` (`{sessionId, at}`, held words sent now by your press, or words it stopped before reading sent again), `sideChatCopy` (`{sessionId, words, opening}` or `{sessionId, at}`, words put on the clipboard as they'd go in, Copy and Go, never run), `sideChatReplyCopy` (`{sessionId, at, part}`, a code block of the reply to words sent at `at`, copied exactly as the app read it, never run), `sideChatPutBack` (`{sessionId, at}`, words the page has put back in your box, let go of so they're put back once), `sideChatAsk` (`{sessionId, question, opening}`, a question asked on the side, which a copy of the session's conversation answers, after `opening` when there is one), `sideChatAskStop` (`{sessionId, at}`, the side question asked at `at` stopped), `sideChatAsideCopy` (`{sessionId, at, what, part}`, a side question's answer, its question or one of its answer's code blocks, `what` answer, question or code, copied as the app read it, never run), `sideChatCopySignIn` (`{sessionId}`, the command that signs Claude Code in, copied) and `sideChatGetAgent` (`{sessionId}`, where to get the session's agent, opened in your browser), `sideChatAccessibility` (`{}`, Accessibility's pane in System Settings, by your press on the way past words Claude Desktop couldn't take), and notifications'
+Your Words, on one line, never run), `oneTaskWaiting` (`{count}`, how many wait, for the pawn menu's Your Move), side chat's `sideChatSend` (`{sessionId, words, aside, opening}`, your words to a session, going in between its steps while it works, or typed in while it's idle; `aside`, when a side question the copy couldn't answer is sent this way with Send's words, the time it was asked; `opening`, the words that open yours where the chat is drawn, Your Move's task and step, checked as one plain line, or nothing goes), `sideChatTakeBack` (`{sessionId, at}`, words sent at `at` taken back before they go in), `sideChatSendNow` (`{sessionId, at}`, held words sent now by your press, or words it stopped before reading sent again), `sideChatCopy` (`{sessionId, words, opening}` or `{sessionId, at}`, words put on the clipboard as they'd go in, Copy and Go, never run), `sideChatReplyCopy` (`{sessionId, at, part}`, a code block of the reply to words sent at `at`, copied exactly as the app read it, never run), `sideChatPutBack` (`{sessionId, at}`, words the page has put back in your box, let go of so they're put back once), `sideChatAsk` (`{sessionId, question, opening}`, a question asked on the side, which a copy of the session's conversation answers, after `opening` when there is one), `sideChatAskStop` (`{sessionId, at}`, the side question asked at `at` stopped), `sideChatAsideCopy` (`{sessionId, at, what, part}`, a side question's answer, its question or one of its answer's code blocks, `what` answer, question or code, copied as the app read it, never run), `sideChatCopySignIn` (`{sessionId}`, the command that signs Claude Code in, copied) and `sideChatGetAgent` (`{sessionId}`, where to get the session's agent, opened in your browser), `sideChatAccessibility` (`{}`, Accessibility's pane in System Settings, by your press on the way past words Claude Desktop couldn't take), and notifications'
 `noticeAwayHere` (`{id, since, awayFor}`, a page sender's notice put away by its ×, and for how many seconds at most,
 0 for only while it's said the same way), `besideSeen` (`{seen}`, what of each
 notice has come out beside the folded panel, by its id, what made it new then, kept for a restart), and Sessions'
@@ -180,7 +180,7 @@ card's chooser), `branchesListed` (`{here, worktrees, branches, base, folder, fo
 now), `startAppChosen` (from Start's menu) and `setStartOptions` (`{terminal, desktop, installed, choice}`, the
 terminal a start can open in, or null, whether Claude Desktop's sessions are tracked, without which nothing starts
 there, whether it's on this Mac, and whether Start's menu has another app to pick) (`starts.js`),
-`setInstall` (how Whozmove's setting itself up stands, `{state, detail, since, busy, reload}`: the
+`setInstall` (how Whozmove's setting itself up stands, `{state, detail, triedAgain, since, busy, reload}`: the
 install module's states, since when it has been so, which a × on the line holds for, whether a press is under
 way, and how the sessions running since before the hooks went in stand: `{open, idle, byHand, first, waiting, going,
 done, total, since}` (`first`, the first left for you to reload, `{sessionId, name, command, held}`), or `{allSet,
@@ -192,7 +192,7 @@ and `own` once a restart came up old, or `elsewhere`, where Homebrew's copy is, 
 button, pressedWord, busy, closes, done, tag, answersYou, session, outFor}]`, `level` being `urgent`, `soon` or `know` and `id` the
 sender and its key, where the panel is, `{shown, parked, quiet}`: not hidden from the menu bar, flicked off the
 screen's edge, and quiet hours (only what's urgent said), and the page senders' notices put away, `{id: since}` or `{id: {since, at, awayFor}}`) (`notices.js`), `setTasks` (the tasks sessions sent that wait, `[{sessionId, task, at, sent, back, pick, for, talk, takenBack, shownAt, seenAt}]`,
-whether One Task is on, the kinds' words by kind, from the task's contract (TaskKindWords), and how it works, as
+whether Your Move is on, the kinds' words by kind, from the task's contract (TaskKindWords), and how it works, as
 its page under Tools sets it: `{why, waitForGo, talk, turnedAway}`, whether each task says why it's where it
 is, whether a task to do now waits for your Go,
 whether the talk (its session's side chat) is under each task, and the sessions that may not hand you tasks now, what they sent waiting unseen, `shownAt` when a pick's lead's
@@ -203,23 +203,24 @@ what the talk under it needs: `{lead, leadForMember, terminals}`, `lead` the wor
 the member's own for a lead's pick, and `terminals` the terminal each session it may be with runs in, by session,
 `pick` for a lead's pick
 and `for` the member's session it's for,
-and whether One Task is on) and `openOneTask` (the pawn menu's One Task, once the panel is up on its list side)
+and whether Your Move is on) and `openOneTask` (the pawn menu's Your Move, once the panel is up on its list side)
 (`one-task.js`), `setSideChats` (each listed session's side chat, by session: `{says, asides, askWhyNot, agent, hook, frame, front, idleWay}`, your words and how far each got (each with the whole `line` it went in as and, sent from a view that names what they're about, its `opening`), each reply read, your questions on the side and their answers, held in memory only, why nothing can be asked on the side now, the name of the agent they're asked through, whether its agent's hook hands words in between its steps, the words that open yours while it works, its terminal when that's the app in front, and why nothing can be typed into it while it's idle) (`side-chat.js`), `setNowPlaying` (the song Spotify is playing, or null) and `setLyrics` (what's known of its lyrics:
 `{state}`, and for a song's `track`, with `lrc` or `plain` once found, or `none` or `failed` when there are none to be
 had) (`spotify.js`), `setGear(facts, pressed, off)` (your gear, as on the usage card's page below, sent to both at once)
 (`gear.js`),
 `showWriting(sid, id, {text} or {missing})` and `prototypeState(sid, id, {loading, problem,
-asked, keyboard})` (`writings.js`), and `showChanges(sid, scope, {scope, v, files} or {missing} or {counting})` (each file `{path,
+asked, keyboard})` (`writings.js`), and `showChanges(sid, scope, {scope, v, files} or {missing} or {counting})` (`again` with any the page asks for again every
+few seconds while it's open, as git couldn't say it all) (each file `{path,
 status, binary, untracked, alsoStaged or alsoUnstaged, hunks: [{oldStart, newStart, lines: [[sign, text]]}]}`, with
-`cut` past 30,000 lines; Outgoing's `{scope, v, upstream, commits: [{hash, short, subject, at, files}], more}`) and `setEditors({choice,
+`cut` past 30,000 lines; Outgoing's `{scope, v, upstream, commits: [{hash, short, subject, at, files}], more}`, a commit too big to show with `tooMuch`, one git couldn't read with `unread`) and `setEditors({choice,
 apps: [{id, name}], get})` (`get`, the editor to get, by name, while none is on this Mac) (`changes-view.js`),
 `setDisk({show, tone, head, sub, free, total, used, fullInDays, lines, on, cleanable})`
 (what the low-disk line says, and whether it shows) (`disk-line.js`), and `setStorage({on, scanning, counted, scannedAt,
 usualAt, fullDiskAccess, ready, busyAt})`, `showFolder(id, view)`, `storageTrashed({moved, size, refused})` and
 `openStorage(view, turnedOn)` (Storage, on its tab,
 saying it just turned on: `map-view.js`), `setBoard(teams, kinds, on, working)` (each team as a whole, as
-docs/reference/team.md's "Each team as a whole" gives it, each kind of task with its word, `{kind, word}`, in One
-Task's order, whether Show Team Board is ticked: sent either way, as Up next shows for any team with a lead; off,
+docs/reference/team.md's "Each team as a whole" gives it, each kind of task with its word, `{kind, word}`, in Your
+Move's order, whether Show Team Board is ticked: sent either way, as Up next shows for any team with a lead; off,
 only Up next shows; and the ids of the sessions working now, A to Z, as parts/work's `SessionWorking` counts them,
 the rule the gear counts with, sent again whenever they change) and `openBoard(project)` (the team board on that
 project's team, on Glance; Up next's All goals, `view` `upnext`, comes only from the board's own page:

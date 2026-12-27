@@ -53,8 +53,8 @@ function turnChanges(r, scope) {
   return true;
 }
 
-// The app's view of a checkout's changes for one tab (Changes.m's view:scope:done:), or {missing}, or {counting} while
-// git hasn't finished counting them (it's asked again once the numbers come in).
+// The app's view of a checkout's changes for one tab (Changes.m's view:scope:done:), or {missing}, with `again` when
+// git couldn't say, or {counting} while git hasn't finished counting them (it's asked again once the numbers come in).
 window.showChanges = (sid, scope, view) => {
   // Kept for when the view opens on it, as it may have been asked for ahead (prefetchChanges), with what was asked for.
   const key = sid + ' ' + scope;
@@ -75,8 +75,9 @@ function drawChanges(drawing = false) {
   const r = state.reading, s = readerSession(), c = changesState(r);
   const want = changesWanted(s, c.scope);
   // While git is still counting, asked again every few seconds too: a count that ends with too much to count gives the
-  // row no numbers, so nothing else would move `want`.
-  if (c.asked !== want || (c.views[c.scope]?.counting && Date.now() - c.askedAt > COUNTING_AGAIN_MS)) {
+  // row no numbers, so nothing else would move `want`. So is what git couldn't say.
+  const shown = c.views[c.scope];
+  if (c.asked !== want || ((shown?.counting || shown?.again) && Date.now() - c.askedAt > COUNTING_AGAIN_MS)) {
     c.asked = want;
     c.askedAt = Date.now();
     // Asked for ahead and come in already: drawn now, so the panel opens on it at once.
@@ -258,8 +259,8 @@ function commitHeadHTML(k, cls) {
     + `<span class="k-meta">${esc(k.short)} · ${ago(state.last.now - k.at)}</span></div>`;
 }
 
-// The files down the side, as git lists them, each with its letter; in Outgoing, under the commit each is from. The one
-// shown is lit.
+// The files down the side, as git lists them, each with its letter; in Outgoing, under the commit each is from, where
+// one whose files can't be shown has an entry saying so, picked as a file is. The one shown is lit.
 function changesShelfHTML(s, c) {
   const view = changesShown(c);
   if (!view) return '';
@@ -270,9 +271,14 @@ function changesShelfHTML(s, c) {
   let html = '', commit = null;
   for (const f of list) {
     if (f.commit && f.commit !== commit) html += commitHeadHTML(commit = f.commit, 'k-commit');
+    const item = `<button class="r-item c-file${f.key === c.key ? ' on' : ''}" data-key="${esc(f.key)}"`;
+    if (f.why) {
+      html += `${item}><span class="r-meta">${esc(f.why.short)}</span></button>`;
+      continue;
+    }
     const [a, d] = fileCount(f), [mark, letter] = gitLetter(f), note = fileNote(f, c.scope);
     const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
-    html += `<button class="r-item c-file${f.key === c.key ? ' on' : ''}" data-key="${esc(f.key)}" title="${esc(f.path)}">
+    html += `${item} title="${esc(f.path)}">
         <span class="tag mark ${mark} c-mark">${letter}</span>
         <span class="r-name">${esc(base(f.path))}${dir ? `<span class="c-dir">${esc(dir)}</span>` : ''}</span>
         ${diffHTML(a, d, 'c-nums')}
@@ -302,6 +308,13 @@ function changesBodyParts(c, view) {
   const parts = [];
   let commit = null;
   for (const f of picked.length ? picked : list.slice(0, 1)) {
+    // A commit whose files can't be shown is one block with its head, so picking it scrolls to its name.
+    if (f.why) {
+      const head = commitHeadHTML(commit = f.commit, 'k-head');
+      parts.push({ html: `<section class="c-block" data-block="${esc(f.key)}">${head}`
+        + `<div class="c-aside">${esc(f.why.long)}</div></section>`, lines: 3 });
+      continue;
+    }
     if (f.commit && f.commit !== commit) parts.push({ html: commitHeadHTML(commit = f.commit, 'k-head'), lines: 2 });
     parts.push({ html: fileHTML(c, f, fresh), lines: (f.hunks || []).reduce((n, h) => n + h.lines.length + 1, 1) });
   }

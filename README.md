@@ -302,7 +302,7 @@ Claude Desktop's own files and git, and sends your answers back the same way. Pi
   and a fingerprint made with a secret only this Mac has, never the key itself), where each conversation you moved to
   the Trash from Sessions went (its title, its project's folder and its files' places, never what it says) until you
   empty the Trash, the team file a session leading a team for you writes there, which Whozmove only reads, and only
-  while Show Teams is ticked, for the members under the session running the team in the list, its board and One Task, and which sessions its lead may
+  while Show Teams is ticked, for the members under the session running the team in the list, its board and Your Move, and which sessions its lead may
   answer for, and a small log, which can hold folder paths, repository and conversation names, and text typed into
   sessions. A
   new tab in iTerm2 runs from a file of commands in your own temporary folder, which only you can read and which removes

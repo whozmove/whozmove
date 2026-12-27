@@ -1,10 +1,12 @@
 // main: starts Whozmove, or runs one of the print modes the tests check (PrintRun): --print-rows, --print-waits,
 // --print-browsing, --print-edges, --print-edit-keys, --print-talking, --print-on-top, --print-file-reads,
-// --print-started-as, --print-tool-limit, --print-other-apps, --print-ticked and --print-routes here, and the modules'
-// own.
+// --print-started-as, --print-tool-limit, --print-other-apps, --print-ticked, --print-own-files and --print-routes here,
+// and the modules' own.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "AppDelegate.h"
 #import "Processes.h"
+#import "OwnFiles.h"
+#import "Signature.h"
 #import "Allowed.h"
 #import "Sealed.h"
 #import "Keychain.h"
@@ -889,15 +891,160 @@ static int PrintStartedAs(NSArray<NSString *> *arguments) {
     return 0;
 }
 
+// Stands in for a web view and the page it shows: it only notes what it's asked to load, and starts nothing of
+// WebKit's. Each load takes `takes` seconds, but for the first `drops`, which end at once with nothing said.
+@interface NotingView : NSObject
+@property (assign) NSTimeInterval takes;
+@property (assign) int drops, loads;
+@property (assign, getter=isLoading) BOOL loading;  // named as WKWebView's is
+@property (assign) BOOL ready;
+@end
+
+@implementation NotingView
+- (WKNavigation *)loadFileURL:(NSURL *)page allowingReadAccessToURL:(NSURL *)folder {
+    int load = ++self.loads;
+    if (load <= self.drops) return nil;
+    self.loading = YES;
+    [NSTimer scheduledTimerWithTimeInterval:self.takes repeats:NO block:^(NSTimer *timer) {
+        if (!self.loading || self.loads != load) return;
+        self.loading = NO;
+        self.ready = YES;
+    }];
+    return nil;
+}
+
+- (void)load:(NSURL *)page {
+    self.ready = NO;
+    __weak typeof(self) weakSelf = self;
+    LoadOwnPage((WKWebView *)self, page, page.URLByDeletingLastPathComponent, ^{ return weakSelf.ready; });
+}
+
+// Reload, as WebKit takes one: what was loading ends with nothing said, and the page is asked where it goes.
+- (void)reload:(NSURL *)page {
+    self.loading = NO;
+    if (OwnPageMoveFor(page, page, WKNavigationTypeReload) == OwnPageLoadsAgain) [self load:page];
+}
+@end
+
+// `drops`: what loads that end without their page come to (LoadOwnPage), all at once, and OwnPageNextFor's cases.
+static int PrintDroppedLoads(NSURL *page) {
+    NotingView *reload = [NotingView new], *twice = [NotingView new], *slow = [NotingView new], *never = [NotingView new];
+    twice.drops = 2;
+    slow.takes = 2.5;
+    never.drops = 5;
+    for (NotingView *view in @[reload, twice, slow, never]) [view load:page];
+    [reload reload:page];
+    [reload reload:page];
+    void (^wait)(NSTimeInterval) = ^(NSTimeInterval seconds) {
+        [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+    };
+    void (^print)(const char *, NotingView *) = ^(const char *what, NotingView *view) {
+        printf("%s: %s after %d load%s\n", what, view.ready ? "there" : "not there", view.loads,
+               view.loads == 1 ? "" : "s");
+    };
+    wait(7);
+    print("Reload picked twice just as it begins", reload);
+    print("dropped twice", twice);
+    print("slow", slow);
+    print("dropped every time", never);
+    [never reload:page];
+    wait(0.5);
+    print("Reload picked then", never);
+    const char *says[] = {[OwnPageIsThere] = "nothing more", [OwnPageOnItsWay] = "it looks again",
+                          [OwnPageTriesAgain] = "it loads again", [OwnPageGivesUp] = "it stops"};
+    struct { const char *what; BOOL ready, loading; int loads; } cases[] = {
+        {"there", YES, NO, 1}, {"there, and loading", YES, YES, 1}, {"there at the last load", YES, NO, 5},
+        {"loading", NO, YES, 1}, {"loading for the last time", NO, YES, 5}, {"not there", NO, NO, 1},
+        {"not there after four", NO, NO, 4}, {"not there after five", NO, NO, 5}};
+    for (size_t i = 0; i < sizeof cases / sizeof *cases; i++)
+        printf("%s: %s\n", cases[i].what, says[OwnPageNextFor(cases[i].ready, cases[i].loading, cases[i].loads)]);
+    return 0;
+}
+
+// `Whozmove --print-own-files`: whether the app this is, as it is on disk now, is as it was signed (WhyOwnFilesChanged);
+// with `at <app>…`, whether each of those is, by its name (WhyNotAsSigned), and whether it would pass as another
+// signer's, reading them and starting none; with `load`, it says "ready", waits for a line to read, then says what two
+// of its pages asked for at once come to (LoadOwnPage), which can take ten seconds; with `drops`, what loads that
+// end without their page come to; with `moves`, where a page goes as each kind of load is asked for (OwnPageMoveFor);
+// with `words`, what it says when it was changed, or moved. It shows nothing and writes only a line in $HOME's
+// panel.log, so it refuses your own home. tests/own-files.sh runs it.
+static int PrintOwnFiles(NSArray<NSString *> *arguments) {
+    if (HomeIsYourOwn()) {
+        fprintf(stderr, "--print-own-files writes in Whozmove's folder in $HOME: give it a throwaway home folder\n");
+        return 2;
+    }
+    if ([arguments.firstObject isEqual:@"words"]) {
+        for (NSNumber *gone in @[@NO, @YES])
+            printf("%s: %s\n", gone.boolValue ? "moved" : "changed",
+                   [[FilesChangedWords(gone.boolValue) componentsJoinedByString:@" / "]
+                       stringByAppendingString:@" [Quit]"].UTF8String);
+        return 0;
+    }
+    if ([arguments.firstObject isEqual:@"moves"]) {
+        NSURL *page = [NSURL fileURLWithPath:@"/sample/panel/panel.html"];
+        struct { const char *what; NSURL *url; WKNavigationType type; } asked[] = {
+            {"its own load", page, WKNavigationTypeOther},
+            {"Reload", page, WKNavigationTypeReload},
+            {"back to it", page, WKNavigationTypeBackForward},
+            {"a link to it", page, WKNavigationTypeLinkActivated},
+            {"another file", [NSURL fileURLWithPath:@"/sample/panel/other.html"], WKNavigationTypeOther},
+            {"a file of its name elsewhere, by Reload", [NSURL fileURLWithPath:@"/other/panel.html"],
+             WKNavigationTypeReload},
+            {"a link to a site", [NSURL URLWithString:@"https://example.com/panel.html"], WKNavigationTypeLinkActivated}};
+        const char *moves[] = {[OwnPageElsewhere] = "stays", [OwnPageGoes] = "goes",
+                               [OwnPageLoadsAgain] = "stays, and loads again, checked"};
+        for (size_t i = 0; i < sizeof asked / sizeof *asked; i++)
+            printf("%s: it %s\n", asked[i].what, moves[OwnPageMoveFor(asked[i].url, page, asked[i].type)]);
+        return 0;
+    }
+    if ([arguments.firstObject isEqual:@"at"]) {
+        for (NSUInteger i = 1; i < arguments.count; i++) {
+            NSString *app = arguments[i];
+            NSString *another = SignerRequirement(@{@"valid": @YES, @"developerID": @YES, @"team": @"A1B2C3D4E5",
+                                                    @"identifier": @"com.whozmove.sample"});
+            printf("%s: %s; as another signer's: %s\n", app.lastPathComponent.stringByDeletingPathExtension.UTF8String,
+                   (WhyNotAsSigned(app, nil) ?: @"as it was signed").UTF8String,
+                   WhyNotAsSigned(app, another) ? "no" : "yes");
+        }
+        return 0;
+    }
+    if (!arguments.count) {
+        printf("%s\n", (WhyOwnFilesChanged() ?: @"as it was signed").UTF8String);
+        return 0;
+    }
+    NSURL *page = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"panel/panel.html"];
+    if ([arguments.firstObject isEqual:@"drops"]) return PrintDroppedLoads(page);
+    printf("ready\n");
+    fflush(stdout);
+    getchar();
+    __block int told = 0;
+    [NSNotificationCenter.defaultCenter addObserverForName:OwnFilesChanged object:nil queue:nil
+                                                usingBlock:^(NSNotification *note) { told++; }];
+    NSArray<NotingView *> *views = @[[NotingView new], [NotingView new]];
+    for (NotingView *view in views) [view load:page];
+    BOOL atOnce = views[0].loads && views[1].loads;
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:30];
+    while (!(views[0].loads && views[1].loads) && !told && until.timeIntervalSinceNow > 0)
+        [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    // Long enough for the other page's last look.
+    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+    int loaded = views[0].ready + views[1].ready;
+    printf("%d of 2 pages loaded%s, said %d time%s%s%s\n", loaded,
+           !loaded ? "" : atOnce ? " at once" : " once it was whole again", told, told == 1 ? "" : "s",
+           told ? ": " : "", told ? FilesChangedWords(OpenedFromIsGone())[0].UTF8String : "");
+    return 0;
+}
+
 // `Whozmove --print-tool-limit`: a tool that never stops writing (yes), run as git is (RunToolWithin) with a twentieth
 // of a second, is stopped in time however fast its output comes; so little time keeps what it writes meanwhile small.
 // tests/rows.sh checks it.
 static int PrintToolLimit(void) {
     NSDate *started = NSDate.date;
-    NSDictionary *ran = RunToolWithin(@"/usr/bin/yes", @[], nil, 0.05);
+    NSDictionary *ran = RunToolWithin(@"/usr/bin/yes", @[], nil, nil, 0.05);
     NSTimeInterval took = -started.timeIntervalSinceNow;
     printf("a tool that never stops writing, given a twentieth of a second: %s\n",
-           !ran ? "didn't start" : took < 5 && [ran[@"status"] intValue] != 0 ? "stopped in time" : "not stopped");
+           !ran ? "didn't start" : took < 5 && [ran[@"status"] intValue] != 0 && [ran[@"timedOut"] boolValue]
+               ? "stopped in time" : "not stopped");
     return 0;
 }
 
@@ -1177,6 +1324,7 @@ static NSDictionary<NSString *, PrintMode> *CorePrintModes(void) {
         @"--print-file-reads": ^(Core *core, NSArray *a) { return PrintFileReads(); },
         @"--print-started-as": ^(Core *core, NSArray *a) { return PrintStartedAs(a); },
         @"--print-tool-limit": ^(Core *core, NSArray *a) { return PrintToolLimit(); },
+        @"--print-own-files": ^(Core *core, NSArray *a) { return PrintOwnFiles(a); },
         @"--print-git-folder-named": ^(Core *core, NSArray *a) { return PrintGitFolderNamed(a); },
         @"--print-read-due": ^(Core *core, NSArray *a) { return PrintReadDue(); },
         @"--print-tools-asks": ^(Core *core, NSArray *a) { return PrintToolsAsks(); },

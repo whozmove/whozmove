@@ -287,14 +287,38 @@ NSDictionary *RunningSignature(pid_t pid) {
     if (identifier) found[@"identifier"] = identifier;
     if (team) found[@"team"] = team;
     uint8_t cdhash[20] = {0};
+    BOOL hashed = csops(pid, kCDHash, cdhash, sizeof cdhash) == 0;
+    if (hashed) {
+        NSMutableString *hex = [NSMutableString string];
+        for (size_t i = 0; i < sizeof cdhash; i++) [hex appendFormat:@"%02x", cdhash[i]];
+        found[@"cdhash"] = hex;
+    }
     NSData *blob = WholeSignature(pid);
     if (!(status & kValid)) found[@"why"] = @"the system doesn't hold its code as signed";
     else if (!team) found[@"why"] = @"it names no team";
-    else if (csops(pid, kCDHash, cdhash, sizeof cdhash) != 0 || !blob) found[@"why"] = @"its signature can't be read";
+    else if (!hashed || !blob) found[@"why"] = @"its signature can't be read";
     else {
         NSString *why = WhyNotDeveloperID(blob, [NSData dataWithBytes:cdhash length:sizeof cdhash], team);
         if (why) found[@"why"] = why;
         else found[@"developerID"] = @YES;
     }
     return found;
+}
+
+// An identifier or a team that can go into a requirement's quotes as it is.
+static BOOL PlainName(NSString *name) {
+    return name.length && [name rangeOfString:@"\\A[A-Za-z0-9.-]+\\z"
+                                      options:NSRegularExpressionSearch].location != NSNotFound;
+}
+
+NSString *SignerRequirement(NSDictionary *signature) {
+    NSString *identifier = signature[@"identifier"], *team = signature[@"team"];
+    if (![signature[@"valid"] boolValue] || ![signature[@"developerID"] boolValue]
+        || ![identifier isKindOfClass:NSString.class] || ![team isKindOfClass:NSString.class]
+        || !PlainName(identifier) || !PlainName(team))
+        return nil;
+    return [NSString stringWithFormat:@"identifier \"%@\" and anchor apple generic and "
+        @"certificate 1[field.1.2.840.113635.100.6.2.6] exists and "
+        @"certificate leaf[field.%@] exists and certificate leaf[subject.OU] = \"%@\"",
+        identifier, kDeveloperIDApplication, team];
 }

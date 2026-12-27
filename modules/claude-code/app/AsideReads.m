@@ -5,6 +5,7 @@
 #import <unistd.h>
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "ClaudeCodeFacts.h"
 
 // How long the checker has to decide before it refuses by itself: the hook's own timeout is far longer
@@ -64,8 +65,8 @@ static NSString *Given(NSString *path, NSString *folder) {
 // is ignored; refused whenever else git can't say.
 static NSString *IgnoredWhyNot(NSString *path, NSString *real, NSString *folder) {
     if ([real isEqualToString:folder]) return nil;
-    NSDictionary *ran = RunGit(@[@"-C", folder, @"check-ignore", @"-q", @"--",
-                                 [real substringFromIndex:folder.length + 1]]);
+    NSDictionary *ran = GitRead(folder, @[@"check-ignore", @"-q", @"--",
+                                           [real substringFromIndex:folder.length + 1]]);
     NSNumber *status = ran[@"status"];
     if (status && status.intValue == 1) return nil;
     if (status && status.intValue == 128 && [ran[@"err"] containsString:@"not a git repository"]) return nil;
@@ -92,8 +93,7 @@ static NSString *KeyFileSearched(NSString *real, NSString *top, NSString *home, 
     BOOL inner = NO;
     for (NSString *at = real; at.length > top.length && Inside(at, top); at = at.stringByDeletingLastPathComponent)
         if ([files fileExistsAtPath:[at stringByAppendingPathComponent:@".git"]]) inner = YES;
-    NSMutableArray<NSString *> *arguments = [@[@"-C", top] mutableCopy];
-    [arguments addObjectsFromArray:GitReadOnlyArguments()];
+    NSMutableArray<NSString *> *arguments = [@[@"--literal-pathspecs"] mutableCopy];
     // So git leaves out no more than ripgrep does: ripgrep matches ignore files' patterns case by case (a .ENV line in
     // .gitignore leaves .env to it), whatever the checkout's core.ignorecase says; and it reads no ignore file named
     // by core.excludesFile in the checkout's own config, the system's or one they include, only the one in the home
@@ -101,7 +101,7 @@ static NSString *KeyFileSearched(NSString *real, NSString *top, NSString *home, 
     [arguments addObjectsFromArray:@[@"-c", @"core.ignorecase=false", @"-c", @"core.excludesFile=", @"ls-files", @"-z",
                                      @"--cached", @"--others", @"--exclude-standard", @"--"]];
     if (![real isEqualToString:top]) [arguments addObject:[real substringFromIndex:top.length + 1]];
-    NSDictionary *ran = inner ? nil : RunGit(arguments);
+    NSDictionary *ran = inner ? nil : GitRead(top, arguments);
     NSNumber *status = ran[@"status"];
     NSString *listed = status.intValue == 0 ? [[NSString alloc] initWithData:ran[@"out"] encoding:NSUTF8StringEncoding]
                                             : nil;
@@ -321,6 +321,15 @@ int AsideCheckRun(NSString *folder, NSString *home, id<KeyPlaces> keys) {
     alarm(kCheckWithin);
     NSData *input = [NSFileHandle.fileHandleWithStandardInput readDataUpToLength:1024 * 1024 error:nil];
     NSString *refused = AsideCheck(folder, input, home, keys);
+    // The copy's git has the settings it opened with (ClaudeAsideEnvironment): once the checkout has others, it may not
+    // run on them.
+    NSDictionary *call = refused ? nil : AsRecord([NSJSONSerialization JSONObjectWithData:input ?: NSData.data options:0
+                                                                                    error:nil]);
+    NSDictionary *own = NSProcessInfo.processInfo.environment;
+    if ([call[kClaudeHookToolName] isEqual:kClaudeToolBash] && own[kClaudeAsideFolderVariable]
+        && !GitReadStillHolds(own, folder))
+        refused = @"A side question can't do this: the project's git settings have changed since it opened. Answer from "
+                  @"what you have.";
     alarm(0);
     if (!refused) return 0;
     fprintf(stderr, "%s\n", refused.UTF8String);

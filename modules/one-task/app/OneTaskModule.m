@@ -51,7 +51,7 @@ static NSString *Chosen(NSString *key) {
     NSString *value = [NSUserDefaults.standardUserDefaults stringForKey:key];
     return value ?: OneTaskDefaults()[key];
 }
-static NSString *const kOff = @"refused: One Task is off: the user can turn it on in Settings ▸ One Task";
+static NSString *const kOff = @"refused: Your Move is off: the user can turn it on in Settings ▸ Your Move";
 
 @interface OneTaskModule : NSObject <Module>
 @property (weak) Core *core;
@@ -320,7 +320,7 @@ static BOOL ProcessStill(NSDictionary *record) {
 // The pawn menu's One Task: the panel comes up (back from hidden or the screen's edge, and back to its list from its
 // back), and the page opens One Task, from the folded panel too.
 - (NSArray<MenuEntry *> *)menuEntries {
-    self.menuItem = [[NSMenuItem alloc] initWithTitle:@"One Task" action:@selector(openOneTask) keyEquivalent:@""];
+    self.menuItem = [[NSMenuItem alloc] initWithTitle:@"Your Move" action:@selector(openOneTask) keyEquivalent:@""];
     self.menuItem.target = self;
     self.menuItem.hidden = YES;
     return @[[MenuEntry entryIn:MenuSectionTop order:5 item:self.menuItem]];
@@ -353,8 +353,8 @@ static BOOL ProcessStill(NSDictionary *record) {
         @"oneTaskWaiting": ^(NSDictionary *message) {
             NSInteger count = MAX(0, AsNumber(message[@"count"]).integerValue);
             weakSelf.menuItem.hidden = !count || !SwitchedOn(kOneTaskOn);
-            weakSelf.menuItem.title = count > 1 ? [NSString stringWithFormat:@"One Task · %ld", (long)count]
-                                                : @"One Task";
+            weakSelf.menuItem.title = count > 1 ? [NSString stringWithFormat:@"Your Move · %ld", (long)count]
+                                                : @"Your Move";
         },
         // Your own words about a task taken back while you were away (Copy Your Words): on one line, never run.
         @"taskWordsCopy": ^(NSDictionary *message) {
@@ -404,7 +404,7 @@ static BOOL ProcessStill(NSDictionary *record) {
 // Settings ▸ One Task: on unless you turn it off.
 // Settings' One Task row opens its page under Tools, where its switch and its choices are, saying whether it's on.
 - (NSArray<SettingEntry *> *)settingEntries {
-    SettingEntry *page = [SettingEntry pageWithKey:kOneTaskOn title:@"One Task" app:kPageId];
+    SettingEntry *page = [SettingEntry pageWithKey:kOneTaskOn title:@"Your Move" app:kPageId];
     page.said = ^NSString * { return SwitchedOn(kOneTaskOn) ? @"On" : @"Off"; };
     page.group = 20;
     page.order = 30;
@@ -434,15 +434,16 @@ static BOOL ProcessStill(NSDictionary *record) {
             one.isNew = isNew;
             return one;
         };
-    AppEntry *page = [AppEntry appWithId:kPageId name:@"One Task"
+    AppEntry *page = [AppEntry appWithId:kPageId name:@"Your Move"
                                     does:@"Hands you the one thing your agents need from you most, beside your "
                                          @"sessions: one at a time, with what to do and why. These are all set to "
                                          @"work as they are."
                                    order:205];
     page.tool = YES;
+    page.glyph = @"hand";  // the raised hand, its mark wherever it's named
     page.present = ^BOOL { return YES; };
 
-    AppGroup *itself = [AppGroup groupWithTitle:nil rows:@[toggle(kOneTaskOn, @"One Task", @"The one thing that needs "
+    AppGroup *itself = [AppGroup groupWithTitle:nil rows:@[toggle(kOneTaskOn, @"Your Move", @"The one thing that needs "
         "you most, beside the list. While it's off, a session that hands you a task is told so.", NO)] foot:nil order:10];
 
     AppChoice *who = [AppChoice choiceWithKey:kWho title:@"Who may hand you tasks" choices:^NSArray * {
@@ -530,7 +531,7 @@ static BOOL ProcessStill(NSDictionary *record) {
         return [self teamsShown]
             ? @"refused: the user lets only a team's chief hand them tasks: ask them in your chat instead"
             : @"refused: only a team's chief may hand the user tasks, and teams aren't shown: the user can tick "
-              @"Working on Whozmove ▸ Show Teams, or choose Any session in One Task's settings";
+              @"Working on Whozmove ▸ Show Teams, or choose Any session in Your Move's settings";
     if (!PlainSessionId(row.sessionId)) return @"refused: Whozmove can't keep tasks for this session";
     NSString *encoded = AsText(asked[@"task64"]);
     NSData *raw = encoded ? [[NSData alloc] initWithBase64EncodedString:encoded options:0] : nil;
@@ -565,7 +566,7 @@ static BOOL ProcessStill(NSDictionary *record) {
 - (NSString *)takePick:(NSDictionary *)task for:(NSString *)name from:(Row *)row process:(pid_t)process
                started:(long long)started {
     if (![self teamsShown])
-        return @"refused: teams aren't shown in this Whozmove, so a pick can't reach One Task: the user can tick "
+        return @"refused: teams aren't shown in this Whozmove, so a pick can't reach Your Move: the user can tick "
                @"Working on Whozmove ▸ Show Teams (holding ⌥ as they open the pawn menu)";
     NSArray *leads = AsList(row.team[@"leads"]);
     if (!leads.count) return @"refused: --pick-for is only for a team's lead, and this session leads no team: send it "

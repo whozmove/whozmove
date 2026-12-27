@@ -19,6 +19,7 @@
 
 extern char **environ;
 #import "Files.h"
+#import "GitReads.h"
 #import "Helper.h"
 #include "helper/Sandbox.h"
 #import "Log.h"
@@ -688,12 +689,13 @@ static int ExitCode(int status) {
 // later made to (SIGKILL); and its output isn't waited for past then, should something it started keep that open.
 // Blocking; call off the main thread.
 NSDictionary *RunTool(NSString *path, NSArray<NSString *> *arguments, NSString *directory) {
-    return RunToolWithin(path, arguments, directory, 20);
+    return RunToolWithin(path, arguments, directory, nil, 20);
 }
 
-// The same, stopped after `seconds`.
+// The same, stopped after `seconds` (`timedOut` in what it gives says so), with `environment` in place of this app's
+// when given.
 NSDictionary *RunToolWithin(NSString *path, NSArray<NSString *> *arguments, NSString *directory,
-                            NSTimeInterval seconds) {
+                            NSDictionary<NSString *, NSString *> *environment, NSTimeInterval seconds) {
     // With no files left to open, a pipe can't be made, and what the tool says would go nowhere and read as nothing
     // (a checkout with no changes, say), so it isn't run.
     int output[2], errors[2];
@@ -719,7 +721,7 @@ NSDictionary *RunToolWithin(NSString *path, NSArray<NSString *> *arguments, NSSt
     if (directory) posix_spawn_file_actions_addchdir_np(&files, directory.fileSystemRepresentation);
 #pragma clang diagnostic pop
     pid_t pid = 0, carrier = 0;
-    int started = Spawn(&pid, &carrier, path, arguments, nil, &files, NO, NO);
+    int started = Spawn(&pid, &carrier, path, arguments, environment, &files, NO, NO);
     posix_spawn_file_actions_destroy(&files);
     close(output[1]);
     close(errors[1]);
@@ -760,12 +762,13 @@ NSDictionary *RunToolWithin(NSString *path, NSArray<NSString *> *arguments, NSSt
     close(errors[0]);
     int status = timedOut ? -1 : WaitUntil(carrier, deadline);
     if (status == -1) {
+        timedOut = YES;
         killpg(pid, SIGTERM);
         status = WaitUntil(carrier, [NSDate dateWithTimeIntervalSinceNow:1]);
     }
     if (status == -1) status = StopGroup(pid, carrier);
     StopLeftBehind(pid, carrier, programStart);
-    return @{@"status": @(ExitCode(status)), @"out": out,
+    return @{@"status": @(ExitCode(status)), @"out": out, @"timedOut": @(timedOut),
              @"err": [[NSString alloc] initWithData:err encoding:NSUTF8StringEncoding] ?: @""};
 }
 
@@ -1152,7 +1155,20 @@ NSInteger DeveloperToolsFailuresAfter(NSInteger failures, ToolsAnswer answer) {
 // (DeveloperToolsAnswerFrom). xcode-select isn't one of the stand-ins in /usr/bin that run a developer tool, so asking
 // it never sets off macOS's offer to install them.
 static ToolsAnswer DeveloperGit(NSString **git) {
-    return DeveloperToolsAnswerFrom(RunBriefly(@"/usr/bin/xcode-select", @[@"-p"], nil, 5, 4096, NO), git);
+    ToolsAnswer answer = DeveloperToolsAnswerFrom(RunBriefly(@"/usr/bin/xcode-select", @[@"-p"], nil, 5, 4096, NO), git);
+    if (answer != ToolsAnswerFound) return answer;
+    NSDictionary *version = RunBriefly(*git, @[@"--version"], nil, 5, 4096, NO);
+    // Not run, or not in time, it's asked again soon; one that runs and fails is no git to use, so Install is offered.
+    if (!version || [version[@"timedOut"] boolValue] || [version[@"status"] intValue] != 0) {
+        *git = nil;
+        return !version || [version[@"timedOut"] boolValue] ? ToolsAnswerNotAsked : ToolsAnswerNone;
+    }
+    NSString *said = [[[NSString alloc] initWithData:version[@"out"] encoding:NSUTF8StringEncoding]
+                      stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (GitVersionReads(said)) return answer;
+    LogProblem([NSString stringWithFormat:@"%@ is too old for Whozmove (%@): update Apple's developer tools", *git, said]);
+    *git = nil;
+    return ToolsAnswerTooOld;
 }
 
 // What DeveloperToolsGit keeps: the git found, while it's there; when xcode-select was last asked, by the Mac's uptime
@@ -1177,7 +1193,7 @@ static void ToolsSetUp(void) {
 
 // The git in Apple's command line developer tools, or Xcode, once they're installed, else nil. Until they are,
 // /usr/bin/git (and the other stand-ins there) offers to install them each time it's run, so Whozmove runs no git of
-// its own before this names one: git itself runs from here (RunGit), never through the stand-in, and gh, which runs
+// its own before this names one: git itself runs from here (GitRead), never through the stand-in, and gh, which runs
 // git, a new worktree's git and the claude asked about your plan's usage, which may run it, wait for it too
 // (DeveloperToolsReady). The git found is checked on every call, which starts nothing, so tools taken away while
 // Whozmove runs are noticed at once. Until they're there, it asks xcode-select again at most every 5 minutes, or
@@ -1229,7 +1245,7 @@ ToolsAnswer DeveloperToolsState(void) {
     DeveloperToolsGit();
     @synchronized (toolsGuard) {
         if (toolsGit) return ToolsAnswerFound;
-        return toolsLast == ToolsAnswerNone ? ToolsAnswerNone : ToolsAnswerNotAsked;
+        return toolsLast == ToolsAnswerNone || toolsLast == ToolsAnswerTooOld ? toolsLast : ToolsAnswerNotAsked;
     }
 }
 

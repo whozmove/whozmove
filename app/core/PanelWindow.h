@@ -20,6 +20,9 @@
 - (void)followHeader:(void (^)(BOOL gone))observer;
 // The menu bar's Show / Hide Panel and Reset Position.
 - (void)toggle;
+// Out of sight, if it shows, for when it has nothing it may draw (its files were changed); flicked off the screen's edge,
+// it stays there.
+- (void)putAway;
 // Whether the panel is on screen (not hidden from the menu bar), or flicked off its edge (parked).
 @property (readonly) BOOL shown;
 // How the panel looks, from Settings' Appearance: "grey" or "black" (white on the light panel), solid, or "glass",

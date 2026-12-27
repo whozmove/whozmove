@@ -99,9 +99,10 @@ Each test on its own, and what it checks, is in [Tests](docs/reference/tests.md)
 
 - After editing anything in `app/`, `parts/`, `modules/`, `panel/` or `icon/`: `./build.sh`. After editing a hook or its
   `hooks.json` (modules/claude-code/plugin/): `./build.sh` too, in your terminal: the app puts the hooks it carries in
-  place as it restarts (an agent's build leaves them as they are). Sessions run Claude Code's copy of the plugin, made
-  from the one in `AppDir/plugin`, so a hook you're editing here never runs in them half-written, and a change reaches
-  only sessions started after it.
+  place as it restarts (an agent's build leaves them as they are). Claude Code runs a plugin added from a folder from
+  that folder, so sessions run the hooks in `AppDir/plugin`: a hook you're editing here never runs
+  in them half-written, and a hook file the app puts there reaches open sessions at once, while `hooks.json`'s wiring
+  is as each session started.
 - With Deploy set up for Whozmove (press Deploy on one of its rows once and confirm `./build.sh --now`, the
   suggestion), an agent's `./build.sh` only compiles, and Deploy on a row puts that checkout's build in place when you
   press it. Tick Show Build in Header (hold ⌥ as you open the pawn menu: Working on Whozmove ▸) and the header says
@@ -136,6 +137,8 @@ Each rule is here whole, or as its headline with a link to the rest, where it ap
   certificate.** Each needs its line in `tests/outside.txt`, in the same change, and the README's Privacy says what it
   sends, keeps or reads. Every certificate check is macOS's: no App Transport Security exception, no answering a
   certificate challenge in code, no `curl -k`, and only `https://` leaves this Mac.
+- **Whozmove's own git runs nothing a project names.** Every git the app runs by itself, and every program it starts
+  that runs git, goes through GitReads (`app/shared/GitReads.h`; `tests/checks/git-reads.py` and `tests/git-reads.sh`).
 - **What comes from outside is shown as text.** A session's words, what comes from the web or another program
   (lyrics, a pull request's title) and anything else the panel didn't write go into the panel's page escaped (`esc`),
   never as HTML, since that page can answer a request for your OK: [the panel's own
@@ -187,7 +190,8 @@ Each rule is here whole, or as its headline with a link to the rest, where it ap
   install module leaves them as they are): every session you start runs them.
 - **Whozmove sets itself up only from an Applications folder**: [the install module's
   rules](modules/install/README.md#rules).
-- **Only the panel answers a request for your OK,** down the line the hook opened to it, never a file:
+- **Only the panel answers a request for your OK,** down the line the hook opened to it, never a file, and a hook
+  takes for the panel only the Whozmove that put the hooks in, or one signed by the same team:
   [the Claude Code module's rules](modules/claude-code/README.md#rules).
 - **Only Claude Code's own program asks the panel in a session's name,** its build signed by Anthropic, never a
   record in Claude Code's registry alone: [the Claude Code module's rules](modules/claude-code/README.md#rules).

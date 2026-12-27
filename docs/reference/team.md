@@ -107,10 +107,10 @@ whole and move it into place, so it's never read half-written. Anything else in 
     - `job`: the id of the job it's for, if any. Pointing at the row shows the job's title.
     - `priority`: as a job's, below. Without one, the job's.
     - Either `short` or `ask` is enough: without a short, the row says the ask. Without either, there's no second
-      line. A task for you goes to One Task with `ask-panel.sh task`, or `--pick-for` for a member, named in `queue`.
-  - `queue`: the tasks it has for you, 100 at most, each `{id, job}`, in its order: the id it gave a task it sent One
-    Task, its own (`ask-panel.sh task`) or a pick for a member (`--pick-for`, [task.md](task.md)), and the id of the job
-    it's for, if any. One Task places each task the queue names by its job's priority here (none counts as P1), while
+      line. A task for you goes to Your Move with `ask-panel.sh task`, or `--pick-for` for a member, named in `queue`.
+  - `queue`: the tasks it has for you, 100 at most, each `{id, job}`, in its order: the id it gave a task it sent Your
+    Move, its own (`ask-panel.sh task`) or a pick for a member (`--pick-for`, [task.md](task.md)), and the id of the job
+    it's for, if any. Your Move places each task the queue names by its job's priority here (none counts as P1), while
     its ticket doesn't place it (for a pick, its member's ticket). A pick shows once the queue names it, counted from
     when the queue first named it; the lead's own task shows at once. One taken off the queue keeps waiting, by its
     ticket's priority, else for a pick its member's job's, else with the tasks that have none, until it's answered or
@@ -157,7 +157,7 @@ whole and move it into place, so it's never read half-written. Anything else in 
   - `stage`: where it is. `queued`, `parked`, `done` and `dropped` count as not under way; anything else is under way.
   - `member` or `followed`: whose it is, by its name above.
   - `steps`: its steps in order, each `{id, word, you, kind, waits}`. `word` is a word or two to show. `you` says the
-    step waits on you, and `kind`, on one that does, what you're asked to do there, in One Task's words
+    step waits on you, and `kind`, on one that does, what you're asked to do there, in Your Move's words
     ([task.md](task.md)): `try`, `pick`, `approve` (a plan or a merge), `answer`, `run`, `do` or `seen`. Any other word
     is left out. `waits: true`, on a step that doesn't wait on you, says nobody works on the job there while it waits
     its turn ("Ready to try"): it counts as waiting, not moving, and its member's line says the step's word, quietly.
@@ -173,7 +173,7 @@ whole and move it into place, so it's never read half-written. Anything else in 
   - `priority`: `critical`, `p0`, `p1` or `p2`, in any case; `p1` when it's missing, and `p2` for any other word. A wait
     that is Critical or P0 shows in the colour of something to put right, a P1 one in your move's colour, and a P2 one
     quietly: its ask's bubble grey, and its dot in the counts on the chief an outline. Its ask names it first. A task
-    its member's session hands you in One Task, with no ticket placing it, takes its place there by this priority, of
+    its member's session hands you in Your Move, with no ticket placing it, takes its place there by this priority, of
     the job its row says waits on you, else the one it's on.
   - `dependsOn`: the ids of the jobs it waits for. A job shows how many jobs under way wait for it.
   - `stageAt`: when it got there, in seconds or ms since 1970 (a time under 10^11 is taken as seconds).
@@ -205,8 +205,8 @@ team with a chief (its `lead`) has `place`, its place in the chief's order, from
 one queued first (`queuedAt`, else `stageAt`; one with neither last), numbered across every team with a chief together,
 since the room your gear lets in is one for your account. It's read with the rest of the file, and is the same until the
 file changes. `Whozmove --print-teams` prints it ([Print runs](print-modes.md)). `teamsShown`, in the same contract,
-says whether teams show now (Working on Whozmove ▸ Show Teams): while they don't, `teams` is empty, and One Task turns
-away a lead's picks and offers neither of a chief's choices, but for Only a team's chief while it's chosen.
+says whether teams show now (Working on Whozmove ▸ Show Teams): while they don't, `teams` is empty, and Your Move
+turns away a lead's picks and offers neither of a chief's choices, but for Only a team's chief while it's chosen.
 
 ## Up next, for a team's chief
 

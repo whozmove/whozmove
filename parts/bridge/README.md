@@ -6,7 +6,7 @@ app makes into it, and where on the page the core and the modules plug in. It dr
 ## What it owns
 
 - `app/Page.h`, `app/Page.m`: loading panel/panel.html from the bundle's panel folder (and again if WebKit's process
-  for it ends), the page's messages to the app (`onMessage`, by type), and the app's calls into the page (`call:with:`,
+  for it ends, or you pick Reload), its files checked first (`LoadOwnPage`), the page's messages to the app (`onMessage`, by type), and the app's calls into the page (`call:with:`,
   the arguments made JSON, and one method for each function the page core offers, as `update:`, `hoverAt:` and
   `stepNote:text:`). Only the page itself may send one: nothing in a frame of it, and no other page it would load.
 - `app/Modules.h`, `app/Modules.m`: every module in the app, found at launch from the classes that adopt Module

@@ -1,0 +1,54 @@
+== As it was signed
+whole: as it was signed; as another signer's: no
+a tag on the app: as it was signed; as another signer's: no
+a tag on a file in it: as it was signed; as another signer's: no
+a download's mark: as it was signed; as another signer's: no
+a tag on a program it carries: as it was signed; as another signer's: no
+an icon of your own: as it was signed; as another signer's: no
+Finder's notes on its folders: as it was signed; as another signer's: no
+its files' dates changed: as it was signed; as another signer's: no
+== Changed after it was signed
+the page changed: a sealed resource is missing or invalid; as another signer's: no
+a script it loads changed: a sealed resource is missing or invalid; as another signer's: no
+a file added: a sealed resource is missing or invalid; as another signer's: no
+a page added for a language: a sealed resource is missing or invalid; as another signer's: no
+the page taken away: a sealed resource is missing or invalid; as another signer's: no
+the page behind a link: a sealed resource is missing or invalid; as another signer's: no
+a program it carries changed: invalid signature (code or signature have been modified); as another signer's: no
+the program of an app it carries changed: invalid signature (code or signature have been modified); as another signer's: no
+a file of that app changed: a sealed resource is missing or invalid; as another signer's: no
+a file added to that app: a sealed resource is missing or invalid; as another signer's: no
+that app taken away: a sealed resource is missing or invalid; as another signer's: no
+its Info.plist changed: invalid Info.plist (plist or signature have been modified); as another signer's: no
+its list of files taken away: invalid resource directory (directory or signature have been modified); as another signer's: no
+== Loading its pages, from the app itself
+whole, it says: as it was signed
+whole: 2 of 2 pages loaded at once, said 0 times
+the page changed: 0 of 2 pages loaded, said 1 time: This copy of Whozmove was changed after it was made.
+another build put in its place as it looks: 2 of 2 pages loaded once it was whole again, said 0 times
+moved: 0 of 2 pages loaded, said 1 time: Whozmove isn't where it was opened from.
+== A load that ends without its page
+Reload picked twice just as it begins: there after 2 loads
+dropped twice: there after 3 loads
+slow: there after 1 load
+dropped every time: not there after 5 loads
+Reload picked then: there after 6 loads
+there: nothing more
+there, and loading: nothing more
+there at the last load: nothing more
+loading: it looks again
+loading for the last time: it looks again
+not there: it loads again
+not there after four: it loads again
+not there after five: it stops
+== Where a page goes as a load is asked for
+its own load: it goes
+Reload: it stays, and loads again, checked
+back to it: it stays, and loads again, checked
+a link to it: it goes
+another file: it stays
+a file of its name elsewhere, by Reload: it stays
+a link to a site: it stays
+== What it says then
+changed: This copy of Whozmove was changed after it was made. / Install it again to use it. [Quit]
+moved: Whozmove isn't where it was opened from. / Open it again from where it is now, or install it again. [Quit]

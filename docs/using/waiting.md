@@ -9,7 +9,7 @@ with Whozmove, and carries on by itself when that comes.
 - **While it waits,** its row says what it waits on, quietly, where its row says how things stand: **Waits on #12**.
   It holds no seat on the usage card, and its wait isn't shown as a job running in the background round its dot.
   Its last reply is yours to read once, as any reply is, and then nothing waits on you there. Anything else the row
-  has to say comes first, such as a try it handed you in One Task.
+  has to say comes first, such as a try it handed you in Your Move.
 - **When something comes,** it carries on by itself, with nothing typed into it:
   - an approval, a review asking for changes, a merge or a close of its pull request;
   - a comment, only once you've told the session that comments on that pull request should wake it; it then wakes for

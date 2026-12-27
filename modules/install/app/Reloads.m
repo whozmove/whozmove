@@ -11,7 +11,7 @@
 #import "Processes.h"
 
 // What's been reloaded, by session, as when: the hooks stay in a session reloaded since its process started, until it
-// ends, even if they're taken out and put back meanwhile, as it keeps running the copy it loaded.
+// ends, even if they're taken out and put back meanwhile, as it keeps the plugin it loaded.
 static NSString *ReloadsFile(void) {
     return AppDir(@"reloads.json");
 }

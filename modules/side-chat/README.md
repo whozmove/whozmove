@@ -56,7 +56,7 @@ your box to send.
   chat as the reader's `sideChat` mode with the cursor in its box, what you write kept per session, the presses in it,
   Return going the way you chose last (kept per session, in memory only; `sideChatWayNow`), which is the dark button,
   ⌥Return the other way, and Esc to close, and what the app tells it (`setSideChats`). It lends the chat to the views
-  that show it through the core (`core.sessionChat`, `draw(s, { lines, box, opening })`, One Task's talk under a task):
+  that show it through the core (`core.sessionChat`, `draw(s, { lines, box, opening })`, Your Move's talk under a task):
   its conversation and its box drawn into the elements they give, each marked with its session (`data-sc-chat`) and the
   box with the words that open yours there (`data-sc-opening`), so its presses, keys and what you type find their
   session and send that opening wherever it's drawn (`sideChatAct`, `sideChatUnder`, `sideChatPutBack`); Esc there
@@ -69,7 +69,7 @@ your box to send.
   does and a reply you're selecting text in isn't drawn again each second. Drawn in another view, it and a side
   question's line are still (`workLineHTML`'s `still`): no shine, which under that view's sticky bars WebKit would
   paint again every frame.
-- `page/side-chat.css`: its look, One Task's talk's in side chat's own classes, from the kit's tokens; on the row, a clear button
+- `page/side-chat.css`: its look, Your Move's talk's in side chat's own classes, from the kit's tokens; on the row, a clear button
   filling the strip, the row's bar its look: kept lit while its chat is open (`keep`), in your move's colour while a
   reply waits that you haven't seen (`lit`).
   `module.json` lists the page files for tools/page.sh.

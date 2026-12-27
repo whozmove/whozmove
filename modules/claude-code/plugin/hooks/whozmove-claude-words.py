@@ -8,65 +8,29 @@ its turn ends (Stop, which then carries the turn on), the hook asks the panel ov
 panel's socket (HookLine.m, in the Claude Code module) for any words waiting for its session, and hands them to Claude
 as the event's additional context, which Claude reads before its next move. Nothing is typed.
 
-Only the panel's own process is asked, and the panel hands words only to a process the session itself started. A
-sub-agent's tool calls are skipped: your words are for the session itself. With no panel, nothing to hand, or no answer
-within a few seconds, the hook says nothing and the session goes on as it was.
+Only a panel these hooks take is asked (whozmove_panel.py), and the panel hands words only to a process the session
+itself started. A sub-agent's tool calls are skipped: your words are for the session itself. With no panel, nothing to
+hand, or no answer within a few seconds, the hook says nothing and the session goes on as it was.
 """
 import json
 import os
 import select
-import socket
-import subprocess
 import sys
 
-# Whozmove's folder: must match AppDir in app/shared/Files.m (modules/claude-code/tests/test.sh fails if it doesn't).
-ROOT = os.path.expanduser("~/Library/Application Support/Whozmove")
-HOOK_LINE = os.path.join(ROOT, "hook.sock")  # the panel's end of the line (HookLine.m)
-SOL_LOCAL, LOCAL_PEERPID = 0, 2  # macOS's <sys/un.h>: who's at the other end of a Unix socket
+sys.dont_write_bytecode = True  # nothing is left in the plugin's folder
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import whozmove_panel  # noqa: E402
+
 ANSWER_WAIT = 3  # seconds the panel's answer is waited for; well under the hook's timeout in hooks/hooks.json
 EVENTS = ("PostToolBatch", "Stop")
 
 
-def program_of(pid):
-    """The program a process runs, by its path, or None (libproc's proc_pidpath, else /bin/ps)."""
-    try:
-        import ctypes
-        libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
-        path = ctypes.create_string_buffer(4096)
-        length = libproc.proc_pidpath(ctypes.c_int(pid), path, ctypes.c_uint32(4096))
-        return path.value.decode(errors="replace") if length > 0 else None
-    except (ImportError, OSError, AttributeError):
-        pass
-    try:
-        return subprocess.run(["/bin/ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True,
-                              timeout=5).stdout.strip() or None
-    except (OSError, subprocess.SubprocessError):
-        return None
-
-
-def panel_pid():
-    """The running panel's pid, or None: the pid it notes, only while that process runs the panel's executable."""
-    try:
-        with open(os.path.join(ROOT, "panel.pid")) as f:
-            pid = int(f.read().strip())
-    except (OSError, ValueError):
-        return None
-    command = program_of(pid)
-    return pid if command and os.path.basename(command) == "Whozmove" else None
-
-
 def ask_panel(session_id, event):
     """The words the panel hands this session's hook now, or None."""
-    panel = panel_pid()
-    if not panel:
+    sock, token, _ = whozmove_panel.open_line(ANSWER_WAIT)
+    if not sock:
         return None
     try:
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(ANSWER_WAIT)
-        sock.connect(HOOK_LINE)
-        if sock.getsockopt(SOL_LOCAL, LOCAL_PEERPID) != panel:
-            sock.close()
-            return None
         sock.sendall((json.dumps({"words": {"sessionId": session_id, "event": event}}) + "\n").encode())
         buffer = b""
         while b"\n" not in buffer:
@@ -76,10 +40,13 @@ def ask_panel(session_id, event):
             chunk = sock.recv(65536)
             if not chunk:
                 break
+            if not whozmove_panel.still_panel(sock, token):
+                return None
             buffer += chunk
-        sock.close()
     except OSError:
         return None
+    finally:
+        sock.close()
     try:
         answer = json.loads(buffer.split(b"\n", 1)[0])
     except ValueError:

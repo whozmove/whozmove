@@ -61,10 +61,14 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   running a process started with made-up arguments (`GhosttyTitledWith`, how a tab showing a session in the background
   is found), one line each: the title, the arguments, and yes or no. It asks Ghostty nothing; `tests/rows.sh` checks
   it.
-- `Whozmove --print-hook-line <seconds>` is the panel's end of the permission hook's line in `$HOME`'s Whozmove
-  folder, answering each request "deny", and prints what each connection came to: asked by its session, refused and
-  why, answered. The Claude Code module's tests run the real hook against it from inside a stand-in session. It
-  changes Whozmove's folder in `$HOME`, so it refuses your own.
+- `Whozmove --print-hook-line <seconds>` is the panel's end of the hooks' line in `$HOME`'s Whozmove
+  folder, answering each request "deny", handing a words hook made-up words and telling a guard hook of a made-up key,
+  and prints what each connection came to: asked by its session, refused and why, answered. The Claude Code module's
+  tests run the real hooks against it from inside a stand-in session. It changes Whozmove's folder in `$HOME`, so it
+  refuses your own.
+- `Whozmove --print-panel-rule` says which Whozmove the hooks answer to: on made-up facts, the rule for each kind of
+  signature and which rules take which build; then whether the hooks in `$HOME`'s Whozmove folder take this program.
+  It writes nothing.
 - `Whozmove --print-held` prints which of its sample sessions' requests would be held as you answer them in their
   tab, whether they go by themselves (Don't Wait on Me) or wait on you, with you at the Mac and away; `tests/rows.sh`
   checks it.
@@ -127,6 +131,14 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   Turn Back On (`bring`), why a switch is off (`ask`), what is on and waiting (`show`), the file (`file`), the folder
   made unwritable (`lock`, `unlock`) and the copy ending as a Quit or a restart ends it (`quit`, `restart`). Without
   `start` nothing is written, as in any print run. It refuses your own home; `tests/ticked.sh` checks it.
+- `Whozmove --print-own-files` says whether the app it's run from is as it was signed, as macOS's check of its files has
+  it. With `at <app>…`, it says so of each of those, by its name, and whether each would pass as another signer's,
+  starting none; with `load`, it says `ready`, waits for a line, then says what two of its pages asked for at once come
+  to (loaded, or not, and how many times that was said), with stand-ins for the web views; with `drops`, what loads
+  that end without their page come to, with the same stand-ins; with `moves`, where a page goes as each kind of load is
+  asked for (its own, Reload, another page's); with `words`, what Whozmove says when its files were changed, or it was
+  moved. It draws nothing, and writes only to `$HOME`'s panel.log, so it refuses your own home; `tests/own-files.sh`
+  runs it.
 - `Whozmove --print-sealed <step>…` runs each step as one copy of the panel would, against the switches kept in files
   (`allowed/<id>.json`), sealed under the key in the Keychain's stand-in file in `$HOME`, with stand-in switches of its
   own (one kept for the conversation, one for the process, each saying when its module is told it went on or off): a
@@ -148,7 +160,9 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
 - `Whozmove --print-count-due` prints whether a checkout's changes are due a count for sample states (watched or not,
   what changed, and how long since the last count, the latest change and the first one not counted), whether one only
   visited is (read since its last count or not, its editors' lines moved or not, and settled or not), and whether its
-  commits not on GitHub are due a read ahead; the changes module's tests check it.
+  commits not on GitHub are due a read ahead; then whether sample runs of git failed, or only took too long
+  (`ChangesGitFailed`), and whether what git couldn't say is asked again by now (`ChangesFailedAgain`); the changes
+  module's tests check it.
 - `Whozmove --print-watched <root>…` tells those checkouts' changes as the app does (CheckoutWatch), runs each
   `<what>\t<command>` line on its standard input, and prints which checkouts each was told for (their files, refs or
   repo); then whether the branches on the lines after `branches` are on a remote, when a git status read is due for
@@ -293,13 +307,13 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
   minute ago) and `--full`, what the new conversation card says Start in a folder would also do (`reads-said`), a project's choice pressed (`off`, `on`, `pick-reads`), its page (`settings`) and what's
   kept of it (`reading`). The tickets module's tests run it;
   it refuses your own home.
-- `Whozmove --print-tasks` prints what One Task makes of sample tasks as they come in (taken, with what's kept, or
+- `Whozmove --print-tasks` prints what Your Move makes of sample tasks as they come in (taken, with what's kept, or
   refused and why), of one session's record as tasks are sent, answered, commented on and put back, and which
   answers each kind has; `Whozmove --print-task-asks
   <socket> <seconds>` what the panel answers the sample sessions Asker, Other and Gone in `$HOME` (a task sent, its
   answer asked for, by another session too), that a session's tasks go once its process has ended, then listens at
   that socket for `ask-panel.sh task` and `task-answer --wait` from inside Asker, answering its first task a second
-  after it comes. The One Task module's tests run them. The second changes Whozmove's folder in `$HOME`, so it
+  after it comes. The Your Move module's tests run them. The second changes Whozmove's folder in `$HOME`, so it
   refuses your own.
 - `Whozmove --print-inbox` prints the inbox's rules over made-up messages: words it refuses, the order a team's lead
   reads them in, the next for a lead and for a fresh one, answered, the line that tells the lead and its id, what
@@ -401,9 +415,9 @@ aren't print runs: they're the app's own jobs, which it runs as a process of its
 - `Whozmove --print-plugin-install [--answer <press>] [--before] <hooks>` puts the hooks in a folder into Claude Code
   as the app does as it opens, with `claude` looked for on `$INSTALL_PATH` first, and prints what it reached; the
   Claude Code module's tests run it with a stand-in `claude`. `Whozmove --print-install <case>…` prints what the app
-  does as it opens in each of the install module's sample cases, with stand-ins for where it runs from, the agent,
-  Apple's developer tools, macOS's installer for them and launchctl, and the login item it writes; that module's tests
-  check it. Both change Whozmove's folder in `$HOME` (and the second the login item there), so they refuse to run in
+  does as it opens in each of the install module's sample cases, with stand-ins for where it runs from, the agent and
+  whether its hooks take this Whozmove, Apple's developer tools, macOS's installer for them and launchctl, and the
+  login item it writes; that module's tests check it. Both change Whozmove's folder in `$HOME` (and the second the login item there), so they refuse to run in
   your own home folder: give them a throwaway one, as their tests do.
   `Whozmove --print-install-cards` prints every card the install module puts on the panel's back, for each state.
   `Whozmove --print-helper-notice` prints the way forward Whozmove Helper's line under the header offers in each case

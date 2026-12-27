@@ -1,8 +1,8 @@
 // ClaudeCodePrints: the Claude Code module's print modes, which the tests check: --print-mode-moves, --print-typing,
 // --print-results, --print-usage, --print-spent, --print-reply, --print-writing-wait, --print-record-how,
 // --print-reads, --print-trust, --print-kept, --print-viewers, --print-plugin-install, --print-held,
-// --print-hook-line, --print-askers, --print-program, --print-switch-holder, --print-dont-wait-files and
-// --print-started-by.
+// --print-hook-line, --print-panel-rule, --print-askers, --print-program, --print-switch-holder,
+// --print-dont-wait-files and --print-started-by.
 // Copyright (C) 2026 Satyaraj · SPDX-License-Identifier: GPL-3.0-or-later
 #import "ClaudeCode.h"
 #import "Core.h"
@@ -46,6 +46,7 @@
 #import "GuardReads.h"
 #import "GuardHold.h"
 #import "Git.h"
+#import "GitReads.h"
 #import <fcntl.h>
 
 // The module in a print run's core.
@@ -241,7 +242,10 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         return 0;
     }
     if (given.count == 2 && [given[0] isEqual:@"--environment"]) {
-        NSDictionary *environment = ClaudeAsideEnvironment(@{}, NSBundle.mainBundle.executablePath, given[1]);
+        // With this run's PATH, as a copy has your terminal's.
+        NSString *path = NSProcessInfo.processInfo.environment[@"PATH"] ?: @"/usr/bin:/bin";
+        NSDictionary *environment = ClaudeAsideEnvironment(@{@"PATH": path}, NSBundle.mainBundle.executablePath,
+                                                           given[1]);
         NSData *json = [NSJSONSerialization dataWithJSONObject:environment options:NSJSONWritingSortedKeys error:nil];
         printf("%s\n", [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding].UTF8String);
         return 0;
@@ -275,6 +279,11 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         line = [line stringByReplacingOccurrencesOfString:[home stringByReplacingOccurrencesOfString:@"/"
                                                                                            withString:@"\\/"]
                                                withString:@"HOME"];
+        // This build's own path, which git's settings name for Git LFS's pointers.
+        line = [line stringByReplacingOccurrencesOfString:[NSBundle.mainBundle.executablePath
+                                                              stringByReplacingOccurrencesOfString:@"/"
+                                                                                        withString:@"\\/"]
+                                               withString:@"THIS BUILD"];
         printf("%s: %s\n", what.UTF8String, line.UTF8String);
     };
     printf("== What it runs\n");
@@ -816,7 +825,19 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
     say(@"A follow-up into the open copy", ClaudeAsideWords(@"Is the cart saved?", earlier, NO));
     NSDictionary *environment = ClaudeAsideEnvironment(@{@"PATH": @"/usr/bin:/bin", @"HOME": home},
                                                        @"/Applications/Whozmove.app/Contents/MacOS/Whozmove", project);
-    say(@"Its environment", environment);
+    NSMutableDictionary *steady = [environment mutableCopy];
+    if ([[NSUUID alloc] initWithUUIDString:environment[@"GIT_ALLOW_PROTOCOL"]])
+        steady[@"GIT_ALLOW_PROTOCOL"] = @"(a name made up as the app starts)";
+    // Its PATH starts with the developer tools' folder, wherever they are on this Mac.
+    NSMutableArray *path = [[environment[@"PATH"] componentsSeparatedByString:@":"] mutableCopy];
+    if (path.count > 2 && [path[0] hasSuffix:@"/usr/bin"]) path[0] = @"(the developer tools)";
+    steady[@"PATH"] = [path componentsJoinedByString:@":"];
+    say(@"Its environment", steady);
+    NSMutableArray *kept = [NSMutableArray array];
+    for (NSString *version in @[@"git version 2.32.7", @"git version 2.33.0", @"git version 2.50.1 (Apple Git-155)",
+                                @"git version 3.0.0", @"unknown"])
+        [kept addObject:@[version, @(GitVersionReads(version))]];
+    say(@"Which gits keep to it", kept);
     say(@"Without Apple's developer tools: no git", ClaudeAsideArguments(session, nil, nil, NO));
 
     printf("\n== A kept conversation, with a stand-in that answers each line it's sent\n");
@@ -1022,6 +1043,25 @@ static int PrintAside(Core *core, NSArray<NSString *> *given) {
         return @[got, @{@"open after the first": @(openAfterFirst), @"open after both": @(openAfter),
                         @"steps": @[firstSteps, secondSteps]}];
     };
+    // Three questions in a checkout, the last once its git settings name another filter: a copy's answers are
+    // numbered from 1, so the last one's says it was a fresh copy's.
+    ClaudeAside *settled = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"settled/claude", 3)];
+    NSString *checkout = [stands stringByAppendingPathComponent:@"checkout"];
+    RunGit(@[@"init", @"-q", checkout]);
+    NSMutableArray *numbered = [NSMutableArray array];
+    for (int n = 0; n < 3; n++) {
+        if (n == 2) RunGit(@[@"-C", checkout, @"config", @"filter.added.clean", @"cat"]);
+        __block NSDictionary *got = nil;
+        [settled ask:@"Which file?" earlier:@[] running:nil sessionId:@"5b1d7c90-2e4f-4a6b-8c3d-9e0f1a2b3c4d" model:nil
+              effort:nil folder:checkout mark:@{@"size": @1000, @"at": @1} step:nil
+                done:^(NSDictionary *answer) { got = answer; }];
+        NSDate *until = [NSDate dateWithTimeIntervalSinceNow:30];
+        while (!got && until.timeIntervalSinceNow > 0)
+            [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        [numbered addObject:got[@"text"] ?: got[@"state"] ?: NSNull.null];
+    }
+    say(@"A follow-up, then one after the project's git settings changed, in a fresh copy", numbered);
+    [settled stopAll];
     ClaudeAside *patient = [[ClaudeAside alloc] initWithChecker:checker program:earlyFirst(@"early/claude", 1)];
     say(@"A copy that writes an early empty result before each answer: each answer on its own question, in one copy",
         twoOf(patient, @"4b6d8f0a-2c4e-4f61-8a3b-5c7d9e1f3a5b"));
@@ -1617,7 +1657,8 @@ static int PrintHeld(void) {
 }
 
 // `Whozmove --print-hook-line <seconds>`: the panel's end of the permission hook's line, in $HOME's Whozmove folder,
-// as the app listens, noted as the panel there (panel.pid), for the hook's tests: each request is answered "deny", and
+// as the app listens, noted as the panel there (panel.pid), for the hooks' tests: each request is answered "deny", a
+// words hook is handed made-up words, and a guard hook told of a made-up key to hold back; and
 // once `hook-line.done` is in that folder, or `seconds` have gone, what each connection came to is printed, a line each:
 // asked by its session, refused and why (its process doesn't run in the session it names), answered. It changes
 // Whozmove's folder in $HOME, so it refuses your own.
@@ -1631,6 +1672,12 @@ static int PrintHookLine(NSArray<NSString *> *arguments) {
     [[NSString stringWithFormat:@"%d", getpid()] writeToFile:AppDir(@"panel.pid") atomically:YES
                                                     encoding:NSUTF8StringEncoding error:nil];
     HookLine *line = [HookLine shared];
+    line.wordsFor = ^NSString *(NSString *sessionId, pid_t hookPid, NSString *event) {
+        return [@"Made-up words for " stringByAppendingString:sessionId];
+    };
+    line.keysFor = ^(NSString *sessionId, NSString *text, void (^done)(NSArray<NSDictionary *> *, NSString *)) {
+        done(@[@{@"kind": @"a made-up key"}], @"Held back: a made-up key.");
+    };
     if (![line listenAt:AppDir(@"hook.sock") sessionOf:^NSString *(pid_t pid) { return SessionAbove(pid, NULL); }])
         return 1;
     NSDate *until = [NSDate dateWithTimeIntervalSinceNow:arguments.firstObject.doubleValue ?: 30];
@@ -1641,6 +1688,51 @@ static int PrintHookLine(NSArray<NSString *> *arguments) {
     }
     [line stop];
     for (NSString *told in line.told) printf("%s\n", told.UTF8String);
+    return 0;
+}
+
+// `Whozmove --print-panel-rule`: which Whozmove the hooks answer to: on made-up facts, the rule for each kind of
+// signature (PanelRuleFor) and which rules take which Whozmove (PanelRuleTakes); then whether the hooks in $HOME's
+// Whozmove folder take this program (HooksTakePanel). It writes nothing.
+static int PrintPanelRule(void) {
+    NSString *one = @"0000000000000000000000000000000000000001", *two = @"0000000000000000000000000000000000000002";
+    NSDictionary *signedOne = @{@"cdhash": one, @"valid": @YES, @"developerID": @YES,
+                                @"identifier": @"com.example.whozmove", @"team": @"ABCDE12345"};
+    NSDictionary *(^with)(NSString *, id) = ^NSDictionary *(NSString *key, id value) {
+        NSMutableDictionary *signature = [signedOne mutableCopy];
+        signature[key] = value;
+        return signature;
+    };
+    void (^ruleFor)(NSString *, NSDictionary *) = ^(NSString *what, NSDictionary *signature) {
+        NSDictionary *rule = PanelRuleFor(signature);
+        printf("%s: %s%s%s\n", what.UTF8String, [rule[@"cdhash"] UTF8String] ?: "no rule",
+               rule[@"requirement"] ? "\n   or: " : "", [rule[@"requirement"] ?: @"" UTF8String]);
+    };
+    printf("== The rule for what the system says of a Whozmove\n");
+    ruleFor(@"Signed with a Developer ID", signedOne);
+    ruleFor(@"Signed ad hoc", @{@"cdhash": one, @"valid": @YES, @"developerID": @NO,
+                                @"identifier": @"com.example.whozmove"});
+    ruleFor(@"Its code not held as signed", with(@"valid", @NO));
+    ruleFor(@"A team that isn't a plain name", with(@"team", @"ABC\" or true"));
+    ruleFor(@"An identifier that isn't a plain name", with(@"identifier", @"com.example\"\n"));
+    ruleFor(@"No cdhash", @{@"valid": @YES, @"developerID": @YES});
+    printf("== Which rules take which Whozmove\n");
+    NSDictionary *signedRule = PanelRuleFor(signedOne), *nextBuild = PanelRuleFor(with(@"cdhash", two));
+    NSDictionary *otherTeam = PanelRuleFor(@{@"cdhash": two, @"valid": @YES, @"developerID": @YES,
+                                             @"identifier": @"com.example.whozmove", @"team": @"ZZZZZ99999"});
+    void (^takes)(NSString *, NSDictionary *, NSDictionary *) = ^(NSString *what, NSDictionary *rule,
+                                                                 NSDictionary *own) {
+        printf("%s: %s\n", what.UTF8String, PanelRuleTakes(rule, own) ? "yes" : "no");
+    };
+    takes(@"The same build", @{@"cdhash": one}, @{@"cdhash": one});
+    takes(@"Another build, signed ad hoc", @{@"cdhash": one}, @{@"cdhash": two});
+    takes(@"Another build by the same team", signedRule, nextBuild);
+    takes(@"A build by another team", signedRule, otherTeam);
+    takes(@"An ad hoc build, with a team's rule", signedRule, @{@"cdhash": two});
+    takes(@"No rule", nil, @{@"cdhash": one});
+    takes(@"No rule of its own", @{@"cdhash": one}, nil);
+    printf("== The hooks in Whozmove's folder\n");
+    printf("They take this Whozmove: %s\n", HooksTakePanel() ? "yes" : "no");
     return 0;
 }
 
@@ -3002,6 +3094,7 @@ NSDictionary<NSString *, PrintMode> *ClaudeCodePrintModes(void) {
         @"--print-plugin-install": ^(Core *core, NSArray *a) { return PrintPluginInstall(a); },
         @"--print-held": ^(Core *core, NSArray *a) { return PrintHeld(); },
         @"--print-hook-line": ^(Core *core, NSArray *a) { return PrintHookLine(a); },
+        @"--print-panel-rule": ^(Core *core, NSArray *a) { return PrintPanelRule(); },
         @"--print-answer-for": ^(Core *core, NSArray *a) { return PrintAnswerFor(core, a); },
         @"--print-askers": ^(Core *core, NSArray *a) { return PrintAskers(core, a); },
         @"--print-program": ^(Core *core, NSArray *a) { return PrintProgram(a); },

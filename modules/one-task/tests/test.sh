@@ -132,8 +132,8 @@ out=$({
 echo "== Starting up, away a moment, waiting, put back, then answered"
 waits "starting: Whozmove is starting up: ask again in a moment" away "waiting: t1 hasn't been answered yet" \
   "can't now: t1 is at the back of the user's line" 'answered: {"answer":"Works","id":"t1"}'
-echo "== Refused while waiting (One Task turned off)"
-waits "waiting: t1 hasn't been answered yet" "refused: One Task is off: turn it on in Settings"
+echo "== Refused while waiting (Your Move turned off)"
+waits "waiting: t1 hasn't been answered yet" "refused: Your Move is off: turn it on in Settings"
 echo "== Gone while waiting"
 waits "waiting: t1 hasn't been answered yet" "gone: no task t1 from this session waits"
 echo "== The panel gone for good while waiting: it stops once it's been out of reach a while (2 seconds here)"

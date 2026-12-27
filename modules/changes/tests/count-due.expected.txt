@@ -1,5 +1,51 @@
 == When a checkout's changes are due a count
 {
+  "again" : [
+    [
+      "59s after git couldn't say, 1 in a row, its view closed",
+      false
+    ],
+    [
+      "60s after git couldn't say, 1 in a row, its view closed",
+      true
+    ],
+    [
+      "60s after git couldn't say, 2 in a row, its view closed",
+      false
+    ],
+    [
+      "120s after git couldn't say, 2 in a row, its view closed",
+      true
+    ],
+    [
+      "959s after git couldn't say, 5 in a row, its view closed",
+      false
+    ],
+    [
+      "960s after git couldn't say, 5 in a row, its view closed",
+      true
+    ],
+    [
+      "1799s after git couldn't say, 40 in a row, its view closed",
+      false
+    ],
+    [
+      "1800s after git couldn't say, 40 in a row, its view closed",
+      true
+    ],
+    [
+      "59s after git couldn't say, 40 in a row, its view open",
+      false
+    ],
+    [
+      "60s after git couldn't say, 40 in a row, its view open",
+      true
+    ],
+    [
+      "git could say",
+      false
+    ]
+  ],
   "counted" : [
     [
       "not watched, 1s since the last count, 0s since the latest change, 0s since the first",
@@ -44,6 +90,24 @@
     [
       "watched, unchanged, 1800s since the last count, 0s since the latest change, 0s since the first",
       true
+    ]
+  ],
+  "failed" : [
+    [
+      "it didn't run",
+      true
+    ],
+    [
+      "it said",
+      false
+    ],
+    [
+      "it ended with an error",
+      true
+    ],
+    [
+      "it was stopped for its time",
+      false
     ]
   ],
   "readAhead" : [
@@ -114,4 +178,17 @@
       false
     ]
   ]
+}
+== Outgoing, with one commit not pushed, too big to show: listed, and nothing to ask again
+{
+  "commits": [
+    {
+      "subject": "Bring in the price list",
+      "files": [],
+      "tooMuch": true
+    }
+  ],
+  "more": 0,
+  "missing": null,
+  "again": false
 }

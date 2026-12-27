@@ -100,8 +100,8 @@ function boardYouHTML(team) {
   const marks = kinds.map((k) => `<span class="bd-k" role="img" title="${esc(`${k.n} ${k.word}`)}" `
     + `aria-label="${esc(`${k.n} ${k.word}`)}">`
     + `<span class="bd-mark" aria-hidden="true">${BOARD_MARKS[k.kind] || '•'}</span>${k.n > 1 ? k.n : ''}</span>`).join('');
-  const go = opens ? `<span class="bd-go">${sent < n ? `${sent} in One Task ›` : 'One Task ›'}</span>`
-    : sent < n ? `<span class="bd-go">${sent} in One Task</span>` : '';
+  const go = opens ? `<span class="bd-go">${sent < n ? `${sent} in Your Move ›` : 'Your Move ›'}</span>`
+    : sent < n ? `<span class="bd-go">${sent} in Your Move</span>` : '';
   const inner = `<span class="bd-you-w"><b>${n}</b> ${boardNeed(n)}</span><span class="bd-ks">${marks}</span>${go}`;
   return opens ? `<button class="bd-you" data-board-onetask="1">${inner}</button>` : `<div class="bd-you">${inner}</div>`;
 }

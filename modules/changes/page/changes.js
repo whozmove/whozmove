@@ -46,13 +46,22 @@ function fileNote(f, scope) {
 }
 
 // The view's files in its order, each with the key the list and the view find it by: its path; in Outgoing, its
-// commit's too (a file can be in more than one), with the commit it's from.
+// commit's too (a file can be in more than one), with the commit it's from. A commit with too much in it to show, or
+// that git couldn't read, has one entry in its files' place, with why (`why`, commitWhy), so it's listed all the same.
 function viewFiles(view) {
   if (view?.scope === 'outgoing') {
-    return (view.commits || []).flatMap((k) => (k.files || []).map((f) => ({ ...f, key: `${k.hash}:${f.path}`,
-                                                                           commit: k })));
+    return (view.commits || []).flatMap((k) => (commitWhy(k) ? [{ key: k.hash, commit: k, path: '', why: commitWhy(k) }]
+      : (k.files || []).map((f) => ({ ...f, key: `${k.hash}:${f.path}`, commit: k }))));
   }
   return (view?.files || []).map((f) => ({ ...f, key: f.path }));
+}
+
+// Why a commit's files aren't shown, in the list and in their place, with what to run to see them; null when they are.
+function commitWhy(k) {
+  const run = `Run git show ${k.short} there in your terminal`;
+  return k.tooMuch ? { short: 'Too many changes to show', long: `Too many changes to show here. ${run} to see them.` }
+    : k.unread ? { short: "Git couldn't read it", long: `Git couldn't read this commit. ${run}: it says why, or brings `
+      + "what's missing on this Mac." } : null;
 }
 
 // What the view's head says under the session's name, in git's words: how many files aren't staged or are, or how far

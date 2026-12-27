@@ -8,6 +8,7 @@
 #import "StorageFacts.h"
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Processes.h"
 
 // Built folders in a checkout not changed for this long start ticked; a worktree is done with once it's merged and
@@ -100,11 +101,10 @@ static NSDictionary *AskTools(void) {
 
 #pragma mark Worktrees
 
-// git in a repo the sessions are in, never running a program its own settings name to watch its files, and only the
-// developer tools' own (RunGit): until Apple's developer tools are there, nothing runs and no worktree is done with.
+// git in a repo the sessions are in, as every read is (GitRead): until Apple's developer tools are there, nothing runs
+// and no worktree is done with.
 static NSString *GitSays(NSString *folder, NSArray<NSString *> *arguments, int *status) {
-    NSDictionary *run = RunGit([@[@"--no-optional-locks", @"-c", @"core.fsmonitor=false", @"-C", folder]
-                                arrayByAddingObjectsFromArray:arguments]);
+    NSDictionary *run = GitRead(folder, arguments);
     if (status) *status = run ? [run[@"status"] intValue] : -1;
     return [Said(run) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
@@ -471,6 +471,7 @@ NSString *CleanUpThen(NSString *kind, NSString *wait, NSString *why) {
     if ([kind isEqualToString:@"access"]) return @"Allow Full Disk Access, then Clean Up again";
     if ([kind isEqualToString:@"repo"]) {
         if ([wait isEqualToString:@"tools"]) return @"Install them, then Clean Up again";
+        if ([wait isEqualToString:@"toolsTooOld"]) return @"Update them, then Clean Up again";
         // Git not having said yet is only a wait: nothing is wrong with the checkout, nor is anything to install.
         if ([wait isEqualToString:@"toolsNotKnown"]) return @"Clean Up again in a moment";
         return @"Commit and push it, then Clean Up again";

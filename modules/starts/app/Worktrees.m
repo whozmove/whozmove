@@ -8,6 +8,7 @@
 #import "Core.h"
 #import "Files.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "Processes.h"
 #import "Text.h"
 
@@ -88,9 +89,7 @@ static const NSUInteger kNameMax = 60;
 
 // What git says, trimmed, or nil when it fails. Asking (unlike making one) runs no hooks, so it needn't go as you.
 static NSString *Ask(NSString *root, NSArray<NSString *> *arguments) {
-    NSMutableArray *all = [@[@"--no-optional-locks", @"-C", root] mutableCopy];
-    [all addObjectsFromArray:arguments];
-    NSDictionary *run = RunGit(all);
+    NSDictionary *run = GitRead(root, arguments);
     if (!run || [run[@"status"] intValue] != 0) return nil;
     return [[[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
             stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -157,6 +156,8 @@ static NSString *LocalBranch(NSString *repo, id value) {
 - (NSDictionary *)check:(NSDictionary *)target in:(NSString *)folder {
     // Making one runs git from your shell, which without Apple's developer tools offers to install them instead, and
     // the checks below ask git too, so they'd fail for the wrong reason.
+    if (DeveloperToolsState() == ToolsAnswerTooOld)
+        return @{@"why": @"Making a worktree needs git 2.33 or later: update Apple's command line developer tools first"};
     if (!DeveloperToolsReady())
         return @{@"why": @"Making a worktree needs Apple's command line developer tools: install them first"};
     NSString *repo = RepoOf(folder);

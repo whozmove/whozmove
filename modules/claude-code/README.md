@@ -116,7 +116,8 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
 - `app/HookLine.m`: the panel's end of the hooks' line (`hook.sock` in Whozmove's folder): each request, question,
   plan and "Switch model?", asked over a connection the permission hook opens, taken only from a process that runs in
   the session it names (walked up to one the registry lists, `SessionAbove`), and answered only down that connection;
-  and the words hook's ask, answered with what BetweenSteps hands it, then closed.
+  the words hook's ask, answered with what BetweenSteps hands it; and the guard hook's, with what GuardHold finds. Those
+  two hooks close their line once they've read the answer, and one left open is closed a few seconds later.
 - `app/BetweenSteps.m`: your words held for a session's words hook (AgentBetweenSteps, for a side chat), each handed
   once, and only to a process the session itself started: one level under the process its row follows, or under a
   shell it started (`BetweenStepsHookOf`); a flag in Whozmove's folder (`words-waiting`) there only while some wait,
@@ -127,7 +128,8 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   each session, owned here: its own `claude`, where that's where Claude Code is installed, run in its folder as a copy
   of its conversation with its model and effort (`ClaudeAsideArguments`, ClaudeCodeFacts), five minutes at most for
   each answer. The copy is kept for a follow-up (`RunConversationOn`, app/shared): one asked while the session hasn't
-  moved since it opened (its transcript's size and newest message, `ClaudeAsideMoved`) goes into it; otherwise a fresh
+  moved since it opened (its transcript's size and newest message, `ClaudeAsideMoved`), nor the project's git settings
+  (`GitReadStillHolds`), goes into it; otherwise a fresh
   copy opens, told the earlier side questions since the session last compacted, the newest that fit
   (`ClaudeAsideCarried`, `ClaudeAsideWords`), and its answer says how many it knew (`remembered`). Each step of an
   answer is told as it starts (AgentAside's `step`), in the words the session's own hook gives its steps, naming no
@@ -148,7 +150,8 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   does never shows as the answer's step (`ClaudeAsideReport`), though a later report's turn, which nothing marks, could
   show one until the answer's own (none seen did any); a copy that ends with an ask open has its exit status in
   panel.log; its
-  environment carries the checker and git's settings (`ClaudeAsideEnvironment`).
+  environment carries the checker and git's settings for that folder (`ClaudeAsideEnvironment`), which its checker
+  finds still hold before it lets git run.
 - `app/AsideReads.m`: what a side question's copy may read and run, decided before each tool it reaches for by
   Whozmove's own checker (`--helper-aside-check`, a helper run of the app's own, which the copy's hook runs): Read,
   Grep and Glob inside the session's folder, by real paths, never a file where keys are kept (Claude Code's own, and
@@ -246,8 +249,9 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   app's environment. And whether Claude Code is on this Mac at all, found without running anything, not even your
   shell (`ClaudeCodeOnThisMac`: its command where its installers put it, or its sessions' registry), which the install
   module asks before Apple's developer tools (the agent's `onThisMac`).
-- `app/PluginInstall.m`: which sessions run a part of the hooks (`SessionHasHookPart`: the model switch's, Don't
-  Wait on Me's), as a session runs the hooks it started with, the hooks dated as they're put in place; and the hooks
+- `app/PluginInstall.m`: which sessions count as having a part of the hooks (`SessionHasHookPart`: the model
+  switch's, Don't Wait on Me's), only those started after it went in, the hooks dated as they're put in place; and the
+  hooks
   put into Claude Code as its plugin (the agent's AgentInstall, which the install module calls as the app opens):
   copied from the app into Whozmove's folder (`plugin`) when their version differs or the folder has gone, then, as
   `claude plugin list --json` finds them, added (the marketplace from that folder, then
@@ -259,7 +263,12 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   `/reload-plugins` is typed into it, which loads them without restarting it; its result says whether it took
   (`ReloadedResult`, in Results.m). Between checks, the agent's `hooksStamp` (`HooksStamp`) says when Claude Code last
   wrote its records of its plugins and your settings, from their dates alone, so the install module lists the plugins
-  again once one changes rather than on a timer.
+  again once one changes rather than on a timer. Each copy also says which Whozmove its hooks answer to
+  (`hooks/panel-rule.json`, from this program's own signature, `PanelRuleFor`), and its version ends with a mark of
+  that; a copy already of that version whose rule names another build's cdhash has that one file replaced. And it says
+  whether those hooks take this Whozmove (`HooksTakePanel`, the agent's `hooksTakePanel`), which Don't Wait on Me,
+  words between steps and "Switch model?" in the panel go by, and the install module's line under the header.
+  `--print-panel-rule` is the print mode the tests check.
 - `app/ClaudeCodeFacts.h`: what the module relies on about Claude Code that it could change: where it keeps things, its
   command and what it's run with, the marks its tab titles show while it works, the recorder its voice mode may start
   (else its own process records), how its registry marks a session run from a terminal, what its registry's statuses
@@ -311,7 +320,8 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
   through `app/GuardHold.m`, which keeps the flag the shell part looks for, the 2 minutes in which the same message
   goes anyway, by its fingerprint in memory, the row's note while it's held, and telling Keys when a held message
   goes after all, sent again or with holding turned off in its window), with `hooks/hooks.json` and
-  `.claude-plugin/`.
+  `.claude-plugin/`. The three hooks that talk to the panel reach it through `hooks/whozmove_panel.py`, which takes
+  only the Whozmove that `hooks/panel-rule.json` names.
   `plugin.sh` makes the copy every build carries (tools/bundle.sh), which the app puts into Claude Code as it opens,
   with every module's skills for Claude Code (`modules/<module>/plugin/skills/<name>/`, each copied whole into its
   `skills/`, which sessions find as `whozmove:<name>`; two of the same name stop the build, naming both), the script a
@@ -325,7 +335,8 @@ ended one's, and its hooks plugin, put into Claude Code and kept up to date ther
 `tests/test.sh` runs both hooks against a throwaway home folder and compares what they write and print with
 `tests/hooks.expected.txt`, again on the Python in Apple's developer tools when python3 is another one, the permission
 hook asking a stand-in panel over its line (`tests/stand-in-panel.py`, which mirrors each request into the test's own
-folder and passes the test's answers down the line); then it puts the plugin into a stand-in Claude Code for each case
+folder and passes the test's answers down the line), from a copy of the plugin whose rule names it, and against each
+kind of panel the hooks don't take; then it puts the plugin into a stand-in Claude Code for each case
 (`--print-plugin-install`), compared with `tests/plugin.expected.txt`; and it runs the real hook from inside a stand-in
 session against the panel's own end of the line (`--print-hook-line`), a request naming its own session taken and one
 naming another refused, compared with `tests/line.expected.txt`; and what a session you allow may answer for you
@@ -426,12 +437,19 @@ own pieces anywhere, with a stand-in Claude Code (`tests/stand-in-claude.py`), c
   session itself runs, so a program it runs while words wait could take them: they'd show as stopped, never as read,
   and never reach another session. Anything running as you can read the session's transcript anyway, so this exposes
   nothing more.
-- Only the panel answers a request, down the line the hook opened, which the hook keeps only with the panel's own
-  process at the other end; and the panel takes a request only from a process that runs in the session it names. No
-  file answers one, so a session can't approve its own request, or another's, by writing one. A session started
-  before this runs a hook that asks in files: its requests show on its row, to answer in Claude, and are never
-  answered from the panel. A program written to pose as the panel isn't stopped this way: it would have to stop the
-  panel, take its socket and run as Whozmove.
+- Only the panel answers a request, down the line the hook opened; and the panel takes a request only from a process
+  that runs in the session it names. No file answers one, so a session can't approve its own request, or another's, by
+  writing one. A session started before this runs a hook that asks in files: its requests show on its row, to answer in
+  Claude, and are never answered from the panel.
+- **A hook talks only to the Whozmove that put the hooks in,** or, for a build signed with a Developer ID, to any
+  Whozmove signed by the same team: the process at the other end of its line has to be the one the panel noted, and
+  its code, as macOS holds it while it runs, has to be what `panel-rule.json` names, its cdhash or the team's
+  requirement. Nothing is sent before that's checked, and each answer is taken only while that process, still running
+  the same program (its audit token, which changes with either), is the one at the other end. Anything that can't be
+  checked counts as no panel. A program the rule doesn't name is looked at again for 1.5 s, as a build just started
+  listens before its rule is in, and the hook gives up after 4 s at most. Where the Whozmove that runs isn't one the
+  hooks take, Claude Code asks in the session as usual, and the line under the panel's header says why. An open
+  session runs the hooks a rebuild puts in, so it goes on asking in the panel.
 - A request is only ever allowed once, never "always allow", and a plan is approved from the panel only by a session
   you allow, with its own switch (May Approve Plans), or by your press on Approve under it beside the list
   (`approveShownPlan`, for the request and the digest of the text drawn with it, and only with input from you at the
@@ -492,8 +510,10 @@ own pieces anywhere, with a stand-in Claude Code (`tests/stand-in-claude.py`), c
   Claude Code wrote it, and keeps who may read it. Claude Desktop's own "Trust workspace" button is pressed only for a
   folder the record already trusts. A terminal start's words go in a file only you can read, never on the command
   line, and the file goes once the session has started.
-- The plugin's contents decide its version: a changed hook or skill gets a new one, and reaches only sessions started
-  after it goes in, or reloaded after it from the panel.
+- The plugin's contents decide its version, which also ends with a mark of the rule its hooks have: a changed hook or
+  skill gets a new one. Claude Code runs a plugin added from a folder from that folder, so a changed hook file reaches
+  open sessions at once, while `hooks.json`'s wiring is as a session started, until it's reloaded from the panel. The
+  versions this was seen with are in `app/ClaudeCodeFacts.h`.
 - The hook's PreModelSwitch part decides only a switch the panel noted right before typing `/model`, for that session
   and that model, and each note is read once and lasts 20 seconds. It allows the switch only while the conversation's
   cache isn't warm, or once you've said Switch on the row; Keep (the model) denies it; and with no answer in a minute it

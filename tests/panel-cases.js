@@ -2277,6 +2277,17 @@ print('-- the list on Changes, as git lists it, the first lit');
 print(changesShelfHTML(chRow, chState('unstaged', chUnstaged)));
 print('-- the list on Outgoing, under each commit');
 print(changesShelfHTML(chRow, chState('outgoing', chOutgoing)));
+const chTooMuch = { scope: 'outgoing', v: 5, upstream: 'origin/retry', more: 0, commits: [
+  { hash: '5e2c7a9cc', short: '5e2c7a9', subject: 'Bring in the price list', at: min(12), files: [], tooMuch: true },
+  { hash: '0b8d4f3dd', short: '0b8d4f3', subject: 'Round the totals', at: min(30), files: [], unread: true }] };
+print('-- …a commit with too much in it to show, and one git couldn\'t read: listed all the same, each with why');
+print(changesShelfHTML(chRow, chState('outgoing', chTooMuch)));
+print(changesBodyParts(chState('outgoing', chTooMuch), chTooMuch).map((part) => part.html).join('\n'));
+const chOne = { ...chState('outgoing', chTooMuch), layout: 'one', key: '0b8d4f3dd' };
+print('-- …one at a time: the one picked lit in the list, and shown with what to run');
+print(changesShelfHTML(chRow, chOne));
+print(changesBodyParts(chOne, chTooMuch).map((part) => part.html).join('\n'));
+show('…and counted', changesSub('outgoing', chAll, chTooMuch));
 show('while a tab\'s view is on its way: where it\'s coming from',
      ['unstaged', 'staged', 'outgoing'].map((scope) => changesWaitWords(chRow, chState(scope, undefined))));
 show('…while git is still counting the changes', changesWaitWords(chRow, chState('unstaged', { counting: true })));

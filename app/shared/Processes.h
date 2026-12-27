@@ -32,7 +32,7 @@ NSArray<NSString *> *ProcessArguments(pid_t pid);
 NSString *FlagValue(NSArray<NSString *> *args, NSString *flag);
 NSDictionary *RunTool(NSString *path, NSArray<NSString *> *arguments, NSString *directory);
 NSDictionary *RunToolWithin(NSString *path, NSArray<NSString *> *arguments, NSString *directory,
-                            NSTimeInterval seconds);
+                            NSDictionary<NSString *, NSString *> *environment, NSTimeInterval seconds);
 pid_t SpawnDetached(NSString *path, NSArray<NSString *> *arguments, NSDictionary<NSString *, NSString *> *environment,
                     NSString *log, void (^ended)(void));
 NSDictionary *RunBriefly(NSString *path, NSArray<NSString *> *arguments, NSDictionary<NSString *, NSString *> *environment,
@@ -58,7 +58,7 @@ NSString *LoginPath(void);
 NSString *DeveloperToolsGit(void);
 // What a run of xcode-select -p comes to: it couldn't be asked, it says there are no developer tools, or it names a
 // git (given back in `git`). `run` is RunBriefly's result.
-typedef NS_ENUM(NSInteger, ToolsAnswer) { ToolsAnswerNotAsked, ToolsAnswerNone, ToolsAnswerFound };
+typedef NS_ENUM(NSInteger, ToolsAnswer) { ToolsAnswerNotAsked, ToolsAnswerNone, ToolsAnswerFound, ToolsAnswerTooOld };
 ToolsAnswer DeveloperToolsAnswerFrom(NSDictionary *run, NSString **git);
 // How long DeveloperToolsGit waits before asking again, given how many asks in a row couldn't ask xcode-select.
 NSTimeInterval DeveloperToolsAskAgainAfter(NSInteger failures);
@@ -67,7 +67,8 @@ BOOL DeveloperToolsAskDue(NSTimeInterval askedAt, NSTimeInterval now, NSInteger 
 NSInteger DeveloperToolsFailuresAfter(NSInteger failures, ToolsAnswer answer);
 BOOL DeveloperToolsReady(void);
 // How the developer tools stand: found, none as xcode-select said, or not known yet while it couldn't be asked
-// (ToolsAnswerNotAsked); DeveloperToolsLookNow asks again now, off the main thread.
+// (ToolsAnswerNotAsked); DeveloperToolsLookNow asks again now, off the main thread. Ones whose git is too old for
+// GitReads (GitVersionReads) are too old (ToolsAnswerTooOld): there, but Whozmove runs no git of its own from them.
 ToolsAnswer DeveloperToolsState(void);
 ToolsAnswer DeveloperToolsLookNow(void);
 NSDictionary *RunInCheckout(NSString *command, NSString *folder, NSTimeInterval seconds, BOOL errors,

@@ -98,6 +98,7 @@ static void AskForTools(void) {
     install.connect = ^NSDictionary *(NSString *answer, BOOL before, NSString *from) {
         return [agent connect:answer before:before from:from];
     };
+    install.hooksTake = ^BOOL { return agent.hooksTakePanel; };
     install.stamp = ^NSString * { return agent.hooksStamp; };
     __weak typeof(self) weakSelf = self;
     Reloads *reloads = agent ? [[Reloads alloc] initWithCore:self.core agent:agent] : nil;
@@ -208,14 +209,14 @@ static NSString *FetchText(NSURL *url) {
 #pragma mark The line, and the presses
 
 // The line under the header, told how things stand each time that changes, as a press sets a check going, and when
-// the page loads again: {state, detail, since, busy, reload, update}, busy while a check is under way, when the line's
-// button waits, reload how the sessions running since before the hooks went in stand (Reloads' summary), and update a
-// newer version out (Updates' found).
+// the page loads again: {state, detail, triedAgain, since, busy, reload, update}, busy while a check is under way, when
+// the line's button waits, reload how the sessions running since before the hooks went in stand (Reloads' summary), and
+// update a newer version out (Updates' found).
 - (void)tell {
     NSDictionary *found = self.install.found;
     if (!found || !self.core.page.ready) return;
     NSMutableDictionary *told = [NSMutableDictionary dictionary];
-    for (NSString *key in @[@"state", @"detail", @"since"])
+    for (NSString *key in @[@"state", @"detail", @"triedAgain", @"since"])
         if (found[key]) told[key] = found[key];
     told[@"busy"] = @(self.install.working || self.pressed != nil);
     if (self.reloads.summary) told[@"reload"] = self.reloads.summary;
@@ -261,12 +262,15 @@ static NSString *FetchText(NSURL *url) {
     }
     NSDictionary *found = self.install.found;
     NSString *state = found[@"state"];
-    NSDictionary<NSString *, NSString *> *fits = @{@"addBack": @"removed", @"turnOn": @"turnedOff", @"retry": @"failed"};
+    NSDictionary<NSString *, NSArray<NSString *> *> *fits = @{@"addBack": @[@"removed"], @"turnOn": @[@"turnedOff"],
+                                                              @"retry": @[@"failed", @"notTaken"]};
     BOOL fit = !found ? NO
              : [action isEqualToString:@"tools"] ? [self.toolsNow isEqualToString:@"missing"]
              : [action isEqualToString:@"getAgent"] ? [state isEqualToString:@"noCommand"]
-             : action && [fits[action] isEqualToString:state];
-    if (fit && [action isEqualToString:@"getAgent"]) {
+             : action && state && [fits[action] containsObject:state];
+    if ([action isEqualToString:@"tools"] && [self.toolsNow isEqualToString:@"tooOld"]) {
+        OpenLink(@"x-apple.systempreferences:com.apple.Software-Update-Settings.extension");
+    } else if (fit && [action isEqualToString:@"getAgent"]) {
         NSURL *page = self.agent.installPage;
         if (page) OpenLink(page.absoluteString);
     } else if (fit) {
@@ -449,7 +453,8 @@ static int PrintHelperNotice(void) {
 - (NSString *)toolsNow {
     if ([self.install.found[@"tools"] isEqualToString:@"installing"]) return @"installing";
     ToolsAnswer stand = DeveloperToolsState();
-    return stand == ToolsAnswerFound ? @"in" : stand == ToolsAnswerNotAsked ? @"checking" : @"missing";
+    return stand == ToolsAnswerFound ? @"in" : stand == ToolsAnswerNotAsked ? @"checking"
+         : stand == ToolsAnswerTooOld ? @"tooOld" : @"missing";
 }
 
 // What the line asks stays on the panel's back, with its button, so what you put away with its × can be done later:

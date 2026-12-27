@@ -6,14 +6,14 @@
      claude plugin list --json
      claude plugin marketplace add ~/Library/Application Support/Whozmove/plugin
      claude plugin install whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 2 there already, this version: nothing to do
 {
   "state" : "ready"
 }
    asked:
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 3 an older version there: the marketplace, then the plugin, are updated
 {
   "state" : "updated"
@@ -22,14 +22,14 @@
      claude plugin list --json
      claude plugin marketplace update whozmove
      claude plugin update whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 4 taken out since it went in: left out
 {
   "state" : "removed"
 }
    asked:
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 5 Add Back, after the plugin and its marketplace were taken out, or only the plugin (adding it again is fine)
 {
   "state" : "added"
@@ -38,14 +38,14 @@
      claude plugin list --json
      claude plugin marketplace add ~/Library/Application Support/Whozmove/plugin
      claude plugin install whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 6 turned off in Claude Code: left off
 {
   "state" : "turnedOff"
 }
    asked:
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 7 Turn On, and a new version with it
 {
   "state" : "added"
@@ -55,7 +55,7 @@
      claude plugin enable whozmove@whozmove
      claude plugin marketplace update whozmove
      claude plugin update whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 8 Claude Code lists it, but it can't load: what it says
 {
   "detail" : "Marketplace whozmove failed to load: cache-miss",
@@ -63,7 +63,7 @@
 }
    asked:
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 9 installing fails: its last line
 {
   "detail" : "Error: Failed to install plugin \"whozmove@whozmove\": marketplace not reachable",
@@ -73,21 +73,21 @@
      claude plugin list --json
      claude plugin marketplace add ~/Library/Application Support/Whozmove/plugin
      claude plugin install whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 10 a copy from a marketplace of your own: left as it is, with no second one
 {
   "state" : "ready"
 }
    asked:
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 11 no claude anywhere
 {
   "state" : "noCommand"
 }
    asked:
      nothing
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 12 only Claude Desktop's own copy
 {
   "state" : "added"
@@ -96,7 +96,7 @@
      claude plugin list --json
      claude plugin marketplace add ~/Library/Application Support/Whozmove/plugin
      claude plugin install whozmove@whozmove
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
 == 13 Try Again while it can't load: the hooks copied in again whatever their version, the marketplace and the plugin brought up to date, and the list asked again: it loads now
 {
   "state" : "added"
@@ -106,7 +106,7 @@
      claude plugin marketplace update whozmove
      claude plugin update whozmove@whozmove
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
    its hooks.json: there again
 == 14 Try Again, and it still can't load: what it says now
 {
@@ -118,7 +118,48 @@
      claude plugin marketplace update whozmove
      claude plugin update whozmove@whozmove
      claude plugin list --json
-   the copy in Whozmove's folder: <version>+<hash>
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
+== 15 the rule the hooks go in with, for a build signed ad hoc: its cdhash alone, and a version that goes by it;
+   a second copy keeps both
+   the rule holds: ['cdhash'] · this build's cdhash: True · no "arguments": True
+   the version is the build's and the rule's mark: True
+   after a second copy: the same rule: True · the same version: True
+== 16 this version there already, its rule naming another build's cdhash: that file alone is written again, and
+   Claude Code is asked nothing for it
+{
+  "state" : "ready"
+}
+   asked:
+     claude plugin list --json
+   the copy in Whozmove's folder: <version>+<hash>.<rule>
+   the rule is this build's again: True · no other file written: True
+== 17 which Whozmove the hooks answer to, and whether the ones in Whozmove's folder take this one
+== The rule for what the system says of a Whozmove
+Signed with a Developer ID: 0000000000000000000000000000000000000001
+   or: identifier "com.example.whozmove" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "ABCDE12345"
+Signed ad hoc: 0000000000000000000000000000000000000001
+Its code not held as signed: 0000000000000000000000000000000000000001
+A team that isn't a plain name: 0000000000000000000000000000000000000001
+An identifier that isn't a plain name: 0000000000000000000000000000000000000001
+No cdhash: no rule
+== Which rules take which Whozmove
+The same build: yes
+Another build, signed ad hoc: no
+Another build by the same team: yes
+A build by another team: no
+An ad hoc build, with a team's rule: no
+No rule: no
+No rule of its own: no
+== The hooks in Whozmove's folder
+They take this Whozmove: yes
+   this build's rule:
+They take this Whozmove: yes
+   another build's:
+They take this Whozmove: no
+   no rule beside them:
+They take this Whozmove: no
+   hooks without whozmove_panel.py:
+They take this Whozmove: yes
 == K1 no module with a skill: the version the plugin's own files alone name (its hooks and its script)
    the same version
 == K6 the script a session asks the panel with, carried at scripts/, runnable, as the app's own

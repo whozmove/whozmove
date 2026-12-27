@@ -19,6 +19,7 @@
 #import "CheckoutWatch.h"
 #import "Printing.h"
 #import "Git.h"
+#import "LFSPointers.h"
 #import "Links.h"
 #import "Files.h"
 #import "PanelWindow.h"
@@ -305,6 +306,13 @@ static int PrintPRDue(void) {
     return @{@"--print-watched": ^(Core *core, NSArray *a) { return PrintWatched(a); },
              @"--print-pr-wakes": ^(Core *core, NSArray *a) { return PrintPRWakes(a); },
              @"--print-pr-due": ^(Core *core, NSArray *a) { return PrintPRDue(); }};
+}
+
+// Git LFS's pointers, answered to a git Whozmove runs (GitReads starts git with it).
++ (NSDictionary<NSString *, HelperRun> *)helperRuns {
+    return @{kLFSPointersFlag: ^int(Core *core, NSArray<NSString *> *arguments) {
+        return LFSPointersRun(stdin, stdout);
+    }};
 }
 
 - (instancetype)initWithCore:(Core *)core {

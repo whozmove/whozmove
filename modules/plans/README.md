@@ -4,7 +4,7 @@ A plan at a glance: a long plan opens on a short view (what changes for you, wha
 could go wrong, what you'll try, what it keeps or sends, what's left out), with the whole plan folded by section under
 it; or, as you choose to read plans, as the plan exactly as written ([docs/using/plans.md](../../docs/using/plans.md)).
 It has no native code and no messages: the places that show a plan (the reader beside the list, the plan card on a row,
-One Task's task about a plan) pass it the text they already have, through `core.plans`, and draw what it gives back.
+Your Move's task about a plan) pass it the text they already have, through `core.plans`, and draw what it gives back.
 
 ## Its pieces
 
@@ -59,7 +59,7 @@ One Task's task about a plan) pass it the text they already have, through `core.
   them all. Only the plan card on a row, which stands in for a few steps, keeps each line to three, ending in "…", the
   whole in the reader behind Read the plan.
 - **Nothing left out above Approve.** A task's view shows the card only when every line of the block is on it
-  (`planBlockWhole`); otherwise One Task shows the block as it was written.
+  (`planBlockWhole`); otherwise Your Move shows the block as it was written.
 - **The block is never hidden.** The whole plan under the card leaves the block out only when every line of it is on
   the card (`planBlockWhole`); a block read in part, or not at all (labels of its own), is the first section, as
   written, and starts open. Read in part, it's "At a glance, as written", its first line the first one the card left

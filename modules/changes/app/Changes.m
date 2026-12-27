@@ -6,6 +6,7 @@
 #import "Files.h"
 #import "Rows.h"
 #import "Git.h"
+#import "GitReads.h"
 #import "CheckoutWatch.h"
 #import "Processes.h"
 #import "Row.h"
@@ -25,6 +26,20 @@ BOOL ChangesCountDue(BOOL watched, BOOL changed, BOOL editsMoved, NSTimeInterval
                      NSTimeInterval sinceFirstUnread, NSTimeInterval quietEvery) {
     if (!watched) return since >= kEvery || editsMoved;
     return (changed && since >= kEvery && CheckoutSettled(sinceChange, sinceFirstUnread)) || since >= quietEvery;
+}
+
+// How long after git first couldn't say what changed it's asked again, and at most; and how lately a view was asked for
+// to be open, as the page asks for one like it again every few seconds.
+static const NSTimeInterval kFailedAgain = 60, kFailedAgainMost = 30 * 60, kViewOpenFor = 10;
+
+BOOL ChangesFailedAgain(NSTimeInterval failedAt, NSInteger times, BOOL open, NSTimeInterval now) {
+    NSTimeInterval wait = kFailedAgain;
+    for (NSInteger i = 1; !open && i < times && wait < kFailedAgainMost; i++) wait *= 2;
+    return failedAt > 0 && now - failedAt >= MIN(wait, kFailedAgainMost);
+}
+
+BOOL ChangesGitFailed(NSDictionary *run) {
+    return !run || ([run[@"status"] intValue] != 0 && ![run[@"timedOut"] boolValue]);
 }
 
 BOOL ChangesVisitCountDue(BOOL readSince, BOOL editsMoved, NSTimeInterval sinceEdit, NSTimeInterval sinceFirstUnread,
@@ -161,17 +176,25 @@ static NSDictionary *NewFile(NSString *root, NSString *path) {
                                                                             @"lines": lines}] : @[]};
 }
 
-// What git says, or nil when it fails or says too much.
-static NSString *Git(NSString *root, NSArray *arguments) {
+// What git says, or nil when it fails (`failed`, if given, is set), takes too long or says too much. `with` is the
+// settings several reads share (GitReadEnvironment), or nil for the read's own.
+static NSString *GitWith(NSDictionary *with, NSString *root, NSArray *arguments, BOOL *failed) {
     // Your git settings can't change how a diff names its files (with other prefixes, or none) or which files it covers.
     NSMutableArray *all = [@[@"-c", @"core.quotePath=false", @"-c", @"diff.noprefix=false", @"-c",
                              @"diff.mnemonicPrefix=false", @"-c", @"diff.relative=false"] mutableCopy];
-    [all addObjectsFromArray:GitReading(root)];
     [all addObjectsFromArray:arguments];
-    NSDictionary *run = RunGit(all);
-    if (!run || [run[@"status"] intValue] != 0 || [run[@"out"] length] > kDiffLargest) return nil;
+    NSDictionary *run = GitReadIn(with, root, all);
+    if (!run || [run[@"status"] intValue] != 0) {
+        if (failed && ChangesGitFailed(run)) *failed = YES;
+        return nil;
+    }
+    if ([run[@"out"] length] > kDiffLargest) return nil;
     return [[NSString alloc] initWithData:run[@"out"] encoding:NSUTF8StringEncoding]
         ?: [[NSString alloc] initWithData:run[@"out"] encoding:NSISOLatin1StringEncoding];
+}
+
+static NSString *Git(NSString *root, NSArray *arguments) {
+    return GitWith(nil, root, arguments, NULL);
 }
 
 // A line too plain to say whose it is by itself ("}", "", "end"): it goes with the lines it sits among.
@@ -282,15 +305,15 @@ static NSDictionary *Tallied(NSArray *files) {
 // whose. `unstaged`: what `git diff` shows, then the new files (`untracked`), each saying whether it has staged changes
 // too (`alsoStaged`); `staged`: what `git diff --cached` shows, each saying whether it was changed again since
 // (`alsoUnstaged`), as git status lists such a file under both. `owners` are {path: [{sid, at, added, removed}]}. Nil
-// when git can't say, or says too much.
-static NSDictionary *CreditCheckout(NSString *root, NSDictionary *owners, NSString *others) {
+// when git can't say (`failed` is set), or says too much. `with` is the settings its reads share.
+static NSDictionary *CreditCheckout(NSDictionary *with, NSString *root, BOOL committed, NSDictionary *owners,
+                                    NSString *others, BOOL *failed) {
     // Before the first commit there's no HEAD: everything is against nothing (git's empty tree).
-    NSString *head = Git(root, @[@"rev-parse", @"--quiet", @"--verify", @"HEAD"]).length ? @"HEAD"
-                                                                                        : @"4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-    NSArray *diff = @[@"diff", @"--no-ext-diff", @"--no-textconv", @"--no-color", @"-U3"];
-    NSString *all = Git(root, [diff arrayByAddingObjectsFromArray:@[@"-M", head]]);
-    NSString *staged = Git(root, [diff arrayByAddingObjectsFromArray:@[@"-M", @"--cached"]]);
-    NSString *tree = Git(root, diff);
+    NSString *head = committed ? @"HEAD" : @"4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+    NSArray *diff = @[@"diff", @"--no-color", @"-U3"];
+    NSString *all = GitWith(with, root, [diff arrayByAddingObjectsFromArray:@[@"-M", head]], failed);
+    NSString *staged = GitWith(with, root, [diff arrayByAddingObjectsFromArray:@[@"-M", @"--cached"]], failed);
+    NSString *tree = GitWith(with, root, diff, failed);
     if (!all || !staged || !tree || !others) return nil;
     NSMutableArray *unstagedFiles = [Bare(ParseDiff(tree)) mutableCopy], *stagedFiles = [Bare(ParseDiff(staged)) mutableCopy];
     NSMutableSet *notStaged = [NSMutableSet set], *inStaged = [NSMutableSet set];
@@ -331,31 +354,43 @@ static NSDictionary *CreditCheckout(NSString *root, NSDictionary *owners, NSStri
 static const NSUInteger kOutgoingCommits = 50;
 
 // The commits from `from` (where GitHub's copy is, as a row's ↑N counts them) to HEAD, newest first, as git log lists
-// them, each with what it changed, as git show has it: {commits: [{hash, short, subject, at (ms), files}], more}. Nil
-// when git can't say. A commit never changes, so one already read (`shown`: what each listed commit changed, by its
-// hash, from the lists held now) isn't shown again, however often HEAD moves on a branch dozens of commits ahead.
+// them, each with what it changed, as git show has it: {commits: [{hash, short, subject, at (ms), files}], more}. A
+// commit never changes, so one already read (`shown`: what each listed commit changed, by its hash, from the lists held
+// now) isn't shown again, however often HEAD moves on a branch dozens of commits ahead. One that's too much to show, or
+// takes too long, is listed as that (`tooMuch`), and so is the whole list; and one git couldn't show as `unread`, which
+// the list then is too, so it's read again later (ChangesFailedAgain). Nil when git couldn't list them. `more` are those
+// past kOutgoingCommits.
 static NSDictionary *ReadOutgoing(NSString *root, NSString *from, NSDictionary<NSString *, NSArray *> *shown) {
     NSString *range = [from stringByAppendingString:@"..HEAD"];
-    NSString *log = Git(root, @[@"log", @"--no-color", @"--format=%H%x1f%h%x1f%ct%x1f%s",
-                                [NSString stringWithFormat:@"-n%lu", (unsigned long)kOutgoingCommits], range]);
-    NSString *count = Git(root, @[@"rev-list", @"--count", range]);
-    if (!log || !count) return nil;
+    BOOL couldnt = NO;
+    NSString *log = GitWith(nil, root, @[@"log", @"--no-color", @"--format=%H%x1f%h%x1f%ct%x1f%s",
+                                         [NSString stringWithFormat:@"-n%lu", (unsigned long)kOutgoingCommits], range],
+                            &couldnt);
+    NSString *count = GitWith(nil, root, @[@"rev-list", @"--count", range], &couldnt);
+    if (couldnt) return nil;
+    if (!log || !count) return @{@"commits": @[], @"more": @0, @"tooMuch": @YES};
     NSMutableArray *commits = [NSMutableArray array];
+    BOOL unread = NO;
     for (NSString *line in [log componentsSeparatedByString:@"\n"]) {
         NSArray *f = [line componentsSeparatedByString:@"\x1f"];
         if (f.count < 4) continue;
         NSArray *files = shown[f[0]];
+        BOOL commitUnread = NO;
         if (!files) {
-            NSString *diff = Git(root, @[@"show", @"--no-ext-diff", @"--no-textconv", @"--no-color", @"-U3", @"-M",
-                                         @"--format=", f[0]]);
-            files = diff ? Bare(ParseDiff(diff)) : @[];
+            BOOL failed = NO;
+            NSString *diff = GitWith(nil, root, @[@"show", @"--no-color", @"-U3", @"-M", @"--format=", f[0]], &failed);
+            commitUnread = failed;
+            if (failed) unread = YES;
+            if (diff) files = Bare(ParseDiff(diff));
         }
-        [commits addObject:@{@"hash": f[0], @"short": f[1], @"at": @([f[2] doubleValue] * 1000),
-                             @"subject": [[f subarrayWithRange:NSMakeRange(3, f.count - 3)] componentsJoinedByString:@"\x1f"],
-                             @"files": files}];
+        NSMutableDictionary *commit = [@{@"hash": f[0], @"short": f[1], @"at": @([f[2] doubleValue] * 1000),
+                                         @"files": files ?: @[]} mutableCopy];
+        commit[@"subject"] = [[f subarrayWithRange:NSMakeRange(3, f.count - 3)] componentsJoinedByString:@"\x1f"];
+        if (!files) commit[commitUnread ? @"unread" : @"tooMuch"] = @YES;
+        [commits addObject:commit];
     }
     NSInteger all = [[count stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] integerValue];
-    return @{@"commits": commits, @"more": @(MAX(0, all - (NSInteger)commits.count))};
+    return @{@"commits": commits, @"more": @(MAX(0, all - (NSInteger)commits.count)), @"unread": @(unread)};
 }
 
 // A path as it is in a folder, or nil if it isn't in it.
@@ -457,6 +492,11 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
 @property (strong) NSMutableDictionary<NSString *, NSMutableDictionary *> *doubtsIn;
 @property (strong) NSMutableDictionary<NSString *, NSDictionary *> *results;
 @property (strong) NSMutableDictionary<NSString *, NSString *> *sources;
+// When git last couldn't say what a checkout changed, how many times in a row, and when a view of that was last asked
+// for; and the same of its commits, with what those were read from ({source, at, times}): none once it could
+// (ChangesFailedAgain).
+@property (strong) NSMutableDictionary<NSString *, NSNumber *> *failedAt, *failedTimes, *failedViewAt, *outgoingViewAt;
+@property (strong) NSMutableDictionary<NSString *, NSDictionary *> *outgoingFailed;
 @property (strong) NSMutableDictionary<NSString *, NSNumber *> *lookedAt;
 // Each checkout's editors' lines edited there as its last count was started with, so new ones are counted soon after.
 @property (strong) NSMutableDictionary<NSString *, NSString *> *ownersSeen;
@@ -487,6 +527,11 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
     self.roots = [NSMutableDictionary dictionary];
     self.results = [NSMutableDictionary dictionary];
     self.sources = [NSMutableDictionary dictionary];
+    self.failedAt = [NSMutableDictionary dictionary];
+    self.failedTimes = [NSMutableDictionary dictionary];
+    self.failedViewAt = [NSMutableDictionary dictionary];
+    self.outgoingFailed = [NSMutableDictionary dictionary];
+    self.outgoingViewAt = [NSMutableDictionary dictionary];
     self.lookedAt = [NSMutableDictionary dictionary];
     self.ownersSeen = [NSMutableDictionary dictionary];
     self.settling = [NSMutableDictionary dictionary];
@@ -614,6 +659,11 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         if (![pending containsObject:root]) {
             [self.results removeObjectForKey:root];
             [self.sources removeObjectForKey:root];
+            [self.failedAt removeObjectForKey:root];
+            [self.failedTimes removeObjectForKey:root];
+            [self.failedViewAt removeObjectForKey:root];
+            [self.outgoingFailed removeObjectForKey:root];
+            [self.outgoingViewAt removeObjectForKey:root];
             [self.ownersSeen removeObjectForKey:root];
             [self.changesSeen removeObjectForKey:root];
             [self.settling removeObjectForKey:root];
@@ -662,6 +712,8 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         NSArray *changes = @[@(CheckoutFileChanges(root)), @(CheckoutRefChanges(root))];
         BOOL editsMoved = ![editsAt isEqualToString:self.ownersSeen[root]];
         BOOL changed = editsMoved || ![self.changesSeen[root] isEqualToArray:changes];
+        BOOL again = ChangesFailedAgain([self.failedAt[root] doubleValue], self.failedTimes[root].integerValue,
+                                        now - [self.failedViewAt[root] doubleValue] < kViewOpenFor, now);
         BOOL isVisited = [visited containsObject:root];
         BOOL watched = !isVisited && CheckoutWatched(root);
         NSTimeInterval editedAt = 0;
@@ -677,7 +729,9 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
                 self.settling[root] = @{@"since": was[@"since"] ?: @(now), @"edits": editsAt, @"at": @(editedAt)};
             else [self.settling removeObjectForKey:root];
         }
-        if (isVisited ? !ChangesVisitCountDue(readAt[root].doubleValue > [self.lookedAt[root] doubleValue], editsMoved,
+        if (again) {
+            // Whether it's watched, only visited or neither: its time has come, whatever has changed there.
+        } else if (isVisited ? !ChangesVisitCountDue(readAt[root].doubleValue > [self.lookedAt[root] doubleValue], editsMoved,
                                               now - [visitEditedAt[root] doubleValue],
                                               now - [self.settling[root][@"since"] doubleValue], since)
                       : !ChangesCountDue(watched, changed, editsMoved, since,
@@ -696,14 +750,24 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         dispatch_async(self.queue, ^{
             // What it would be worked out from: the commit, what's staged, each changed file's size and time,
             // and the sessions' edits. Unchanged, the last count stands.
-            NSString *names = Git(root, @[@"diff", @"--name-only", @"-z", @"HEAD"]) ?: @"";
-            NSString *others = Git(root, @[@"ls-files", @"--others", @"--exclude-standard", @"-z"]);
+            NSDictionary *with = GitReadEnvironment(root, nil);
+            NSString *names = GitWith(with, root, @[@"diff", @"--name-only", @"-z", @"HEAD"], NULL) ?: @"";
+            BOOL couldnt = NO;
+            NSString *others = GitWith(with, root, @[@"ls-files", @"--others", @"--exclude-standard", @"-z"], &couldnt);
             // Staging changes only git's index, so its time is part of it too.
-            NSString *index = [Git(root, @[@"rev-parse", @"--path-format=absolute", @"--git-path", @"index"])
-                               stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            // Asked with the commit in one run, its line the last (a path may have one in it); before the first commit
+            // that fails, and there's only the index to ask for.
+            NSArray *path = @[@"rev-parse", @"--path-format=absolute", @"--git-path", @"index"];
+            NSString *said = Git(root, [path arrayByAddingObject:@"HEAD"]), *head = nil, *index = said ?: Git(root, path);
+            if (said.length > 42) {
+                head = [said substringFromIndex:[said rangeOfString:@"\n" options:NSBackwardsSearch
+                                                              range:NSMakeRange(0, said.length - 1)].location + 1];
+                index = [said substringToIndex:said.length - head.length];
+            }
+            index = [index stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             NSDate *indexAt = index.length ? [NSFileManager.defaultManager attributesOfItemAtPath:index error:nil]
                                                  .fileModificationDate : nil;
-            NSMutableString *source = [NSMutableString stringWithFormat:@"%@\n%f\n%@\n", Git(root, @[@"rev-parse", @"HEAD"]),
+            NSMutableString *source = [NSMutableString stringWithFormat:@"%@\n%f\n%@\n", head,
                                        indexAt.timeIntervalSince1970, edits];
             for (NSString *name in [[NSString stringWithFormat:@"%@\0%@", names, others] componentsSeparatedByString:@"\0"]) {
                 if (!name.length) continue;
@@ -711,21 +775,25 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
                                    [root stringByAppendingPathComponent:name] error:nil];
                 [source appendFormat:@"%@ %llu %f\n", name, a.fileSize, a.fileModificationDate.timeIntervalSince1970];
             }
-            BOOL same = [source isEqualToString:known];
-            NSDictionary *credited = same || !others ? nil : CreditCheckout(root, byPath, others);
+            BOOL same = !again && [source isEqualToString:known];
+            NSDictionary *credited = same || !others ? nil : CreditCheckout(with, root, head != nil, byPath, others,
+                                                                               &couldnt);
+            BOOL failed = couldnt && !credited;
             dispatch_async(dispatch_get_main_queue(), ^{
                 [self.busy removeObject:root];
                 if (same) return;
-                // Too much to count (or git couldn't say): nothing is said, rather than the last count, and it isn't
-                // tried again until something changes.
+                // Too much to count, or git couldn't say: nothing is said, rather than the last count, and it isn't
+                // tried again until something changes; but what git couldn't say is, later on (ChangesFailedAgain).
                 NSMutableDictionary *result = [credited mutableCopy]
-                    ?: [@{@"files": @[], @"parts": @{}, @"tooMuch": @YES} mutableCopy];
+                    ?: [@{@"files": @[], @"parts": @{}, @"tooMuch": @YES, @"failed": @(failed)} mutableCopy];
                 NSMutableDictionary *before = [self.results[root] mutableCopy];
                 [before removeObjectForKey:@"v"];
                 BOOL changed = ![before isEqual:result];
                 result[@"v"] = @(++self.version);
                 self.results[root] = result;
                 self.sources[root] = source;
+                self.failedAt[root] = failed ? @(NSDate.date.timeIntervalSince1970) : nil;
+                self.failedTimes[root] = failed ? @(self.failedTimes[root].integerValue + 1) : nil;
                 // The count lands after the read that set it going: the rows are read again to show it, only when
                 // it says something new.
                 if (changed) [self.core.rows readSoon];
@@ -847,8 +915,18 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
 - (void)view:(NSString *)sessionId scope:(NSString *)scope done:(void (^)(NSDictionary *view))done {
     NSString *root = self.roots[sessionId];
     if ([scope isEqualToString:@"outgoing"]) {
+        if (root) self.outgoingViewAt[root] = @(NSDate.date.timeIntervalSince1970);
         [self workOutgoingAt:root row:self.rows[sessionId] done:^(NSDictionary *read) {
-            if (!read) { done(@{@"missing": @"Couldn't read the commits."}); return; }
+            if (!read) {
+                done(@{@"missing": @"Git couldn't read the commits not on GitHub yet. Run git log -p there in your "
+                                   @"terminal: it says why, or brings what's missing on this Mac.", @"again": @YES});
+                return;
+            }
+            if ([read[@"tooMuch"] boolValue]) {
+                done(@{@"missing": @"There's too much in the commits not on GitHub yet to read here. Run git log there "
+                                   @"in your terminal to see them."});
+                return;
+            }
             NSUInteger sent = 0;
             NSMutableArray *commits = [NSMutableArray array];
             for (NSDictionary *commit in read[@"commits"]) {
@@ -856,8 +934,11 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
                 one[@"files"] = Capped(commit[@"files"], &sent);
                 [commits addObject:one];
             }
-            done(@{@"scope": @"outgoing", @"v": read[@"v"], @"upstream": read[@"upstream"] ?: NSNull.null,
-                   @"commits": commits, @"more": read[@"more"] ?: @0});
+            NSMutableDictionary *view = [@{@"scope": @"outgoing", @"v": read[@"v"], @"commits": commits,
+                                           @"upstream": read[@"upstream"] ?: NSNull.null,
+                                           @"more": read[@"more"] ?: @0} mutableCopy];
+            if ([read[@"unread"] boolValue]) view[@"again"] = @YES;
+            done(view);
         }];
         return;
     }
@@ -868,6 +949,12 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
         NSDictionary *c = self.rows[sessionId].checkout;
         BOOL clean = c && [c[@"changes"] integerValue] + [c[@"newFiles"] integerValue] == 0;
         done(root && !clean ? @{@"counting": @YES} : @{@"scope": scope, @"v": @0, @"files": @[]});
+        return;
+    }
+    if ([result[@"failed"] boolValue]) {
+        self.failedViewAt[root] = @(NSDate.date.timeIntervalSince1970);
+        done(@{@"missing": @"Git couldn't show these changes to Whozmove. Run git diff there in your terminal: it says "
+                           @"why, or brings what's missing on this Mac.", @"again": @YES});
         return;
     }
     if (result[@"tooMuch"]) { done(@{@"missing": @"Too many changes to count here."}); return; }
@@ -931,11 +1018,15 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
     // The base branch's ref is the checkout's, as its last read found it (Checkouts).
     BOOL remote = [row.checkout[@"remotes"] integerValue] > 0, upstream = [row.checkout[@"upstream"] boolValue];
     NSString *baseRef = [row.checkout[@"baseRef"] isKindOfClass:NSString.class] ? row.checkout[@"baseRef"] : nil;
-    NSDictionary *last = self.outgoing[root];
+    NSDictionary *last = self.outgoing[root], *failure = self.outgoingFailed[root];
+    NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+    BOOL again = ChangesFailedAgain([failure[@"at"] doubleValue], [failure[@"times"] integerValue],
+                                    now - [self.outgoingViewAt[root] doubleValue] < kViewOpenFor, now);
     // What each commit listed now changed, by its hash: a commit's diff is the same in every checkout of its repo.
     NSMutableDictionary<NSString *, NSArray *> *shown = [NSMutableDictionary dictionary];
     for (NSDictionary *read in self.outgoing.allValues)
-        for (NSDictionary *commit in read[@"commits"]) shown[commit[@"hash"]] = commit[@"files"];
+        for (NSDictionary *commit in read[@"commits"])
+            if (![commit[@"tooMuch"] boolValue] && ![commit[@"unread"] boolValue]) shown[commit[@"hash"]] = commit[@"files"];
     dispatch_async(self.queue, ^{
         NSString *from = !remote ? nil : upstream ? @"@{upstream}" : baseRef;
         // The same commits, from the same place: what they changed still stands.
@@ -943,10 +1034,17 @@ static BOOL Complete(NSArray *files, BOOL allInDoubt, NSSet *doubts) {
                             from ? Git(root, @[@"rev-parse", from]) : @""];
         NSString *name = upstream ? [Git(root, @[@"rev-parse", @"--abbrev-ref", @"@{upstream}"])
                                      stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] : nil;
-        NSDictionary *read = [last[@"source"] isEqualToString:source] ? last
+        // What git couldn't show there, from the same place, waits before it's asked again.
+        BOOL waits = [failure[@"source"] isEqualToString:source] && !again;
+        NSDictionary *read = [last[@"source"] isEqualToString:source] && (waits || !failure) ? last : waits ? nil
                            : from ? ReadOutgoing(root, from, shown) : @{@"commits": @[], @"more": @0};
         dispatch_async(dispatch_get_main_queue(), ^{
             [self.outgoingBusy removeObject:root];
+            if (!waits && read != last)
+                self.outgoingFailed[root] = !read || [read[@"unread"] boolValue]
+                    ? @{@"source": source, @"at": @(NSDate.date.timeIntervalSince1970),
+                        @"times": @([failure[@"source"] isEqualToString:source] ? [failure[@"times"] integerValue] + 1
+                                                                                : 1)} : nil;
             if (!read) { if (done) done(nil); return; }
             if (read != last) {
                 NSMutableDictionary *kept = [read mutableCopy];

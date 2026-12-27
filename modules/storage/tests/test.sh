@@ -397,11 +397,11 @@ compare "What kind of key file a path is" "$HERE/key-file-kinds.expected.txt" "$
 
 # Apple's developer tools, as xcode-select names them (DEVELOPER_DIR): missing (an empty folder), then a stand-in whose
 # git notes each run and hands it to the real one. Without them, Storage runs no git: the map's checkouts keep all they
-# hold, saying why, and Clean up offers no worktree; with them, every git it runs is theirs (RunGit), never
+# hold, saying why, and Clean up offers no worktree; with them, every git it runs is theirs (GitRead), never
 # /usr/bin/git, which offers to install them.
 mkdir -p "$T/no-tools" "$T/tools/usr/bin"
 real_git="$(env -u DEVELOPER_DIR /usr/bin/xcode-select -p)/usr/bin/git"
-printf '#!/bin/bash\necho "$*" >> "%s"\nexec "%s" "$@"\n' "$T/git.log" "$real_git" > "$T/tools/usr/bin/git"
+printf '#!/bin/bash\n[ "$*" = --version ] || echo "$*" >> "%s"\nexec "%s" "$@"\n' "$T/git.log" "$real_git" > "$T/tools/usr/bin/git"
 chmod +x "$T/tools/usr/bin/git"
 checkouts() { python3 -I -c '
 import json, sys
@@ -450,6 +450,11 @@ echo "== Cleaning a checkout's built files while it's not known yet, then withou
 DEVELOPER_DIR="$T/no-tools" HOME="$C" "$APP" --print-cleanup-clean "$T/trash" "$T/no-busy.json" \
   --tools-not-known "built:$C/code/old-app" | then_steps "$C"
 DEVELOPER_DIR="$T/no-tools" HOME="$C" "$APP" --print-cleanup-clean "$T/trash" "$T/no-busy.json" \
+  "built:$C/code/old-app" | then_steps "$C"
+echo "== …and with tools whose git is too old for Whozmove, by its own words"
+mkdir -p "$T/old-tools/usr/bin"
+printf '#!/bin/sh\necho "git version 2.32.0"\n' > "$T/old-tools/usr/bin/git"; chmod +x "$T/old-tools/usr/bin/git"
+DEVELOPER_DIR="$T/old-tools" HOME="$C" "$APP" --print-cleanup-clean "$T/trash" "$T/no-busy.json" \
   "built:$C/code/old-app" | then_steps "$C"
 # Keys' page is told its projects wait for the tools only once macOS says there are none.
 echo "== Keys' page told its projects wait for the tools"
