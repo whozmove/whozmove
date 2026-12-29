@@ -119,9 +119,10 @@
      claude plugin update whozmove@whozmove
      claude plugin list --json
    the copy in Whozmove's folder: <version>+<hash>.<rule>
-== 15 the rule the hooks go in with, for a build signed ad hoc: its cdhash alone, and a version that goes by it;
-   a second copy keeps both
-   the rule holds: ['cdhash'] · this build's cdhash: True · no "arguments": True
+== 15 the rule the hooks go in with, and a version that goes by it: for a build signed ad hoc, its cdhash alone;
+   for one signed with a Developer ID, its signer's requirement too, which the version then goes by; a second
+   copy keeps both
+   the rule holds this build's cdhash: True · a requirement only as its signature has one: True · nothing else: True
    the version is the build's and the rule's mark: True
    after a second copy: the same rule: True · the same version: True
 == 16 this version there already, its rule naming another build's cdhash: that file alone is written again, and

@@ -83,6 +83,18 @@ mkdir -p "$T/other" && cp "$T/$EXE" "$T/other/$EXE" \
   && codesign -f -s - -i com.example.other "$T/other/$EXE" 2>/dev/null || exit 1
 # A program's cdhash, as codesign says it.
 cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
+# What any build by a program's signer meets, for one signed with a Developer ID, from the identifier and the team
+# codesign says it's signed for; nothing for one signed ad hoc, which names no team. It's only ever compared, never
+# printed, as it names the team.
+signer_requirement() {
+  local said identifier team
+  said=$(codesign -dvvv "$1" 2>&1)
+  identifier=$(sed -n 's/^Identifier=//p' <<<"$said") team=$(sed -n 's/^TeamIdentifier=//p' <<<"$said")
+  [ "$team" = "not set" ] && return
+  printf '%s' "identifier \"$identifier\" and anchor apple generic and" \
+    " certificate 1[field.1.2.840.113635.100.6.2.6] exists and" \
+    " certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\""
+}
 STAND_IN_HASH=$(cdhash "$T/$EXE") OTHER_HASH=$(cdhash "$T/other/$EXE")
 [ -n "$STAND_IN_HASH" ] && [ -n "$OTHER_HASH" ] && [ "$STAND_IN_HASH" != "$OTHER_HASH" ] \
   || { echo "Couldn't read the stand-in panels' cdhashes"; exit 1; }
@@ -1062,16 +1074,21 @@ SH
   echo "   its hooks.json: $([ -f "$copy/hooks/hooks.json" ] && echo "there again" || echo missing)"
   echo "== 14 Try Again, and it still can't load: what it says now"
   case_home "$failing"; connect --before --answer retry
-  echo "== 15 the rule the hooks go in with, for a build signed ad hoc: its cdhash alone, and a version that goes by it;"
-  echo "   a second copy keeps both"
-  local rule="$copy/hooks/panel-rule.json" hash mark
+  echo "== 15 the rule the hooks go in with, and a version that goes by it: for a build signed ad hoc, its cdhash alone;"
+  echo "   for one signed with a Developer ID, its signer's requirement too, which the version then goes by; a second"
+  echo "   copy keeps both"
+  # Worked out from the build's own signature, and printed the same for both: a release's tests run on the signed app.
+  local rule="$copy/hooks/panel-rule.json" hash requirement mark
   version() { plutil -extract version raw -o - "$copy/.claude-plugin/plugin.json"; }
   case_home "[]"; connect > /dev/null
-  hash=$(cdhash "$APP"); mark=$(printf %s "$hash" | shasum -a 256 | cut -c1-8)
+  hash=$(cdhash "$APP") requirement=$(signer_requirement "$APP")
+  mark=$(printf %s "${requirement:-$hash}" | shasum -a 256 | cut -c1-8)
   python3 -c 'import json, sys
-rule = json.load(open(sys.argv[1]))
-print("   the rule holds:", sorted(rule), "· this build\x27s cdhash:", rule["cdhash"] == sys.argv[2],
-      "· no \"arguments\":", "arguments" not in rule)' "$rule" "$hash"
+rule, cdhash, requirement = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3] or None
+print("   the rule holds this build\x27s cdhash:", rule.get("cdhash") == cdhash,
+      "· a requirement only as its signature has one:", rule.get("requirement") == requirement,
+      "· nothing else:", set(rule) == {"cdhash"} | ({"requirement"} if requirement else set()))' \
+    "$rule" "$hash" "$requirement"
   echo "   the version is the build's and the rule's mark: $([ "$(version)" = "$built.$mark" ] && echo True || echo False)"
   printf '%s\n' "[$mine]" > "$T/home/list.json"
   cp "$rule" "$T/rule-first"
